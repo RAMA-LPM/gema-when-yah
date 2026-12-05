@@ -9,6 +9,7 @@
 [ext_resource type="AudioStream" uid="uid://dq6sy0xs0hcf1" path="res://assets/audio/sfx/free_game_sfx_sampler/09_SciFi_Portals_Magic/scifi_magic_teleport_01.wav" id="7_kwoov"]
 [ext_resource type="AudioStream" uid="uid://brt68s348s3qi" path="res://assets/audio/sfx/free_game_sfx_sampler/10_Foley_Shields_Alarms/combat_fx_footstep_01.wav" id="7_step_sfx"]
 [ext_resource type="PackedScene" path="res://scenes/ui/sprint_stamina_hud.tscn" id="8_sprint_hud"]
+[ext_resource type="Script" path="res://scripts/effects/sprint_wind_vfx.gd" id="9_wind_vfx"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_mc"]
 radius = 5.0
@@ -56,3 +57,8 @@ texture_scale = 1.2
 
 [node name="SprintStaminaHud" parent="." node_paths=PackedStringArray("input_controller") instance=ExtResource("8_sprint_hud")]
 input_controller = NodePath("../PlayerInputController")
+
+[node name="SprintWindVfx" type="Node2D" parent="." node_paths=PackedStringArray("input_controller", "body")]
+script = ExtResource("9_wind_vfx")
+input_controller = NodePath("../PlayerInputController")
+body = NodePath("..")
