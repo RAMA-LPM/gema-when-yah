@@ -54,6 +54,12 @@ texture = ExtResource("1_467l6")
 physics_layer_0/collision_layer = 1
 sources/0 = SubResource("TileSetAtlasSource_sgnmg")
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sd6f7"]
+size = Vector2(29.935476, 16.000004)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vnf24"]
+size = Vector2(123, 17)
+
 [node name="contoh" type="Node2D" unique_id=824007944]
 
 [node name="Layer" type="TileMapLayer" parent="." unique_id=329653691]
@@ -65,6 +71,13 @@ position = Vector2(33.5, -74.5)
 scale = Vector2(0.96874994, 1.0624998)
 texture = ExtResource("4_v1pya")
 
+[node name="StaticBody2D" type="StaticBody2D" parent="ComputerSpritesheet" unique_id=88568838]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ComputerSpritesheet/StaticBody2D" unique_id=743406186]
+position = Vector2(3.8146973e-06, 0)
+scale = Vector2(0.9999995, 0.9999999)
+shape = SubResource("RectangleShape2D_sd6f7")
+
 [node name="Floor" type="Sprite2D" parent="." unique_id=2052763470]
 position = Vector2(-95, -10)
 texture = ExtResource("2_37jyc")
@@ -73,10 +86,24 @@ texture = ExtResource("2_37jyc")
 position = Vector2(-7, -140)
 texture = ExtResource("3_0yael")
 
+[node name="StaticBody2D" type="StaticBody2D" parent="RadioactiveBarrel" unique_id=1740589410]
+position = Vector2(21, 3)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RadioactiveBarrel/StaticBody2D" unique_id=1065734019]
+position = Vector2(-20.5, -1.5)
+shape = SubResource("RectangleShape2D_vnf24")
+
 [node name="ComputerSpritesheet2" type="Sprite2D" parent="." unique_id=204454551]
 position = Vector2(-47.140205, -73.88301)
 scale = Vector2(0.90625, 1.125)
 texture = ExtResource("4_v1pya")
+
+[node name="StaticBody2D" type="StaticBody2D" parent="ComputerSpritesheet2" unique_id=1850348505]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ComputerSpritesheet2/StaticBody2D" unique_id=1365775691]
+position = Vector2(3.8146973e-06, 0)
+scale = Vector2(0.9999995, 0.9999999)
+shape = SubResource("RectangleShape2D_sd6f7")
 
 [node name="SoftPointLight" parent="." unique_id=1559088088 instance=ExtResource("5_v1pya")]
 position = Vector2(-1.0000038, -54)
@@ -98,7 +125,7 @@ texture_scale = 0.7
 
 [node name="ExitGateTop" parent="." unique_id=1879897278 node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("8_dju2a")]
 position = Vector2(-103, 360)
-trigger_buttons = [NodePath("")]
+trigger_buttons = [null]
 
 [node name="CrateCoverTop" parent="." unique_id=1862108207 instance=ExtResource("11_sd6f7")]
 position = Vector2(-86, -10)
@@ -114,16 +141,16 @@ position = Vector2(-81, 304)
 
 [node name="ExitGateBottom" parent="CrateCoverTop2" unique_id=26249011 node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("8_dju2a")]
 position = Vector2(-160, 384)
-trigger_buttons = [NodePath("")]
+trigger_buttons = [null]
 slide_offset = Vector2(0, 14)
 
 [node name="ExitGateTop" parent="CrateCoverTop2/ExitGateBottom" unique_id=1232178672 node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("8_dju2a")]
 position = Vector2(295, -32)
-trigger_buttons = [NodePath("")]
+trigger_buttons = [null]
 
 [node name="ExitGateBottom" parent="CrateCoverTop2/ExitGateBottom" unique_id=660701050 node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("8_dju2a")]
 position = Vector2(295, -16)
-trigger_buttons = [NodePath("")]
+trigger_buttons = [null]
 slide_offset = Vector2(0, 14)
 
 [node name="AccentLightButton2" parent="." unique_id=1828142889 instance=ExtResource("5_v1pya")]
@@ -137,7 +164,7 @@ texture_scale = 0.7
 position = Vector2(303, 372)
 
 [node name="MC" parent="." unique_id=1122710988 instance=ExtResource("9_lsgss")]
-position = Vector2(-7, -62)
+position = Vector2(-10, -66)
 
 [node name="Camera2D" type="Camera2D" parent="MC" unique_id=639983073]
 zoom = Vector2(4.685, 4.685)
