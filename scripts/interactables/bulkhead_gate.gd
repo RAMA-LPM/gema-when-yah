@@ -89,7 +89,10 @@ func _set_open(open_state: bool, with_feedback: bool) -> void:
 
 func _apply_visuals_and_collision() -> void:
 	if collider != null:
-		collider.disabled = _is_open
+		if Engine.is_in_physics_frame():
+			collider.set_deferred(&"disabled", _is_open)
+		else:
+			collider.disabled = _is_open
 	if occluder != null:
 		occluder.visible = not _is_open
 	if sprite != null:

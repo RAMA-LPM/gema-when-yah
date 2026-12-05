@@ -229,7 +229,8 @@ func _process_patrol(delta: float) -> void:
 		_clear_path()
 		target_pt = _patrol_points[_patrol_index]
 
-	_move_toward_point(target_pt, delta)
+	# Use 0.0 stop distance so patrol does not halt before reaching waypoint_reach_distance + 2.0.
+	_move_toward_point(target_pt, delta, 0.0)
 
 
 func _process_alert(delta: float) -> void:
@@ -284,12 +285,12 @@ func _process_return(delta: float) -> void:
 			mover.face_direction(_look_dir)
 		_set_state(State.PATROL)
 		return
-	_move_toward_point(return_pt, delta)
+	_move_toward_point(return_pt, delta, 0.0)
 
 
-func _move_toward_point(target_world: Vector2, delta: float) -> void:
+func _move_toward_point(target_world: Vector2, delta: float, custom_stop_distance: float = stop_distance) -> void:
 	var to_target := target_world - mover.body.global_position
-	if to_target.length() <= stop_distance:
+	if to_target.length() <= custom_stop_distance:
 		mover.set_move_direction(Vector2.ZERO)
 		return
 

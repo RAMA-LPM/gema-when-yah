@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://bc8q26eq2nlcf"]
+[gd_scene format=4 uid="uid://bc8q26eq2nlcf"]
 
 [ext_resource type="Texture2D" uid="uid://cpasjqvsa1ldt" path="res://assets/sprites/sci_fi_facility/tileset.png" id="1_1mkrk"]
 
@@ -47,4 +47,5 @@ sources/0 = SubResource("TileSetAtlasSource_sgnmg")
 [node name="contoh" type="Node2D" unique_id=824007944]
 
 [node name="Layer" type="TileMapLayer" parent="." unique_id=329653691]
+tile_map_data = PackedByteArray("AAAsABQAAAACAAIAAAAtABQAAAACAAIAAAAuABUAAAACAAIAAAAvABUAAAACAAIAAAAwABUAAAACAAIAAAAxABUAAAACAAIAAAAyABUAAAACAAIAAAAzABUAAAACAAIAAAA=")
 tile_set = SubResource("TileSet_mi8n6")

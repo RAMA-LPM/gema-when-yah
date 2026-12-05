@@ -16,11 +16,16 @@ var reduce_screen_shake: bool = false
 var _is_transitioning: bool = false
 var _fade_layer: CanvasLayer
 var _fade_rect: ColorRect
+var _toast_layer: CanvasLayer
+var _toast_panel: PanelContainer
+var _toast_label: Label
+var _toast_tween: Tween
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_transition_overlay()
+	_build_toast_overlay()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -90,6 +95,7 @@ func notify_echo_status(active_echoes: int, max_echoes: int) -> void:
 
 func request_toast(message: String, duration: float = 3.2) -> void:
 	toast_requested.emit(message, duration)
+	_show_toast(message, duration)
 
 
 func set_reduce_screen_shake(enabled: bool) -> void:
@@ -118,8 +124,82 @@ func _build_transition_overlay() -> void:
 	_fade_layer.add_child(_fade_rect)
 
 
+func _build_toast_overlay() -> void:
+	_toast_layer = CanvasLayer.new()
+	_toast_layer.layer = 90
+	_toast_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_toast_layer)
+
+	var anchor := Control.new()
+	anchor.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	anchor.offset_top = -112.0
+	anchor.offset_bottom = -24.0
+	anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_layer.add_child(anchor)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	anchor.add_child(center)
+
+	_toast_panel = PanelContainer.new()
+	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_panel.visible = false
+	_toast_panel.modulate.a = 0.0
+
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.0352941, 0.0431373, 0.054902, 0.90)
+	style.border_color = Color(0.784, 0.616, 0.329, 0.65)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(4)
+	style.content_margin_left = 18.0
+	style.content_margin_right = 18.0
+	style.content_margin_top = 10.0
+	style.content_margin_bottom = 10.0
+	_toast_panel.add_theme_stylebox_override("panel", style)
+	center.add_child(_toast_panel)
+
+	_toast_label = Label.new()
+	_toast_label.custom_minimum_size = Vector2(420.0, 0.0)
+	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_toast_label.add_theme_color_override("font_color", Color(0.831373, 0.843137, 0.866667, 1.0))
+	_toast_label.add_theme_font_size_override("font_size", 15)
+	_toast_panel.add_child(_toast_label)
+
+
+func _show_toast(message: String, duration: float) -> void:
+	if _toast_panel == null or _toast_label == null or message.strip_edges().is_empty():
+		return
+	if _toast_tween != null and _toast_tween.is_valid():
+		_toast_tween.kill()
+
+	_toast_label.text = message
+	_toast_panel.visible = true
+	_toast_panel.modulate.a = 0.0
+
+	_toast_tween = create_tween()
+	_toast_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_toast_tween.tween_property(_toast_panel, "modulate:a", 1.0, 0.16).set_ease(Tween.EASE_OUT)
+	_toast_tween.tween_interval(maxf(duration, 0.5))
+	_toast_tween.tween_property(_toast_panel, "modulate:a", 0.0, 0.35).set_ease(Tween.EASE_IN)
+	_toast_tween.tween_callback(func() -> void:
+		if is_instance_valid(_toast_panel):
+			_toast_panel.visible = false
+	)
+
+
+func _hide_toast_immediately() -> void:
+	if _toast_tween != null and _toast_tween.is_valid():
+		_toast_tween.kill()
+	if _toast_panel != null:
+		_toast_panel.visible = false
+		_toast_panel.modulate.a = 0.0
+
+
 func _run_fade_transition(change_call: Callable) -> void:
 	_is_transitioning = true
+	_hide_toast_immediately()
 	get_tree().paused = false
 	_fade_rect.visible = true
 	_fade_rect.color = Color(VOID_BLACK.r, VOID_BLACK.g, VOID_BLACK.b, 0.0)

@@ -2,24 +2,22 @@
 
 [ext_resource type="SpriteFrames" uid="uid://b3qv82am6tjdy" path="res://resources/sprites/guard_yellow_frames.tres" id="1_frames"]
 [ext_resource type="Script" uid="uid://drf0fuvuelwrk" path="res://scripts/components/mover_4dir_component.gd" id="2_mover"]
-[ext_resource type="Script" path="res://scripts/components/guard_ai_controller.gd" id="3_ai"]
+[ext_resource type="Script" uid="uid://dj7khscrx3n3c" path="res://scripts/components/guard_ai_controller.gd" id="3_ai"]
 [ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="4_light"]
-[ext_resource type="Script" path="res://scripts/components/kill_zone_component.gd" id="5_kill"]
-[ext_resource type="Texture2D" path="res://assets/sprites/sci_fi_facility/guard_notice.png" id="6_notice"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/free_game_sfx_sampler/10_Foley_Shields_Alarms/combat_fx_alert_01.wav" id="7_alert_sfx"]
+[ext_resource type="Script" uid="uid://fiy4ldf6nfnj" path="res://scripts/components/kill_zone_component.gd" id="5_kill"]
+[ext_resource type="Texture2D" uid="uid://1uailiheiuti" path="res://assets/sprites/sci_fi_facility/guard_notice.png" id="6_notice"]
+[ext_resource type="AudioStream" uid="uid://dkbxljkosdnxp" path="res://assets/audio/sfx/free_game_sfx_sampler/10_Foley_Shields_Alarms/combat_fx_alert_01.wav" id="7_alert_sfx"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_guard"]
 radius = 5.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_kill"]
-radius = 10.0
 
 [node name="YellowGuard" type="CharacterBody2D" unique_id=304625007 groups=["enemy"]]
 collision_layer = 8
-collision_mask = 1
 motion_mode = 1
 
-[node name="VisionCone" type="Polygon2D" parent="."]
+[node name="VisionCone" type="Polygon2D" parent="." unique_id=2069017947]
 z_index = -1
 color = Color(0.784, 0.616, 0.329, 0.16)
 
@@ -27,7 +25,7 @@ color = Color(0.784, 0.616, 0.329, 0.16)
 sprite_frames = ExtResource("1_frames")
 animation = &"idle_down"
 
-[node name="NoticeIcon" type="Sprite2D" parent="."]
+[node name="NoticeIcon" type="Sprite2D" parent="." unique_id=1271677609]
 visible = false
 z_index = 10
 position = Vector2(0, -14)
@@ -37,26 +35,21 @@ texture = ExtResource("6_notice")
 position = Vector2(0, 4)
 shape = SubResource("CircleShape2D_guard")
 
-[node name="KillZone" type="Area2D" parent="."]
+[node name="KillZone" type="Area2D" parent="." unique_id=24995824]
 collision_layer = 0
 collision_mask = 2
 monitorable = false
 script = ExtResource("5_kill")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="KillZone"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="KillZone" unique_id=1615056015]
 position = Vector2(0, 4)
 shape = SubResource("CircleShape2D_kill")
 debug_color = Color(1, 0.25, 0.2, 0.25)
 
-[node name="GuardAIController" type="Node" parent="." node_paths=PackedStringArray("mover", "vision_cone", "notice_sprite", "alert_light")]
+[node name="GuardAIController" type="Node" parent="." unique_id=2109078520 node_paths=PackedStringArray("mover", "vision_cone", "notice_sprite", "alert_light")]
 script = ExtResource("3_ai")
 mover = NodePath("../Mover4DirComponent")
-patrol_speed = 46.0
-chase_speed = 98.0
-vision_range = 88.0
-vision_half_angle_deg = 46.0
-proximity_sense_radius = 36.0
-alert_telegraph_duration = 0.36
+patrol_waypoints = Array[NodePath]([NodePath("WP1")])
 vision_cone = NodePath("../VisionCone")
 notice_sprite = NodePath("../NoticeIcon")
 alert_light = NodePath("../PointLight2D")

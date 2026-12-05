@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="4_light"]
 [ext_resource type="Script" uid="uid://w04e4nesxroa" path="res://scripts/components/echo_recorder_component.gd" id="5_echo_rec"]
 [ext_resource type="PackedScene" path="res://scenes/characters/echo_clone.tscn" id="6_echo_scene"]
+[ext_resource type="AudioStream" uid="uid://dq6sy0xs0hcf1" path="res://assets/audio/sfx/free_game_sfx_sampler/09_SciFi_Portals_Magic/scifi_magic_teleport_01.wav" id="7_kwoov"]
 [ext_resource type="AudioStream" uid="uid://brt68s348s3qi" path="res://assets/audio/sfx/free_game_sfx_sampler/10_Foley_Shields_Alarms/combat_fx_footstep_01.wav" id="7_step_sfx"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_mc"]
@@ -40,6 +41,8 @@ body = NodePath("..")
 sprite = NodePath("../AnimatedSprite2D")
 disable_nodes_on_death = [NodePath("../PlayerInputController"), NodePath("../Mover4DirComponent")]
 echo_scene = ExtResource("6_echo_scene")
+echo_hold_duration = 10.0
+death_sfx = ExtResource("7_kwoov")
 
 [node name="PointLight2D" parent="." unique_id=1351768994 instance=ExtResource("4_light")]
 color = Color(0.9, 0.95, 1, 1)
