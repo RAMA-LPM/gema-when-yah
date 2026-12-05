@@ -15,6 +15,8 @@
 [ext_resource type="PackedScene" path="res://scenes/props/facility_crate.tscn" id="11_sd6f7"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/laser_trap.tscn" id="14_2eb3b"]
 [ext_resource type="PackedScene" uid="uid://3tysioded5el" path="res://scenes/characters/yellow_guard.tscn" id="15_kykwg"]
+[ext_resource type="PackedScene" uid="uid://6pinvhyv4gk5" path="res://scenes/interactables/pressure_plate.tscn" id="16_1ix84"]
+[ext_resource type="AudioStream" uid="uid://dhvdnvechxvqe" path="res://assets/audio/sfx/free_game_sfx_sampler/08_UI_Chimes_Confirm/ui_chime_confirm_01.wav" id="17_4x4hb"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_sgnmg"]
 texture = ExtResource("1_467l6")
@@ -210,3 +212,19 @@ position = Vector2(312, 328)
 [node name="YellowGuard" parent="." unique_id=304625007 instance=ExtResource("15_kykwg")]
 position = Vector2(276, 371)
 scale = Vector2(0.96874994, 1.0624998)
+
+[node name="PressurePlate" parent="." unique_id=444837404 instance=ExtResource("16_1ix84")]
+z_index = 0
+position = Vector2(77, 563)
+press_sfx = ExtResource("17_4x4hb")
+
+[node name="ExitGateTop2" parent="." unique_id=1628592622 node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("8_dju2a")]
+position = Vector2(-9, 159)
+rotation = 1.5707964
+trigger_buttons = [null]
+
+[node name="ExitGateBottom" parent="." unique_id=1543133223 node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("8_dju2a")]
+position = Vector2(7, 159)
+rotation = 1.5707964
+trigger_buttons = [null]
+slide_offset = Vector2(0, 14)
