@@ -1,74 +1,64 @@
 [gd_scene format=3 uid="uid://tlyk2cnl7vn5"]
 
-[ext_resource type="Script" uid="uid://bh5h3iwcyx1cb" path="res://scripts/ui/pause_menu.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://bh5h3iwcyx1cb" path="res://scripts/ui/pause_menu.gd" id="1_pm_script"]
+[ext_resource type="Shader" uid="uid://g5hsrkqw4gw3" path="res://shaders/ui/floor_grid_perspective.gdshader" id="2_grid_shader"]
+[ext_resource type="Script" uid="uid://b3gknt7kqj3i4" path="res://scripts/ui/echo_trace_layer.gd" id="3_trace_script"]
+[ext_resource type="Texture2D" uid="uid://ddje3vbgylm4d" path="res://assets/ui/homescreen/logo_gema.svg" id="4_logo_tex"]
+[ext_resource type="Shader" uid="uid://ojhsau8v3x83" path="res://shaders/ui/logo_glitch.gdshader" id="5_logo_shader"]
+[ext_resource type="Script" uid="uid://c4f04y8e1hm4t" path="res://scripts/ui/menu_focus_indicator.gd" id="6_focus_script"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.0431373, 0.054902, 0.0705882, 0.94)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.784, 0.616, 0.329, 0.65)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+[sub_resource type="Gradient" id="Gradient_spotlight"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(0.098, 0.122, 0.161, 0.45, 0.086, 0.106, 0.133, 0.16, 0.035, 0.043, 0.055, 0)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_normal"]
-content_margin_left = 16.0
-content_margin_top = 9.0
-content_margin_right = 16.0
-content_margin_bottom = 9.0
-bg_color = Color(0.0705882, 0.0862745, 0.109804, 0.9)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.22, 0.27, 0.34, 0.85)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_spotlight"]
+gradient = SubResource("Gradient_spotlight")
+width = 512
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.58)
+fill_to = Vector2(0.5, 0.04)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_focus"]
-content_margin_left = 16.0
-content_margin_top = 9.0
-content_margin_right = 16.0
-content_margin_bottom = 9.0
-bg_color = Color(0.105882, 0.129412, 0.164706, 0.96)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.784, 0.616, 0.329, 0.95)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+[sub_resource type="Gradient" id="Gradient_vignette"]
+offsets = PackedFloat32Array(0, 0.72, 1)
+colors = PackedColorArray(0.035, 0.043, 0.055, 0, 0.035, 0.043, 0.055, 0.15, 0.035, 0.043, 0.055, 0.65)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_danger"]
-content_margin_left = 16.0
-content_margin_top = 9.0
-content_margin_right = 16.0
-content_margin_bottom = 9.0
-bg_color = Color(0.11, 0.065, 0.072, 0.9)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.85, 0.34, 0.3, 0.65)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_vignette"]
+gradient = SubResource("Gradient_vignette")
+width = 512
+height = 512
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
 
-[node name="PauseMenu" type="CanvasLayer" unique_id=1721520402]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_grid"]
+shader = ExtResource("2_grid_shader")
+shader_parameter/line_color = Color(0.149, 0.188, 0.239, 0.45)
+shader_parameter/pulse_color = Color(0.784, 0.616, 0.329, 1)
+shader_parameter/horizon_offset = 0.22
+shader_parameter/grid_density_x = 13.0
+shader_parameter/grid_density_z = 2.0
+shader_parameter/scroll_speed = 0.08
+shader_parameter/line_thickness = 1.15
+shader_parameter/intro_alpha = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_logo_glitch"]
+shader = ExtResource("5_logo_shader")
+shader_parameter/glitch_amount = 0.0
+shader_parameter/slice_count = 14.0
+shader_parameter/max_shift = 0.032
+shader_parameter/chroma_shift = 0.012
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_btn"]
+
+[node name="PauseMenu" type="CanvasLayer"]
 process_mode = 3
 layer = 95
 visible = false
-script = ExtResource("1_script")
+script = ExtResource("1_pm_script")
 
-[node name="Root" type="Control" parent="." unique_id=974716559]
+[node name="Root" type="Control" parent="."]
+process_mode = 4
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -76,105 +66,213 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Backdrop" type="ColorRect" parent="Root" unique_id=1614897527]
+[node name="Backdrop" type="ColorRect" parent="Root"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.02, 0.025, 0.035, 0.72)
+color = Color(0.0352941, 0.0431373, 0.054902, 0.82)
 
-[node name="CenterContainer" type="CenterContainer" parent="Root" unique_id=1678340277]
+[node name="BgSpotlightGlow" type="TextureRect" parent="Root"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_spotlight")
+expand_mode = 1
 
-[node name="Panel" type="PanelContainer" parent="Root/CenterContainer" unique_id=260924662]
-custom_minimum_size = Vector2(360, 0)
-layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+[node name="BgVignetteRadial" type="TextureRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_vignette")
+expand_mode = 1
 
-[node name="Margin" type="MarginContainer" parent="Root/CenterContainer/Panel" unique_id=520133930]
-layout_mode = 2
-theme_override_constants/margin_left = 26
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 26
-theme_override_constants/margin_bottom = 22
+[node name="Stage" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 0
+offset_right = 1600.0
+offset_bottom = 900.0
+mouse_filter = 2
 
-[node name="VBox" type="VBoxContainer" parent="Root/CenterContainer/Panel/Margin" unique_id=206293247]
-layout_mode = 2
-theme_override_constants/separation = 12
+[node name="BgFloorGrid" type="ColorRect" parent="Root/Stage"]
+material = SubResource("ShaderMaterial_grid")
+layout_mode = 0
+offset_left = 200.0
+offset_top = 390.0
+offset_right = 1400.0
+offset_bottom = 670.0
+mouse_filter = 2
 
-[node name="TitleLabel" type="Label" parent="Root/CenterContainer/Panel/Margin/VBox" unique_id=455786804]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.96, 0.98, 1)
-theme_override_font_sizes/font_size = 24
-text = "PAUSE"
-horizontal_alignment = 1
+[node name="LogoGEMA" type="Control" parent="Root/Stage"]
+layout_mode = 0
+offset_left = 590.0
+offset_top = 110.0
+offset_right = 1010.0
+offset_bottom = 342.0
+mouse_filter = 2
 
-[node name="Divider" type="ColorRect" parent="Root/CenterContainer/Panel/Margin/VBox" unique_id=2072312452]
-custom_minimum_size = Vector2(0, 1)
-layout_mode = 2
-color = Color(0.784, 0.616, 0.329, 0.4)
+[node name="LogoEcho2" type="TextureRect" parent="Root/Stage/LogoGEMA"]
+modulate = Color(0.431373, 0.462745, 0.505882, 0.14)
+texture_filter = 2
+layout_mode = 0
+offset_top = 96.0
+offset_right = 420.0
+offset_bottom = 192.0
+mouse_filter = 2
+texture = ExtResource("4_logo_tex")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="BtnResume" type="Button" parent="Root/CenterContainer/Panel/Margin/VBox" unique_id=1411885907]
+[node name="LogoEcho1" type="TextureRect" parent="Root/Stage/LogoGEMA"]
+modulate = Color(0.431373, 0.462745, 0.505882, 0.35)
+texture_filter = 2
+layout_mode = 0
+offset_top = 44.0
+offset_right = 420.0
+offset_bottom = 140.0
+mouse_filter = 2
+texture = ExtResource("4_logo_tex")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LogoMain" type="TextureRect" parent="Root/Stage/LogoGEMA"]
+modulate = Color(0.831373, 0.843137, 0.866667, 1)
+texture_filter = 2
+material = SubResource("ShaderMaterial_logo_glitch")
+layout_mode = 0
+offset_right = 420.0
+offset_bottom = 96.0
+mouse_filter = 2
+texture = ExtResource("4_logo_tex")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EchoTraceLayer" type="Control" parent="Root/Stage"]
+layout_mode = 0
+offset_left = 613.0
+offset_top = 366.0
+offset_right = 987.0
+offset_bottom = 452.0
+mouse_filter = 2
+script = ExtResource("3_trace_script")
+
+[node name="MenuUI" type="VBoxContainer" parent="Root/Stage"]
+layout_mode = 0
+offset_left = 470.0
+offset_top = 486.0
+offset_right = 1130.0
+offset_bottom = 780.0
+theme_override_constants/separation = 16
+
+[node name="BtnResume" type="Button" parent="Root/Stage/MenuUI"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+focus_mode = 2
 mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(0.95, 0.96, 0.98, 1)
-theme_override_font_sizes/font_size = 15
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_focus")
-theme_override_styles/hover = SubResource("StyleBoxFlat_btn_focus")
-theme_override_styles/focus = SubResource("StyleBoxFlat_btn_focus")
+theme_override_colors/font_color = Color(0.490196, 0.560784, 0.627451, 1)
+theme_override_colors/font_focus_color = Color(0.952941, 0.968627, 0.980392, 1)
+theme_override_colors/font_hover_color = Color(0.952941, 0.968627, 0.980392, 1)
+theme_override_colors/font_pressed_color = Color(0.952941, 0.968627, 0.980392, 1)
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_btn")
 text = "Lanjutkan"
+flat = true
 
-[node name="BtnRestart" type="Button" parent="Root/CenterContainer/Panel/Margin/VBox" unique_id=1485974380]
+[node name="BtnRestart" type="Button" parent="Root/Stage/MenuUI"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+focus_mode = 2
 mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(0.95, 0.96, 0.98, 1)
-theme_override_font_sizes/font_size = 15
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_focus")
-theme_override_styles/hover = SubResource("StyleBoxFlat_btn_focus")
-theme_override_styles/focus = SubResource("StyleBoxFlat_btn_focus")
+theme_override_colors/font_color = Color(0.490196, 0.560784, 0.627451, 1)
+theme_override_colors/font_focus_color = Color(0.952941, 0.968627, 0.980392, 1)
+theme_override_colors/font_hover_color = Color(0.952941, 0.968627, 0.980392, 1)
+theme_override_colors/font_pressed_color = Color(0.952941, 0.968627, 0.980392, 1)
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_btn")
 text = "Ulangi Level"
+flat = true
 
-[node name="OptionsBox" type="VBoxContainer" parent="Root/CenterContainer/Panel/Margin/VBox" unique_id=380599485]
+[node name="ChkReduceShake" type="Button" parent="Root/Stage/MenuUI"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="ChkReduceShake" type="CheckButton" parent="Root/CenterContainer/Panel/Margin/VBox/OptionsBox" unique_id=446447971]
-layout_mode = 2
+focus_mode = 2
 mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(0.82, 0.85, 0.9, 1)
-theme_override_font_sizes/font_size = 13
-text = "Kurangi Guncangan Layar"
+theme_override_colors/font_color = Color(0.490196, 0.560784, 0.627451, 1)
+theme_override_colors/font_focus_color = Color(0.952941, 0.968627, 0.980392, 1)
+theme_override_colors/font_hover_color = Color(0.952941, 0.968627, 0.980392, 1)
+theme_override_colors/font_pressed_color = Color(0.952941, 0.968627, 0.980392, 1)
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_btn")
+toggle_mode = true
+text = "Guncangan Layar: Normal"
+flat = true
 
-[node name="ChkMuteBgm" type="CheckButton" parent="Root/CenterContainer/Panel/Margin/VBox/OptionsBox" unique_id=2114367078]
+[node name="ChkMuteBgm" type="Button" parent="Root/Stage/MenuUI"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+focus_mode = 2
 mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(0.82, 0.85, 0.9, 1)
-theme_override_font_sizes/font_size = 13
-text = "Bisukan Musik (BGM)"
+theme_override_colors/font_color = Color(0.490196, 0.560784, 0.627451, 1)
+theme_override_colors/font_focus_color = Color(0.952941, 0.968627, 0.980392, 1)
+theme_override_colors/font_hover_color = Color(0.952941, 0.968627, 0.980392, 1)
+theme_override_colors/font_pressed_color = Color(0.952941, 0.968627, 0.980392, 1)
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_btn")
+toggle_mode = true
+text = "Musik BGM: Nyala"
+flat = true
 
-[node name="BtnMainMenu" type="Button" parent="Root/CenterContainer/Panel/Margin/VBox" unique_id=1432008933]
+[node name="BtnMainMenu" type="Button" parent="Root/Stage/MenuUI"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+focus_mode = 2
 mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(0.96, 0.78, 0.76, 1)
-theme_override_font_sizes/font_size = 15
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn_danger")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_focus")
-theme_override_styles/hover = SubResource("StyleBoxFlat_btn_focus")
-theme_override_styles/focus = SubResource("StyleBoxFlat_btn_focus")
-text = "Kembali ke Menu Utama"
+theme_override_colors/font_color = Color(0.490196, 0.560784, 0.627451, 1)
+theme_override_colors/font_focus_color = Color(0.952941, 0.968627, 0.980392, 1)
+theme_override_colors/font_hover_color = Color(0.952941, 0.968627, 0.980392, 1)
+theme_override_colors/font_pressed_color = Color(0.952941, 0.968627, 0.980392, 1)
+theme_override_font_sizes/font_size = 28
+theme_override_styles/normal = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_btn")
+text = "Kembali ke Menu"
+flat = true
 
-[node name="HintLabel" type="Label" parent="Root/CenterContainer/Panel/Margin/VBox" unique_id=1521753184]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.58, 0.62, 0.68, 0.85)
-theme_override_font_sizes/font_size = 11
-text = "Esc: Lanjut   •   R: Reset   •   Q: Korbankan Diri"
-horizontal_alignment = 1
+[node name="MenuFocusIndicator" type="Control" parent="Root/Stage"]
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 0
+offset_left = 640.0
+offset_top = 502.0
+offset_right = 652.0
+offset_bottom = 514.0
+pivot_offset = Vector2(6, 6)
+mouse_filter = 2
+script = ExtResource("6_focus_script")
