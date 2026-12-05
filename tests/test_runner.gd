@@ -621,7 +621,47 @@ func _test_wires_terminals_and_portals() -> void:
 		var term := terminal_scene.instantiate() as TerminalInteractable
 		_assert_true(term != null, "terminal.tscn uses TerminalInteractable")
 		if term != null:
+			_assert_true(term.get_node_or_null("PromptLabel") == null, "Terminal removes blurry world-space PromptLabel")
 			term.queue_free()
+
+	var btn_scene := load("res://scenes/interactables/interact_button.tscn") as PackedScene
+	_assert_true(btn_scene != null, "interact_button.tscn loads")
+	if btn_scene != null:
+		var ibtn := btn_scene.instantiate() as InteractButton
+		_assert_true(ibtn != null, "interact_button.tscn uses InteractButton")
+		if ibtn != null:
+			_assert_true(ibtn.get_node_or_null("PromptLabel") == null, "InteractButton removes blurry world-space PromptLabel")
+			var gm_prompt := root.get_node_or_null("GameManager")
+			_assert_true(gm_prompt != null and gm_prompt.has_method(&"get_interact_prompt"), "GameManager exposes get_interact_prompt")
+			root.add_child(ibtn)
+			var test_player := CharacterBody2D.new()
+			test_player.add_to_group(&"player")
+			root.add_child(test_player)
+			ibtn._on_body_entered(test_player)
+			await process_frame
+			if gm_prompt != null and gm_prompt.has_method(&"get_interact_prompt"):
+				var ip: Node = gm_prompt.call(&"get_interact_prompt")
+				_assert_true(ip != null, "GameManager instantiates InteractPrompt")
+				if ip != null:
+					_assert_eq(bool(ip.call(&"is_prompt_visible")), true, "InteractPrompt becomes visible when player approaches InteractButton")
+					var ip_root := ip.get_node_or_null("PromptRoot")
+					_assert_true(ip_root != null and ip_root.process_mode == Node.PROCESS_MODE_ALWAYS, "InteractPrompt enables PromptRoot while active")
+					_assert_true(ip.get_node_or_null("PromptRoot/Wrapper/BadgePanel") == null, "InteractPrompt uses borderless Main-Menu style without boxed BadgePanel")
+					_assert_true(ip.get_node_or_null("PromptRoot/Anchor/GlowBackdrop") != null, "InteractPrompt uses soft radial GlowBackdrop like Main Menu")
+					_assert_true(ip.get_node_or_null("PromptRoot/Anchor/MenuAccent") != null, "InteractPrompt draws Main Menu trace & amber orb accent")
+					var key_lbl := ip.get_node_or_null("PromptRoot/Anchor/KeyLabel") as Label
+					_assert_true(key_lbl != null and key_lbl.text == "E", "InteractPrompt displays minimal E keycap")
+					_assert_true(ip.get_node_or_null("PromptRoot/Anchor/EchoKeyLabel") != null, "InteractPrompt includes downward EchoKeyLabel shadow")
+					if gm_prompt.has_method(&"clean_toast_message"):
+						_assert_eq(String(gm_prompt.call(&"clean_toast_message", "[TERMINAL // GEMA_01] Injak pelat [Q].")), "Injak pelat Q.", "GameManager strips bracketed log tags and key brackets")
+					else:
+						_assert_true(false, "GameManager exposes clean_toast_message")
+					ibtn.set_pressed(true, false)
+					_assert_eq(bool(ip.call(&"is_prompt_visible")), false, "InteractPrompt hides once InteractButton is pressed")
+					_assert_true(ip_root != null and ip_root.process_mode == Node.PROCESS_MODE_DISABLED, "InteractPrompt disables PromptRoot when hidden")
+			test_player.queue_free()
+			ibtn.queue_free()
+			await process_frame
 
 	if portal_scene != null:
 		var portal := portal_scene.instantiate() as PortalGate
@@ -642,8 +682,27 @@ func _test_wires_terminals_and_portals() -> void:
 	_assert_true(wire is Line2D, "SignalWire extends Line2D")
 	wire.queue_free()
 
+	for lvl_path in ["res://scenes/levels/level_01.tscn", "res://scenes/levels/level_04.tscn"]:
+		var lp := load(lvl_path) as PackedScene
+		if lp != null:
+			var lvl := lp.instantiate()
+			for t_name in ["Terminal", "Terminal2"]:
+				var t := lvl.get_node_or_null(t_name) as TerminalInteractable
+				if t_name == "Terminal":
+					_assert_true(t != null, lvl_path + " includes Terminal")
+				if t != null:
+					var joined := " ".join(t.log_lines)
+					_assert_true("bunuh diri" in joined.to_lower(), lvl_path + " " + t_name + " uses 'bunuh diri' phrasing")
+					_assert_true(not ("korbankan" in joined.to_lower()), lvl_path + " " + t_name + " removes 'korbankan' phrasing")
+			lvl.free()
+
 
 func _test_game_feel_camera_and_hit_stop() -> void:
+	var gm := root.get_node_or_null("GameManager")
+	var prev_shake: bool = bool(gm.get(&"reduce_screen_shake")) if gm != null else false
+	if gm != null:
+		gm.set(&"reduce_screen_shake", false)
+
 	var cam := GameCamera2D.new()
 	root.add_child(cam)
 	_assert_true(cam.is_in_group(&"game_camera"), "GameCamera2D registers in game_camera group")
@@ -655,13 +714,12 @@ func _test_game_feel_camera_and_hit_stop() -> void:
 	_assert_eq(cam.get_trauma(), 0.0, "GameCamera2D trauma decays to zero")
 	_assert_eq(cam.offset, Vector2.ZERO, "GameCamera2D offset returns to rest")
 
-	var gm := root.get_node_or_null("GameManager")
 	if gm != null:
-		gm.set_reduce_screen_shake(true)
+		gm.set(&"reduce_screen_shake", true)
 		cam.add_trauma(0.8)
 		cam._process(0.05)
 		_assert_eq(cam.offset, Vector2.ZERO, "Reduce screen shake keeps camera offset zero")
-		gm.set_reduce_screen_shake(false)
+		gm.set(&"reduce_screen_shake", prev_shake)
 
 	var host := Node.new()
 	root.add_child(host)
@@ -1233,9 +1291,45 @@ func _test_music_transitions_ending_and_credits() -> void:
 	var gm := root.get_node_or_null("GameManager")
 	if gm != null:
 		var card1: Dictionary = gm.call(&"get_level_title_card", "res://scenes/levels/level_01.tscn")
-		_assert_true(not String(card1.get("title", "")).is_empty(), "GameManager defines Sector 01 title card")
+		_assert_eq(String(card1.get("kicker", "")), "SEKTOR 01", "Sector 01 title card shows concise sector label")
+		_assert_eq(String(card1.get("title", "")), "PENGORBANAN PERTAMA", "GameManager preserves original Sector 01 story title")
 		var card5: Dictionary = gm.call(&"get_level_title_card", "res://scenes/levels/level5.tscn")
-		_assert_true(not String(card5.get("title", "")).is_empty(), "GameManager defines Sector 05 title card")
+		_assert_eq(String(card5.get("kicker", "")), "SEKTOR 05", "Sector 05 title card shows concise sector label")
+		_assert_eq(String(card5.get("title", "")), "RUANG INTI ECHO", "GameManager preserves original Sector 05 story title")
+		_assert_true(gm.has_method(&"get_transition_overlay"), "GameManager exposes get_transition_overlay")
+		if gm.has_method(&"get_transition_overlay"):
+			var lt: Node = gm.call(&"get_transition_overlay")
+			_assert_true(lt != null, "GameManager instantiates LevelTransition overlay")
+			if lt != null:
+				var lt_grid := lt.get_node_or_null("StageRoot/Stage/BgFloorGrid") as ColorRect
+				_assert_true(lt_grid != null, "LevelTransition includes Main Menu BgFloorGrid")
+				if lt_grid != null and lt_grid.material is ShaderMaterial:
+					var lt_thickness := float((lt_grid.material as ShaderMaterial).get_shader_parameter(&"line_thickness"))
+					_assert_true(is_equal_approx(lt_thickness, 1.15), "LevelTransition BgFloorGrid uses 1.15px Main Menu line_thickness")
+				var lt_trace := lt.get_node_or_null("StageRoot/Stage/EchoTraceLayer")
+				_assert_true(lt_trace is EchoTraceLayer, "LevelTransition includes EchoTraceLayer")
+				if lt_trace != null:
+					_assert_true("assemble_glitch" in lt_trace, "EchoTraceLayer supports assemble_glitch scatter-to-formed animation")
+				_assert_true(lt.get_node_or_null("StageRoot/Stage/LogoGEMA/LogoMain") != null, "LevelTransition includes echoed GEMA LogoMain")
+				_assert_true(lt.get_node_or_null("StageRoot/Stage/KickerLabel") != null, "LevelTransition includes KickerLabel")
+				var sl := lt.get_node_or_null("StageRoot/Stage/SectorLabel") as Label
+				_assert_true(sl != null, "LevelTransition includes SectorLabel")
+				if sl != null:
+					var sl_font := sl.get_theme_font(&"font")
+					_assert_true(sl_font is FontVariation and (sl_font as FontVariation).base_font != null and (sl_font as FontVariation).base_font.resource_path == "res://assets/upheavtt.ttf", "LevelTransition uses assets/upheavtt.ttf font")
+					_assert_true(sl.get_theme_font_size(&"font_size") >= 40, "LevelTransition SectorLabel uses readable scaled font_size (>= 40)")
+				var stage_root := lt.get_node_or_null("StageRoot")
+				_assert_true(stage_root != null and stage_root.process_mode == Node.PROCESS_MODE_DISABLED, "LevelTransition disables StageRoot processing while idle")
+				if lt is LevelTransition:
+					var typed_lt := lt as LevelTransition
+					await typed_lt.fade_out(0.12)
+					_assert_eq(typed_lt.backdrop.visible, true, "LevelTransition shows backdrop after fade_out")
+					await typed_lt.play_title_card(card5, func() -> bool: return false)
+					_assert_eq(typed_lt.is_card_visible(), false, "LevelTransition hides StageRoot after play_title_card")
+					_assert_eq(typed_lt.stage_root.process_mode, Node.PROCESS_MODE_DISABLED, "LevelTransition re-disables StageRoot processing after card ends")
+					_assert_eq(typed_lt.sector_label.text, "RUANG INTI ECHO", "LevelTransition updates SectorLabel text from card data")
+					await typed_lt.fade_in(0.12)
+					_assert_eq(typed_lt.backdrop.visible, false, "LevelTransition hides backdrop after fade_in")
 
 		gm.call(&"set_ending_id", &"reboot")
 		_assert_eq(gm.call(&"get_ending_id"), &"reboot", "GameManager stores pending ending_id")
@@ -1328,17 +1422,44 @@ func _test_pause_menu() -> void:
 		root.add_child(pm)
 		await process_frame
 		_assert_eq(pm.is_open(), false, "PauseMenu starts closed")
+		_assert_eq(pm.root_control.process_mode, Node.PROCESS_MODE_DISABLED, "PauseMenu disables Root processing while closed")
+		var pm_grid := pm.get_node_or_null("Root/Stage/BgFloorGrid") as ColorRect
+		_assert_true(pm_grid != null, "PauseMenu includes Main Menu BgFloorGrid shader backdrop")
+		if pm_grid != null and pm_grid.material is ShaderMaterial:
+			var pm_thickness := float((pm_grid.material as ShaderMaterial).get_shader_parameter(&"line_thickness"))
+			_assert_true(is_equal_approx(pm_thickness, 1.15), "PauseMenu BgFloorGrid uses 1.15px Main Menu line_thickness")
+		_assert_true(pm.get_node_or_null("Root/Stage/EchoTraceLayer") is EchoTraceLayer, "PauseMenu includes EchoTraceLayer")
+		_assert_true(pm.get_node_or_null("Root/Stage/MenuFocusIndicator") is MenuFocusIndicator, "PauseMenu includes MenuFocusIndicator")
+		_assert_true(pm.get_node_or_null("Root/Stage/LogoGEMA/LogoMain") != null, "PauseMenu includes echoed GEMA LogoMain")
+		_assert_true(pm.get_node_or_null("Root/Stage/HintLabel") == null, "PauseMenu removes bottom button HintLabel")
+		_assert_true(pm.get_node_or_null("Root/Stage/SubTitleLabel") == null, "PauseMenu removes SubTitleLabel")
+		var pm_font := pm.btn_resume.get_theme_font(&"font")
+		_assert_true(pm_font is FontVariation and (pm_font as FontVariation).base_font != null and (pm_font as FontVariation).base_font.resource_path == "res://assets/upheavtt.ttf", "PauseMenu uses assets/upheavtt.ttf font")
+		_assert_true(pm.btn_resume.get_theme_font_size(&"font_size") >= 26, "PauseMenu uses calibrated legible upheavtt font_size (>= 26)")
+		_assert_true(not ("·" in pm.chk_reduce_shake.text) and not ("·" in pm.chk_mute_bgm.text), "PauseMenu removes blocky middle-dot glyphs")
+
 		pm.open_menu()
 		_assert_eq(pm.is_open(), true, "PauseMenu opens on open_menu")
 		_assert_eq(paused, true, "PauseMenu pauses SceneTree while open")
+		_assert_eq(pm.root_control.process_mode, Node.PROCESS_MODE_ALWAYS, "PauseMenu enables PROCESS_MODE_ALWAYS on Root while open")
+
+		pm.call(&"_select_index", 1)
+		_assert_eq(int(pm.get(&"_selected_index")), 1, "PauseMenu updates _selected_index cleanly")
+
 		pm._on_reduce_shake_toggled(true)
+		_assert_true("Dikurangi" in pm.chk_reduce_shake.text, "PauseMenu updates ChkReduceShake label when enabled")
+		pm._on_mute_bgm_toggled(true)
+		_assert_true("Bisu" in pm.chk_mute_bgm.text, "PauseMenu updates ChkMuteBgm label when muted")
+
 		var gm := root.get_node_or_null("GameManager")
 		if gm != null:
 			_assert_eq(bool(gm.get(&"reduce_screen_shake")), true, "PauseMenu toggles GameManager.reduce_screen_shake")
 			gm.call(&"set_reduce_screen_shake", false)
+			gm.call(&"set_bgm_muted", false)
 		pm.close_menu(false)
 		_assert_eq(pm.is_open(), false, "PauseMenu closes cleanly")
 		_assert_eq(paused, false, "PauseMenu unpauses SceneTree on close")
+		_assert_eq(pm.root_control.process_mode, Node.PROCESS_MODE_DISABLED, "PauseMenu disables Root processing on close")
 		pm.queue_free()
 		await process_frame
 
@@ -1388,6 +1509,9 @@ func _test_save_system() -> void:
 		root.add_child(home)
 		await process_frame
 		_assert_true(home.btn_lanjutkan != null and home.btn_lanjutkan.visible, "HomeScreen shows BtnLanjutkan when saved progress exists")
+		var hs_font := home.btn_mulai.get_theme_font(&"font")
+		_assert_true(hs_font is FontVariation and (hs_font as FontVariation).base_font != null and (hs_font as FontVariation).base_font.resource_path == "res://assets/upheavtt.ttf", "HomeScreen uses assets/upheavtt.ttf font")
+		_assert_true(home.btn_mulai.get_theme_font_size(&"font_size") >= 30, "HomeScreen uses calibrated legible upheavtt font_size (>= 30)")
 		home.queue_free()
 		await process_frame
 
@@ -1526,6 +1650,8 @@ func _test_guard_avoids_and_retreats_from_active_laser() -> void:
 func _test_existing_scenes_load_cleanly() -> void:
 	for path in [
 		"res://scenes/ui/home_screen.tscn",
+		"res://scenes/ui/interact_prompt.tscn",
+		"res://scenes/ui/level_transition.tscn",
 		"res://scenes/ui/pause_menu.tscn",
 		"res://scenes/ui/ending_screen.tscn",
 		"res://scenes/ui/credits_screen.tscn",
