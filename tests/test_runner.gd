@@ -21,6 +21,7 @@ func _run_all() -> void:
 	await _test_echo_idle_expire_and_guard_return()
 	await _test_guard_prefers_closer_echo_over_player()
 	await _test_props_and_level03_dressing()
+	await _test_level03_real_physics_door_passthrough()
 	await _test_existing_scenes_load_cleanly()
 	await _cleanup_root_effects()
 
@@ -228,6 +229,12 @@ func _test_pressure_plate_and_bulkhead_gate() -> void:
 	_assert_eq(plate_a.require_interact_key, false, "PressurePlate does not require interact key")
 	_assert_eq(plate_a.stay_pressed, false, "PressurePlate does not stay pressed when vacated")
 	_assert_eq(plate_a.collision_mask, 6, "PressurePlate detects Player and Echo (mask 6)")
+	_assert_true(plate_a.get_node_or_null("PromptLabel") == null, "PressurePlate uses sprite indicator instead of text Label")
+	_assert_true(plate_a.step_hint_sprite != null and plate_a.step_hint_sprite.visible, "PressurePlate shows step hint sprite when unpressed")
+	var pad_mat := plate_a.sprite.material as ShaderMaterial
+	_assert_true(pad_mat != null, "PressurePlate uses button_pad_state ShaderMaterial")
+	if pad_mat != null:
+		_assert_eq(float(pad_mat.get_shader_parameter(&"is_active")), 0.0, "PressurePlate shader starts idle (0.0)")
 	_assert_eq(gate.collision_layer, 1, "BulkheadGate is on World layer (1)")
 	_assert_eq(gate.is_open(), false, "BulkheadGate starts closed")
 
@@ -241,15 +248,21 @@ func _test_pressure_plate_and_bulkhead_gate() -> void:
 
 	plate_a._on_body_entered(echo_actor)
 	_assert_eq(plate_a.is_pressed(), true, "Echo activates PressurePlate A")
+	_assert_eq(plate_a.step_hint_sprite.visible, false, "PressurePlate hides step hint sprite while pressed")
+	if pad_mat != null:
+		_assert_eq(float(pad_mat.get_shader_parameter(&"is_active")), 1.0, "PressurePlate shader activates (1.0) while pressed")
 	_assert_eq(gate.is_open(), false, "Gate stays closed when only 1 of 2 plates is held")
 
 	plate_b._on_body_entered(mc_actor)
+	await process_frame
 	_assert_eq(gate.is_open(), true, "Gate opens when both plates are held")
 	var col := gate.get_node("CollisionShape2D") as CollisionShape2D
 	_assert_eq(col.disabled, true, "BulkheadGate disables collider when open")
 
 	plate_b._on_body_exited(mc_actor)
+	await process_frame
 	_assert_eq(plate_b.is_pressed(), false, "PressurePlate B releases when stepped off")
+	_assert_eq(plate_b.step_hint_sprite.visible, true, "PressurePlate restores step hint sprite on release")
 	_assert_eq(gate.is_open(), false, "Gate closes immediately when plate is released")
 	_assert_eq(col.disabled, false, "BulkheadGate re-enables collider when closed")
 
@@ -478,11 +491,107 @@ func _test_props_and_level03_dressing() -> void:
 	var lvl3_packed := load("res://scenes/levels/level_03.tscn") as PackedScene
 	if lvl3_packed != null:
 		var lvl3 := lvl3_packed.instantiate()
+		root.add_child(lvl3)
 		var tile_layer := lvl3.get_node_or_null("TileMapLayer") as TileMapLayer
 		_assert_true(tile_layer != null and tile_layer.tile_set.get_occlusion_layers_count() >= 1, "Level 3 TileSet enables light occlusion layer")
 		var props_node := lvl3.get_node_or_null("Props")
 		_assert_true(props_node != null and props_node.get_child_count() >= 8, "Level 3 has Props node populated with >= 8 props/decals")
-		lvl3.free()
+
+		var gate_plate := lvl3.get_node_or_null("GatePlate") as InteractButton
+		var gate_top := lvl3.get_node_or_null("ExitGateTop") as BulkheadGate
+		var gate_bot := lvl3.get_node_or_null("ExitGateBottom") as BulkheadGate
+		var gate_wire := lvl3.get_node_or_null("GateWire") as SignalWire
+		var mc := lvl3.get_node_or_null("MC") as Node2D
+		var floor_vent := lvl3.get_node_or_null("Props/FloorVentCenter") as Node2D
+		var guard_cone := lvl3.get_node_or_null("YellowGuard/VisionCone") as CanvasItem
+		var echo_packed := load("res://scenes/characters/echo_clone.tscn") as PackedScene
+		var echo_probe := echo_packed.instantiate() as EchoClone
+		var path_trail := echo_probe.get_node_or_null("PathTrail") as Line2D
+		_assert_true(gate_plate != null, "Level 3 has GatePlate")
+		_assert_true(gate_top != null and gate_bot != null, "Level 3 has ExitGateTop and ExitGateBottom")
+		_assert_true(gate_wire != null, "Level 3 has GateWire")
+		if tile_layer != null and gate_wire != null and floor_vent != null and gate_plate != null and mc != null:
+			_assert_true(tile_layer.z_index < gate_wire.z_index, "TileMapLayer renders behind GateWire")
+			_assert_true(gate_wire.z_index < floor_vent.z_index, "GateWire renders above tiles and behind floor doodads")
+			_assert_true(floor_vent.z_index < gate_plate.z_index, "FloorDoodad renders behind GatePlate")
+			_assert_true(gate_plate.z_index < mc.z_index, "GatePlate renders above floor and beneath MC")
+			_assert_true(guard_cone != null and tile_layer.z_index < guard_cone.z_index, "Guard VisionCone renders above TileMapLayer")
+			_assert_true(path_trail != null and tile_layer.z_index < path_trail.z_index, "Echo PathTrail renders above TileMapLayer")
+			_assert_true(gate_wire.width >= 2.0 and gate_wire.off_color.a >= 0.5, "GateWire is high-contrast and thick enough to spot")
+		echo_probe.free()
+		if gate_plate != null and gate_top != null and gate_bot != null:
+			_assert_eq(gate_top.is_open(), false, "ExitGateTop starts closed")
+			_assert_eq(gate_bot.is_open(), false, "ExitGateBottom starts closed")
+			_assert_true(gate_top.slide_offset != Vector2.ZERO, "ExitGateTop configures slide_offset")
+			gate_top.slide_duration = 0.02
+			gate_plate.set_pressed(true, false)
+			_assert_eq(gate_top.is_open(), true, "ExitGateTop opens when GatePlate pressed")
+			_assert_eq(gate_bot.is_open(), true, "ExitGateBottom opens when GatePlate pressed")
+			await create_timer(0.2).timeout
+			_assert_eq(gate_top.sprite.position, gate_top.slide_offset, "BulkheadGate sprite slides open to slide_offset")
+			if gate_wire != null:
+				_assert_true(gate_wire.default_color.is_equal_approx(gate_wire.on_color), "GateWire turns bright emerald green when GatePlate pressed")
+		lvl3.queue_free()
+		await process_frame
+
+
+func _test_level03_real_physics_door_passthrough() -> void:
+	var lvl3_packed := load("res://scenes/levels/level_03.tscn") as PackedScene
+	var echo_scene := load("res://scenes/characters/echo_clone.tscn") as PackedScene
+	var lvl3 := lvl3_packed.instantiate()
+	root.add_child(lvl3)
+
+	var guard := lvl3.get_node_or_null("YellowGuard") as Node2D
+	if guard != null:
+		guard.process_mode = Node.PROCESS_MODE_DISABLED
+
+	var mc := lvl3.get_node("MC") as CharacterBody2D
+	var input_ctrl := mc.get_node("PlayerInputController")
+	input_ctrl.set_physics_process(false)
+	var mover := mc.get_node("Mover4DirComponent") as Mover4DirComponent
+
+	var gate_plate := lvl3.get_node("GatePlate") as InteractButton
+	var gate_top := lvl3.get_node("ExitGateTop") as BulkheadGate
+	var gate_bot := lvl3.get_node("ExitGateBottom") as BulkheadGate
+
+	# Step EchoClone onto GatePlate via real physics frames (triggers Area2D body_entered during physics flush)
+	var echo := echo_scene.instantiate() as EchoClone
+	lvl3.add_child(echo)
+	echo.setup([
+		{"pos": gate_plate.global_position, "anim": &"idle_down", "frame": 0, "interact": false},
+	], null, EchoClone.ReplayMode.HOLD_FINAL)
+
+	await physics_frame
+	await physics_frame
+	await physics_frame
+	await process_frame
+
+	_assert_eq(gate_plate.is_pressed(), true, "Real physics triggers GatePlate when Echo stands on it")
+	_assert_eq(gate_top.is_open(), true, "ExitGateTop opens on real physics overlap")
+	_assert_eq(gate_bot.is_open(), true, "ExitGateBottom opens on real physics overlap")
+	_assert_eq(gate_top.collision_layer, 0, "ExitGateTop collision_layer clears after physics flush")
+	_assert_eq((gate_top.get_node("CollisionShape2D") as CollisionShape2D).disabled, true, "ExitGateTop collider disables after physics flush")
+	_assert_eq(gate_bot.collision_layer, 0, "ExitGateBottom collision_layer clears after physics flush")
+	_assert_eq((gate_bot.get_node("CollisionShape2D") as CollisionShape2D).disabled, true, "ExitGateBottom collider disables after physics flush")
+
+	# Walk MC straight left through opened ExitGateTop (-40, 40) past (-58, 40)
+	mc.global_position = Vector2(-20, 40)
+	mover.set_move_direction(Vector2.LEFT)
+	for _i in range(40):
+		await physics_frame
+	mover.set_move_direction(Vector2.ZERO)
+	_assert_true(mc.global_position.x < -58.0, "MC walks cleanly through opened ExitGateTop past x=-58; got x=" + str(mc.global_position.x))
+
+	# Walk MC straight right through opened ExitGateBottom (-40, 56) from (-58, 52) past x=-37
+	mc.global_position = Vector2(-58, 52)
+	mover.set_move_direction(Vector2.RIGHT)
+	for _i in range(15):
+		await physics_frame
+	mover.set_move_direction(Vector2.ZERO)
+	_assert_true(mc.global_position.x > -37.0, "MC walks cleanly through opened ExitGateBottom past x=-37; got x=" + str(mc.global_position.x))
+
+	lvl3.queue_free()
+	await process_frame
 
 
 func _test_existing_scenes_load_cleanly() -> void:

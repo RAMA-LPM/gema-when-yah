@@ -3,13 +3,14 @@ extends Line2D
 ## Visual floor conduit connecting an InteractButton/PressurePlate to a gate or portal.
 
 @export var source_button: InteractButton
-@export var off_color: Color = Color(0.431, 0.463, 0.506, 0.45)
-@export var on_color: Color = Color(0.28, 0.92, 0.55, 0.92)
+@export var off_color: Color = Color(0.784, 0.54, 0.22, 0.62)
+@export var on_color: Color = Color(0.28, 0.95, 0.55, 0.96)
 
 
 func _ready() -> void:
-	z_index = -2
-	width = 1.5
+	z_index = -3
+	width = 2.0
+	antialiased = false
 	if is_instance_valid(source_button):
 		if not source_button.toggled.is_connected(_on_source_toggled):
 			source_button.toggled.connect(_on_source_toggled)

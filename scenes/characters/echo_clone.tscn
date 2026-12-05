@@ -25,7 +25,7 @@ path_trail = NodePath("PathTrail")
 
 [node name="PathTrail" type="Line2D" parent="."]
 top_level = true
-z_index = -1
+z_index = -2
 width = 1.5
 default_color = Color(0.431373, 0.462745, 0.505882, 0.35)
 

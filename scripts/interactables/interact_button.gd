@@ -14,6 +14,7 @@ signal toggled(is_pressed: bool)
 @export_group("Visuals")
 @export var sprite: Sprite2D
 @export var prompt_node: CanvasItem
+@export var step_hint_sprite: Sprite2D
 @export var indicator_light: PointLight2D
 @export var unpressed_light_color: Color = Color(1.0, 0.25, 0.25, 1.0)
 @export var pressed_light_color: Color = Color(0.25, 1.0, 0.45, 1.0)
@@ -27,7 +28,9 @@ signal toggled(is_pressed: bool)
 var _pressed: bool = false
 var _actors_inside: Array[Node2D] = []
 var _base_light_energy: float = 0.7
+var _step_hint_base_pos: Vector2 = Vector2.ZERO
 var _light_tween: Tween
+var _hint_tween: Tween
 
 
 func _ready() -> void:
@@ -36,9 +39,18 @@ func _ready() -> void:
 		add_to_group(&"echo_resettable")
 	if indicator_light != null:
 		_base_light_energy = indicator_light.energy
+	if step_hint_sprite != null:
+		_step_hint_base_pos = step_hint_sprite.position
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 	_sync_visuals()
+
+
+func _exit_tree() -> void:
+	if _light_tween != null and _light_tween.is_valid():
+		_light_tween.kill()
+	if _hint_tween != null and _hint_tween.is_valid():
+		_hint_tween.kill()
 
 
 func _physics_process(_delta: float) -> void:
@@ -134,6 +146,8 @@ func _on_body_entered(body: Node2D) -> void:
 func _on_body_exited(body: Node2D) -> void:
 	_actors_inside.erase(body)
 	_prune_invalid_actors()
+	if is_queued_for_deletion() or not is_inside_tree():
+		return
 	if not require_interact_key and not stay_pressed and _actors_inside.is_empty():
 		set_pressed(false)
 	else:
@@ -152,9 +166,32 @@ func _prune_invalid_actors() -> bool:
 func _sync_visuals() -> void:
 	if sprite != null:
 		sprite.frame = 1 if _pressed else 0
+		if sprite.material is ShaderMaterial:
+			(sprite.material as ShaderMaterial).set_shader_parameter(&"is_active", 1.0 if _pressed else 0.0)
 	if indicator_light != null:
 		indicator_light.color = pressed_light_color if _pressed else unpressed_light_color
 	_update_prompt()
+	_update_step_hint()
+
+
+func _update_step_hint() -> void:
+	if step_hint_sprite == null:
+		return
+	var show_hint := not _pressed
+	step_hint_sprite.visible = show_hint
+	if not show_hint:
+		if _hint_tween != null and _hint_tween.is_valid():
+			_hint_tween.kill()
+		step_hint_sprite.position = _step_hint_base_pos
+		return
+	if not is_inside_tree():
+		return
+	if _hint_tween != null and _hint_tween.is_valid():
+		return
+	step_hint_sprite.position = _step_hint_base_pos
+	_hint_tween = create_tween().set_loops()
+	_hint_tween.tween_property(step_hint_sprite, "position:y", _step_hint_base_pos.y - 2.0, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_hint_tween.tween_property(step_hint_sprite, "position:y", _step_hint_base_pos.y, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _update_prompt() -> void:

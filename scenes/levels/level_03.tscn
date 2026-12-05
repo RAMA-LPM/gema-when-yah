@@ -2,18 +2,22 @@
 
 [ext_resource type="Texture2D" uid="uid://cpasjqvsa1ldt" path="res://assets/sprites/sci_fi_facility/tileset.png" id="1_0e48y"]
 [ext_resource type="Texture2D" uid="uid://d0sxyaf8o4xmj" path="res://assets/sprites/sci_fi_facility/portal_spritesheet.png" id="2_0hol4"]
-[ext_resource type="PackedScene" path="res://scenes/characters/mc.tscn" id="2_epypp"]
-[ext_resource type="PackedScene" path="res://scenes/characters/yellow_guard.tscn" id="3_0hol4"]
+[ext_resource type="PackedScene" uid="uid://bo8vyy86jqk31" path="res://scenes/characters/mc.tscn" id="2_epypp"]
+[ext_resource type="PackedScene" uid="uid://3tysioded5el" path="res://scenes/characters/yellow_guard.tscn" id="3_0hol4"]
 [ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="4_light"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/interact_button.tscn" id="5_btn"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/portal_gate.tscn" id="6_gate"]
-[ext_resource type="Script" path="res://scripts/components/game_camera_2d.gd" id="7_cam"]
+[ext_resource type="Script" uid="uid://ybliodwkb4tc" path="res://scripts/components/game_camera_2d.gd" id="7_cam"]
 [ext_resource type="PackedScene" path="res://scenes/props/facility_crate.tscn" id="8_crate"]
 [ext_resource type="PackedScene" path="res://scenes/props/facility_crate_double.tscn" id="9_crate_dbl"]
 [ext_resource type="PackedScene" path="res://scenes/props/lab_barrel.tscn" id="10_barrel"]
 [ext_resource type="PackedScene" path="res://scenes/props/lab_table.tscn" id="11_table"]
 [ext_resource type="PackedScene" path="res://scenes/props/floor_doodad.tscn" id="12_doodad"]
 [ext_resource type="PackedScene" path="res://scenes/props/robot_debris.tscn" id="13_debris"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/pressure_plate.tscn" id="14_plate"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/bulkhead_gate.tscn" id="15_gate"]
+[ext_resource type="Texture2D" path="res://assets/sprites/robot_lab/doors_vertical.png" id="16_door_tex"]
+[ext_resource type="Script" path="res://scripts/interactables/signal_wire.gd" id="17_wire"]
 
 [sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_wall"]
 polygon = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
@@ -134,6 +138,7 @@ animations = [{
 color = Color(0.38, 0.42, 0.52, 1)
 
 [node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=880955505]
+z_index = -10
 tile_map_data = PackedByteArray("AAD6//3/AgAAAAMAABD6//7/AgACAAAAAAD6////AgACAAAAAAD6/wAAAgACAAAAAAD6/wEAAgACAAAAAAD6/wIAAgACAAAAAAD6/wMAAgACAAAAAAD6/wQAAgAAAAEAAAD7//3/AgADAAAAAAD7//7/AgACAAIAAAD7////AgACAAIAAAD7/wAAAgACAAIAAAD7/wEAAgACAAIAAAD7/wIAAgACAAIAAAD7/wMAAgACAAIAAAD7/wQAAgADAAAAAAD8//3/AgADAAAAAAD8//7/AgACAAIAAAD8////AgACAAIAAAD8/wAAAgACAAIAAAD8/wEAAgACAAIAAAD8/wIAAgACAAIAAAD8/wMAAgACAAIAAAD8/wQAAgADAAAAAAD9//3/AgAAAAIAAAD9//7/AgACAAAAAAD9////AgACAAAAAAD9/wAAAgACAAAAAAD9/wEAAgAAAAEAAAD9/wIAAgACAAIAAAD9/wMAAgACAAIAAAD9/wQAAgADAAAAAAD+//3/AgADAAAAAAD+//7/AgACAAIAAAD+////AgACAAIAAAD+/wAAAgACAAIAAAD+/wEAAgADAAAAAAD+/wIAAgACAAIAAAD+/wMAAgACAAIAAAD+/wQAAgADAAAAAAD///3/AgADAAAAAAD///7/AgACAAIAAAD/////AgACAAIAAAD//wAAAgACAAIAAAD//wEAAgADAAAAAAD//wIAAgACAAIAAAD//wMAAgACAAIAAAD//wQAAgADAAAAAAAAAP3/AgADAAAAAAAAAP7/AgACAAIAAAAAAP//AgACAAIAAAAAAAAAAgACAAIAAAAAAAEAAgAAAAAAAAAAAAIAAgACAAIAAAAAAAMAAgACAAIAAAAAAAQAAgADAAAAAAABAP3/AgADAAAAAAABAP7/AgACAAIAAAABAP//AgACAAIAAAABAAAAAgACAAIAAAABAAEAAgACAAIAAAABAAIAAgACAAIAAAABAAMAAgACAAIAAAABAAQAAgADAAAAAAACAP3/AgADAAAAAAACAP7/AgACAAIAAAACAP//AgACAAIAAAACAAAAAgACAAIAAAACAAEAAgACAAIAAAACAAIAAgACAAIAAAACAAMAAgACAAIAAAACAAQAAgADAAAAAAADAP3/AgADAAAAAAADAP7/AgACAAIAAAADAP//AgACAAIAAAADAAAAAgACAAIAAAADAAEAAgACAAMAAAADAAIAAgACAAIAAAADAAMAAgACAAIAAAADAAQAAgADAAAAAAAEAP3/AgADAAAAAAAEAP7/AgACAAIAAAAEAP//AgACAAIAAAAEAAAAAgACAAIAAAAEAAEAAgADAAAAAAAEAAIAAgACAAIAAAAEAAMAAgACAAIAAAAEAAQAAgADAAAAAAAFAP3/AgADAAAAAAAFAP7/AgACAAIAAAAFAP//AgACAAIAAAAFAAAAAgACAAIAAAAFAAEAAgADAAAAAAAFAAIAAgACAAIAAAAFAAMAAgACAAIAAAAFAAQAAgADAAAAAAAGAP3/AgAAAAIAAAAGAP7/AgACAAAAAAAGAP//AgACAAAAAAAGAAAAAgACAAAAAAAGAAEAAgABAAEAAAAGAAIAAgACAAIAAAAGAAMAAgACAAIAAAAGAAQAAgADAAAAAAAHAP3/AgADAAAAAAAHAP7/AgACAAIAAAAHAP//AgACAAIAAAAHAAAAAgACAAIAAAAHAAEAAgACAAIAAAAHAAIAAgACAAIAAAAHAAMAAgACAAIAAAAHAAQAAgADAAAAAAAIAP3/AgADAAAAAAAIAP7/AgACAAIAAAAIAP//AgACAAIAAAAIAAAAAgACAAIAAAAIAAEAAgACAAIAAAAIAAIAAgACAAIAAAAIAAMAAgACAAIAAAAIAAQAAgADAAAAAAAJAP3/AgAAAAMAAAAJAP7/AgACAAAAAAAJAP//AgACAAAAAAAJAAAAAgACAAAAAAAJAAEAAgACAAAAAAAJAAIAAgACAAAAAAAJAAMAAgACAAAAAAAJAAQAAgAAAAEAABA=")
 tile_set = SubResource("TileSet_q6r6c")
 
@@ -158,78 +163,103 @@ trigger_buttons = [NodePath("../PortalButton")]
 [node name="MC" parent="." unique_id=265447075 instance=ExtResource("2_epypp")]
 position = Vector2(24, -13)
 
+[node name="EchoRecorderComponent" parent="MC" index="4"]
+echo_hold_duration = 6.0
+
 [node name="Camera2D" type="Camera2D" parent="MC" unique_id=1119822607]
 zoom = Vector2(4.685, 4.685)
 script = ExtResource("7_cam")
 
+[node name="GatePlate" parent="." instance=ExtResource("14_plate")]
+position = Vector2(88, -24)
+
+[node name="GateWire" type="Line2D" parent="." node_paths=PackedStringArray("source_button")]
+points = PackedVector2Array(88, -24, 40, -24, 40, 48, -40, 48)
+script = ExtResource("17_wire")
+source_button = NodePath("../GatePlate")
+
+[node name="ExitGateTop" parent="." node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("15_gate")]
+position = Vector2(-40, 40)
+trigger_buttons = [NodePath("../GatePlate")]
+slide_offset = Vector2(0, -14)
+
+[node name="Sprite2D" parent="ExitGateTop" index="0"]
+texture = ExtResource("16_door_tex")
+region_rect = Rect2(0, 0, 16, 16)
+
+[node name="ExitGateBottom" parent="." node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("15_gate")]
+position = Vector2(-40, 56)
+trigger_buttons = [NodePath("../GatePlate")]
+slide_offset = Vector2(0, 14)
+
+[node name="Sprite2D" parent="ExitGateBottom" index="0"]
+texture = ExtResource("16_door_tex")
+region_rect = Rect2(0, 16, 16, 16)
+
 [node name="YellowGuard" parent="." unique_id=1143614329 instance=ExtResource("3_0hol4")]
 position = Vector2(119, 49)
 
-[node name="Props" type="Node2D" parent="."]
+[node name="Props" type="Node2D" parent="." unique_id=179467500]
 
-[node name="FloorVentCenter" parent="Props" instance=ExtResource("12_doodad")]
+[node name="FloorVentCenter" parent="Props" unique_id=238499691 instance=ExtResource("12_doodad")]
 position = Vector2(24, 8)
-region_rect = Rect2(0, 32, 32, 16)
 
-[node name="FloorVentHall" parent="Props" instance=ExtResource("12_doodad")]
+[node name="FloorVentHall" parent="Props" unique_id=1128143129 instance=ExtResource("12_doodad")]
 position = Vector2(32, 56)
-region_rect = Rect2(0, 32, 32, 16)
 
-[node name="HazardButton" parent="Props" instance=ExtResource("12_doodad")]
+[node name="HazardButton" parent="Props" unique_id=1462199999 instance=ExtResource("12_doodad")]
 position = Vector2(120, 24)
 region_rect = Rect2(0, 48, 16, 16)
 
-[node name="HazardExit" parent="Props" instance=ExtResource("12_doodad")]
+[node name="HazardExit" parent="Props" unique_id=683756825 instance=ExtResource("12_doodad")]
 position = Vector2(-72, -8)
 region_rect = Rect2(0, 48, 16, 16)
 
-[node name="WallOscilloscope" parent="Props" instance=ExtResource("12_doodad")]
+[node name="WallOscilloscope" parent="Props" unique_id=2045003800 instance=ExtResource("12_doodad")]
 z_index = 0
-position = Vector2(56, -34)
+position = Vector2(58, -41)
 region_rect = Rect2(80, 16, 16, 16)
 
-[node name="WallWarnButton" parent="Props" instance=ExtResource("12_doodad")]
+[node name="WallWarnButton" parent="Props" unique_id=857565064 instance=ExtResource("12_doodad")]
 z_index = 0
-position = Vector2(136, -34)
+position = Vector2(135, -41)
 region_rect = Rect2(64, 16, 16, 16)
 
-[node name="FireExtinguisher" parent="Props" instance=ExtResource("12_doodad")]
+[node name="FireExtinguisher" parent="Props" unique_id=131976227 instance=ExtResource("12_doodad")]
 z_index = 0
-position = Vector2(88, 22)
+position = Vector2(88, 27)
 region_rect = Rect2(32, 48, 16, 16)
 
-[node name="RobotDebrisA" parent="Props" instance=ExtResource("13_debris")]
+[node name="RobotDebrisA" parent="Props" unique_id=137797113 instance=ExtResource("13_debris")]
 position = Vector2(-8, 56)
-frame = 0
 
-[node name="RobotDebrisB" parent="Props" instance=ExtResource("13_debris")]
+[node name="RobotDebrisB" parent="Props" unique_id=1483452064 instance=ExtResource("13_debris")]
 position = Vector2(-24, 40)
 frame = 3
 
-[node name="LabTable" parent="Props" instance=ExtResource("11_table")]
+[node name="LabTable" parent="Props" unique_id=1722511366 instance=ExtResource("11_table")]
 position = Vector2(-24, -24)
 
-[node name="CrateCoverTop" parent="Props" instance=ExtResource("8_crate")]
+[node name="CrateCoverTop" parent="Props" unique_id=630239047 instance=ExtResource("8_crate")]
 position = Vector2(56, -8)
 
-[node name="CrateCoverHall" parent="Props" instance=ExtResource("9_crate_dbl")]
+[node name="CrateCoverHall" parent="Props" unique_id=998483323 instance=ExtResource("9_crate_dbl")]
 position = Vector2(64, 40)
 
-[node name="LabBarrelCorner" parent="Props" instance=ExtResource("10_barrel")]
+[node name="LabBarrelCorner" parent="Props" unique_id=195098943 instance=ExtResource("10_barrel")]
 position = Vector2(-24, 56)
 
-[node name="LabBarrelExit" parent="Props" instance=ExtResource("10_barrel")]
-position = Vector2(-56, 56)
+[node name="LabBarrelExit" parent="Props" unique_id=333769581 instance=ExtResource("10_barrel")]
+position = Vector2(-72, 56)
 
-[node name="AccentLightLab" parent="Props" instance=ExtResource("4_light")]
+[node name="AccentLightLab" parent="Props" unique_id=1497318027 instance=ExtResource("4_light")]
 position = Vector2(-16, -24)
 color = Color(0.784, 0.616, 0.329, 1)
 energy = 0.5
 texture_scale = 0.75
 
-[node name="AccentLightButton" parent="Props" instance=ExtResource("4_light")]
+[node name="AccentLightButton" parent="Props" unique_id=925907365 instance=ExtResource("4_light")]
 position = Vector2(128, -24)
 color = Color(0.784, 0.616, 0.329, 1)
 energy = 0.45
 texture_scale = 0.7
-

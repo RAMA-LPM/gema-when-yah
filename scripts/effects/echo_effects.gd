@@ -85,8 +85,8 @@ static func _spawn_audio_2d(
 	player.pitch_scale = pitch_scale
 	player.global_position = world_pos
 	player.finished.connect(player.queue_free)
-	container.add_child(player)
-	player.play()
+	player.ready.connect(player.play, CONNECT_ONE_SHOT)
+	container.add_child.call_deferred(player)
 
 
 static func play_ui_sfx(
@@ -145,8 +145,8 @@ static func spawn_echo_pulse(
 	if vfx == null:
 		return
 	vfx.global_position = world_pos
-	container.add_child(vfx)
-	vfx.play(color, max_radius, duration, light_energy)
+	vfx.ready.connect(func() -> void: vfx.play(color, max_radius, duration, light_energy), CONNECT_ONE_SHOT)
+	container.add_child.call_deferred(vfx)
 
 
 static func spawn_button_echo(

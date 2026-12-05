@@ -3,7 +3,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/sci_fi_facility/doodads_spritesheet.png" id="1_tex"]
 
 [node name="FloorDoodad" type="Sprite2D"]
-z_index = -1
+z_index = -2
 texture = ExtResource("1_tex")
 region_enabled = true
 region_rect = Rect2(0, 32, 32, 16)
