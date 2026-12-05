@@ -126,7 +126,7 @@ func _test_character_collision_layers() -> void:
 	_assert_eq(mc.collision_layer, 2, "MC collision_layer is Player (2)")
 	_assert_eq(mc.collision_mask, 1, "MC collision_mask is World (1)")
 	_assert_eq(echo.collision_layer, 4, "EchoClone collision_layer is Echo (4)")
-	_assert_eq(echo.collision_mask, 0, "EchoClone collision_mask is 0 (non-blocking)")
+	_assert_eq(echo.collision_mask, 1, "EchoClone collision_mask collides with World walls/gates only (1)")
 
 	var mc_sprite := mc.get_node("AnimatedSprite2D") as AnimatedSprite2D
 	var echo_sprite := echo.get_node("AnimatedSprite2D") as AnimatedSprite2D
@@ -247,7 +247,7 @@ func _test_guard_ai_anti_gocek_and_lure() -> void:
 		_assert_eq(ai.proximity_sense_radius, 36.0, "YellowGuard proximity_sense_radius is 36.0")
 		_assert_eq(ai.alert_telegraph_duration, 0.36, "YellowGuard alert_telegraph_duration is 0.36")
 		_assert_eq(ai.get_state(), GuardAIController.State.PATROL, "Guard starts in PATROL state")
-		_assert_true(not ai.is_in_group(&"sound_listeners"), "Guard relies on own detection, not remote Echo radar")
+		_assert_true(ai.is_in_group(&"sound_listeners") and ai.has_method(&"on_acoustic_pulse"), "Guard listens to acoustic NoiseTrap alarms cleanly")
 		guard.global_position = Vector2(180, 100)
 		ai.reset_for_echo_loop()
 		_assert_eq(ai.reset_position_on_echo, false, "Guard reset_position_on_echo defaults to false")
@@ -290,7 +290,7 @@ func _test_pressure_plate_and_bulkhead_gate() -> void:
 	_assert_true(plate_a.sprite != null and plate_a.indicator_light != null, "PressurePlate uses sprite and indicator light")
 	var pad_mat := plate_a.sprite.material as ShaderMaterial
 	var pad_mat_b := plate_b.sprite.material as ShaderMaterial
-	_assert_true(pad_mat != null, "PressurePlate uses button_pad_state ShaderMaterial")
+	_assert_true(pad_mat != null and pad_mat_b != null and pad_mat != pad_mat_b, "Each PressurePlate uses its own local ShaderMaterial")
 	if pad_mat != null:
 		_assert_eq(float(pad_mat.get_shader_parameter(&"is_active")), 0.0, "PressurePlate shader starts idle (0.0)")
 	_assert_eq(gate.collision_layer, 1, "BulkheadGate is on World layer (1)")
@@ -309,6 +309,8 @@ func _test_pressure_plate_and_bulkhead_gate() -> void:
 	_assert_eq(plate_a.sprite.frame, 1, "PressurePlate switches to pressed frame")
 	if pad_mat != null:
 		_assert_eq(float(pad_mat.get_shader_parameter(&"is_active")), 1.0, "PressurePlate shader activates (1.0) while pressed")
+	if pad_mat_b != null:
+		_assert_eq(float(pad_mat_b.get_shader_parameter(&"is_active")), 0.0, "Activating Plate A does not turn Plate B green")
 	_assert_eq(gate.is_open(), false, "Gate stays closed when only 1 of 2 plates is held")
 
 	plate_b._on_body_entered(mc_actor)
@@ -616,6 +618,19 @@ func _test_props_and_level03_dressing() -> void:
 			_assert_true(exit_right.sprite.global_position.x > exit_right.global_position.x + 10.0, "ExitRight slides outward to the right when open")
 			if gate_wire2 != null:
 				_assert_true(gate_wire2.default_color.is_equal_approx(gate_wire2.on_color), "GateWire2 turns green when GatePlate2 pressed")
+		var portal_btn := lvl3.get_node_or_null("PortalButton") as InteractButton
+		var out_portal := lvl3.get_node_or_null("Out") as PortalGate
+		_assert_true(portal_btn != null and out_portal != null, "Level 3 has PortalButton and Out PortalGate")
+		if portal_btn != null and out_portal != null:
+			_assert_eq(portal_btn.reset_on_echo_loop, false, "Level 3 PortalButton persists across echo loops")
+			_assert_eq(portal_btn.is_in_group(&"echo_resettable"), false, "Level 3 PortalButton is not in echo_resettable group")
+			portal_btn.set_pressed(true, false)
+			_assert_eq(out_portal.is_open(), true, "Out PortalGate opens when PortalButton pressed")
+			call_group(&"echo_resettable", &"reset_for_echo_loop")
+			_assert_eq(portal_btn.is_pressed(), true, "PortalButton stays pressed after echo loop reset")
+			_assert_eq(out_portal.is_open(), true, "Out PortalGate stays open after echo loop reset")
+			if gate_plate != null:
+				_assert_eq(gate_plate.is_pressed(), false, "GatePlate still resets on echo loop reset")
 		lvl3.queue_free()
 		await process_frame
 
@@ -652,6 +667,8 @@ func _test_level03_real_physics_door_passthrough() -> void:
 	await process_frame
 
 	_assert_eq(gate_plate.is_pressed(), true, "Real physics triggers GatePlate when Echo stands on it")
+	var gate_plate2 := lvl3.get_node("GatePlate2") as InteractButton
+	_assert_eq(float((gate_plate2.sprite.material as ShaderMaterial).get_shader_parameter(&"is_active")), 0.0, "Level 3 GatePlate2 shader stays off when only GatePlate is pressed")
 	_assert_eq(gate_top.is_open(), true, "ExitGateTop opens on real physics overlap")
 	_assert_eq(gate_bot.is_open(), true, "ExitGateBottom opens on real physics overlap")
 	_assert_eq(gate_top.collision_layer, 0, "ExitGateTop collision_layer clears after physics flush")
@@ -674,6 +691,27 @@ func _test_level03_real_physics_door_passthrough() -> void:
 		await physics_frame
 	mover.set_move_direction(Vector2.ZERO)
 	_assert_true(mc.global_position.x > -37.0, "MC walks cleanly through opened ExitGateBottom past x=-37; got x=" + str(mc.global_position.x))
+
+	# Release GatePlate so ExitGateTop closes again, then verify EchoClone is blocked by closed gate
+	echo.queue_free()
+	await physics_frame
+	await physics_frame
+	await process_frame
+	await physics_frame
+	_assert_eq(gate_top.is_open(), false, "ExitGateTop closes when Echo leaves GatePlate")
+
+	var blocked_echo := echo_scene.instantiate() as EchoClone
+	lvl3.add_child(blocked_echo)
+	blocked_echo.setup([
+		{"pos": Vector2(-20, 40), "anim": &"walk_left", "frame": 0, "interact": false},
+		{"pos": Vector2(-28, 40), "anim": &"walk_left", "frame": 1, "interact": false},
+		{"pos": Vector2(-36, 40), "anim": &"walk_left", "frame": 2, "interact": false},
+		{"pos": Vector2(-48, 40), "anim": &"walk_left", "frame": 3, "interact": false},
+		{"pos": Vector2(-60, 40), "anim": &"walk_left", "frame": 0, "interact": false},
+	], null, EchoClone.ReplayMode.HOLD_FINAL)
+	for _j in range(6):
+		await physics_frame
+	_assert_true(blocked_echo.global_position.x > -39.0, "EchoClone is stopped by closed ExitGateTop instead of clipping through; got x=" + str(blocked_echo.global_position.x))
 
 	lvl3.queue_free()
 	await process_frame
