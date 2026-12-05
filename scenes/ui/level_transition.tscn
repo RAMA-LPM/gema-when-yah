@@ -1,0 +1,194 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/level_transition.gd" id="1_lt_script"]
+[ext_resource type="Shader" uid="uid://g5hsrkqw4gw3" path="res://shaders/ui/floor_grid_perspective.gdshader" id="2_grid_shader"]
+[ext_resource type="Script" uid="uid://b3gknt7kqj3i4" path="res://scripts/ui/echo_trace_layer.gd" id="3_trace_script"]
+[ext_resource type="Texture2D" uid="uid://ddje3vbgylm4d" path="res://assets/ui/homescreen/logo_gema.svg" id="4_logo_tex"]
+[ext_resource type="Shader" uid="uid://ojhsau8v3x83" path="res://shaders/ui/logo_glitch.gdshader" id="5_logo_shader"]
+
+[sub_resource type="Gradient" id="Gradient_spotlight"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(0.098, 0.122, 0.161, 0.45, 0.086, 0.106, 0.133, 0.16, 0.035, 0.043, 0.055, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_spotlight"]
+gradient = SubResource("Gradient_spotlight")
+width = 512
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.58)
+fill_to = Vector2(0.5, 0.04)
+
+[sub_resource type="Gradient" id="Gradient_vignette"]
+offsets = PackedFloat32Array(0, 0.72, 1)
+colors = PackedColorArray(0.035, 0.043, 0.055, 0, 0.035, 0.043, 0.055, 0.15, 0.035, 0.043, 0.055, 0.65)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_vignette"]
+gradient = SubResource("Gradient_vignette")
+width = 512
+height = 512
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_grid"]
+shader = ExtResource("2_grid_shader")
+shader_parameter/line_color = Color(0.149, 0.188, 0.239, 0.45)
+shader_parameter/pulse_color = Color(0.784, 0.616, 0.329, 1)
+shader_parameter/horizon_offset = 0.22
+shader_parameter/grid_density_x = 13.0
+shader_parameter/grid_density_z = 2.0
+shader_parameter/scroll_speed = 0.08
+shader_parameter/line_thickness = 1.15
+shader_parameter/intro_alpha = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_logo_glitch"]
+shader = ExtResource("5_logo_shader")
+shader_parameter/glitch_amount = 0.0
+shader_parameter/slice_count = 14.0
+shader_parameter/max_shift = 0.032
+shader_parameter/chroma_shift = 0.012
+
+[node name="LevelTransition" type="CanvasLayer"]
+process_mode = 3
+layer = 100
+script = ExtResource("1_lt_script")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0352941, 0.0431373, 0.054902, 0)
+
+[node name="StageRoot" type="Control" parent="."]
+process_mode = 4
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BgSpotlightGlow" type="TextureRect" parent="StageRoot"]
+texture_filter = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_spotlight")
+expand_mode = 1
+
+[node name="BgVignetteRadial" type="TextureRect" parent="StageRoot"]
+texture_filter = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_vignette")
+expand_mode = 1
+
+[node name="Stage" type="Control" parent="StageRoot"]
+layout_mode = 1
+anchors_preset = 0
+offset_right = 1600.0
+offset_bottom = 900.0
+mouse_filter = 2
+
+[node name="BgFloorGrid" type="ColorRect" parent="StageRoot/Stage"]
+material = SubResource("ShaderMaterial_grid")
+layout_mode = 0
+offset_left = 200.0
+offset_top = 390.0
+offset_right = 1400.0
+offset_bottom = 670.0
+mouse_filter = 2
+
+[node name="LogoGEMA" type="Control" parent="StageRoot/Stage"]
+layout_mode = 0
+offset_left = 590.0
+offset_top = 148.0
+offset_right = 1010.0
+offset_bottom = 380.0
+mouse_filter = 2
+
+[node name="LogoEcho2" type="TextureRect" parent="StageRoot/Stage/LogoGEMA"]
+modulate = Color(0.431373, 0.462745, 0.505882, 0.14)
+texture_filter = 2
+layout_mode = 0
+offset_top = 96.0
+offset_right = 420.0
+offset_bottom = 192.0
+mouse_filter = 2
+texture = ExtResource("4_logo_tex")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LogoEcho1" type="TextureRect" parent="StageRoot/Stage/LogoGEMA"]
+modulate = Color(0.431373, 0.462745, 0.505882, 0.35)
+texture_filter = 2
+layout_mode = 0
+offset_top = 44.0
+offset_right = 420.0
+offset_bottom = 140.0
+mouse_filter = 2
+texture = ExtResource("4_logo_tex")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LogoMain" type="TextureRect" parent="StageRoot/Stage/LogoGEMA"]
+modulate = Color(0.831373, 0.843137, 0.866667, 1)
+texture_filter = 2
+material = SubResource("ShaderMaterial_logo_glitch")
+layout_mode = 0
+offset_right = 420.0
+offset_bottom = 96.0
+mouse_filter = 2
+texture = ExtResource("4_logo_tex")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EchoTraceLayer" type="Control" parent="StageRoot/Stage"]
+layout_mode = 0
+offset_left = 613.0
+offset_top = 408.0
+offset_right = 987.0
+offset_bottom = 494.0
+mouse_filter = 2
+script = ExtResource("3_trace_script")
+
+[node name="KickerLabel" type="Label" parent="StageRoot/Stage"]
+layout_mode = 0
+offset_left = 400.0
+offset_top = 524.0
+offset_right = 1200.0
+offset_bottom = 556.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.784314, 0.615686, 0.329412, 1)
+theme_override_font_sizes/font_size = 22
+text = "SEKTOR 01"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SectorLabel" type="Label" parent="StageRoot/Stage"]
+layout_mode = 0
+offset_left = 200.0
+offset_top = 564.0
+offset_right = 1400.0
+offset_bottom = 630.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.968627, 0.980392, 1)
+theme_override_font_sizes/font_size = 42
+text = "PENGORBANAN PERTAMA"
+horizontal_alignment = 1
+vertical_alignment = 1
