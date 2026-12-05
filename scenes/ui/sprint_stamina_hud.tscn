@@ -1,0 +1,35 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/sprint_stamina_hud.gd" id="1_script"]
+
+[node name="SprintStaminaHud" type="CanvasLayer" node_paths=PackedStringArray("fill_bar")]
+layer = 20
+script = ExtResource("1_script")
+fill_bar = NodePath("BarTrack/FillBar")
+
+[node name="BarTrack" type="Control" parent="."]
+offset_left = 20.0
+offset_top = 18.0
+offset_right = 192.0
+offset_bottom = 26.0
+mouse_filter = 2
+
+[node name="TrackBg" type="ColorRect" parent="BarTrack"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.08, 0.1, 0.14, 0.78)
+
+[node name="FillBar" type="ColorRect" parent="BarTrack"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.36, 0.88, 0.92, 1)

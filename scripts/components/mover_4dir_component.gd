@@ -25,6 +25,7 @@ const _AXIS_HYSTERESIS := 0.01
 var _move_direction: Vector2 = Vector2.ZERO
 var _facing_dir: String = ""
 var _step_timer: float = 0.0
+var _speed_multiplier: float = 1.0
 
 
 func _ready() -> void:
@@ -44,7 +45,7 @@ func _physics_process(delta: float) -> void:
 	if is_moving:
 		_facing_dir = _resolve_facing(_move_direction)
 
-	body.velocity = _move_direction * move_speed
+	body.velocity = _move_direction * (move_speed * _speed_multiplier)
 	body.move_and_slide()
 	_update_animation(is_moving)
 	_tick_footsteps(is_moving, delta)
@@ -58,8 +59,16 @@ func _tick_footsteps(is_moving: bool, delta: float) -> void:
 		return
 	_step_timer -= delta
 	if _step_timer <= 0.0:
-		_step_timer = step_interval
+		_step_timer = step_interval / maxf(_speed_multiplier, 0.25)
 		EchoEffects.play_world_sfx(body, body.global_position, footstep_sfx, step_volume_db, randf_range(0.92, 1.08))
+
+
+func set_speed_multiplier(multiplier: float) -> void:
+	_speed_multiplier = maxf(0.0, multiplier)
+
+
+func get_speed_multiplier() -> float:
+	return _speed_multiplier
 
 
 func set_move_direction(direction: Vector2) -> void:
@@ -95,6 +104,7 @@ func _resolve_facing(dir: Vector2) -> String:
 func _update_animation(is_moving: bool) -> void:
 	if sprite == null or sprite.sprite_frames == null:
 		return
+	sprite.speed_scale = maxf(_speed_multiplier, 0.25) if is_moving else 1.0
 	var anim_name := StringName((walk_prefix if is_moving else idle_prefix) + _facing_dir)
 	if not sprite.sprite_frames.has_animation(anim_name):
 		return
