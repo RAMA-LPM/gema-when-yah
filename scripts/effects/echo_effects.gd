@@ -172,15 +172,20 @@ static func spawn_death_echo_burst(
 	sprite_frames: SpriteFrames = null,
 	anim_name: StringName = &"idle_down",
 	frame_idx: int = 0,
-	death_sfx: AudioStream = null
+	death_sfx: AudioStream = null,
+	emit_echo_flash: bool = false
 ) -> void:
-	# Primary pale-blue echo shockwave + faint warm orange core flash (GEMA palette)
-	spawn_echo_pulse(host, world_pos, Color(0.42, 0.86, 1.0, 0.95), 76.0, 0.75, 1.8)
-	spawn_echo_pulse(host, world_pos, Color(1.0, 0.52, 0.18, 0.75), 34.0, 0.35, 1.1)
+	if emit_echo_flash:
+		# Primary pale-blue echo shockwave + faint warm orange core flash (GEMA palette)
+		spawn_echo_pulse(host, world_pos, Color(0.42, 0.86, 1.0, 0.95), 76.0, 0.75, 1.8)
+		spawn_echo_pulse(host, world_pos, Color(1.0, 0.52, 0.18, 0.75), 34.0, 0.35, 1.1)
 
 	play_echo_sfx(host, world_pos, DEFAULT_DEATH_HIT_SFX, -5.0, 0.92)
 	var warp_clip := death_sfx if death_sfx != null else DEFAULT_DEATH_SFX
 	play_echo_sfx(host, world_pos, warp_clip, -3.0, 0.95)
+
+	spawn_blood_burst(host, world_pos)
+	_spawn_floor_blood_splatter(host, world_pos)
 
 	if sprite_frames == null or host == null or not host.is_inside_tree():
 		return
@@ -237,6 +242,9 @@ static func spawn_blood_burst(host: Node, world_pos: Vector2) -> Node2D:
 	burst_root.z_index = 16
 	container.add_child(burst_root)
 
+	var unshaded_mat := CanvasItemMaterial.new()
+	unshaded_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+
 	if BLOOD_BURST_FRAMES != null:
 		var blood_sprite := AnimatedSprite2D.new()
 		blood_sprite.sprite_frames = BLOOD_BURST_FRAMES
@@ -244,6 +252,8 @@ static func spawn_blood_burst(host: Node, world_pos: Vector2) -> Node2D:
 		var chosen := StringName(anim_names[randi() % anim_names.size()])
 		blood_sprite.animation = chosen
 		blood_sprite.scale = Vector2(0.58, 0.58)
+		blood_sprite.modulate = Color(0.85, 0.85, 0.85, 1.0)
+		blood_sprite.material = unshaded_mat
 		blood_sprite.flip_h = randf() < 0.5
 		blood_sprite.rotation = randf_range(-0.35, 0.35)
 		blood_sprite.animation_finished.connect(func() -> void:
@@ -254,6 +264,7 @@ static func spawn_blood_burst(host: Node, world_pos: Vector2) -> Node2D:
 		blood_sprite.play(chosen)
 
 	var droplets := CPUParticles2D.new()
+	droplets.material = unshaded_mat
 	droplets.one_shot = true
 	droplets.explosiveness = 0.95
 	droplets.amount = 18
@@ -318,7 +329,10 @@ static func spawn_suicide_shot_impact(
 	_play_delayed_world_sfx(host, world_pos, flesh_clip, SUICIDE_FLESH_DELAY_SEC, -3.0, randf_range(0.96, 1.04))
 
 	spawn_blood_burst(host, world_pos)
+	_spawn_floor_blood_splatter(host, world_pos)
 
+
+static func _spawn_floor_blood_splatter(host: Node, world_pos: Vector2) -> void:
 	if host == null or not host.is_inside_tree():
 		return
 	var container := _resolve_effect_parent(host)

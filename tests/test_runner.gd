@@ -17,7 +17,7 @@ func _run_all() -> void:
 	await _test_echo_recorder_spawns_hold_echo()
 	await _test_suicide_shoot_animation_and_shot_frame()
 	await _test_suicide_blood_vfx_and_flesh_sfx()
-	await _test_hazard_death_has_no_death_effect()
+	await _test_hazard_death_effects_toggle()
 	await _test_echo_recorder_cooldown_and_death_during_cd()
 	await _test_guard_ai_anti_gocek_and_lure()
 	await _test_guard_disengages_when_gate_locks()
@@ -268,7 +268,7 @@ func _test_suicide_blood_vfx_and_flesh_sfx() -> void:
 	var rec := mc.get_node("EchoRecorderComponent") as EchoRecorderComponent
 	var flesh_sfx: Variant = rec.get(&"suicide_flesh_explosion_sfx")
 	_assert_true(flesh_sfx is AudioStream and (flesh_sfx as AudioStream).resource_path == "res://assets/sprites/ledakan_dagaing.mp3", "EchoRecorderComponent defaults suicide_flesh_explosion_sfx to ledakan_dagaing.mp3")
-	_assert_eq(rec.get(&"play_hazard_death_effects"), false, "EchoRecorderComponent defaults play_hazard_death_effects to false")
+	_assert_eq(rec.get(&"play_hazard_death_effects"), true, "EchoRecorderComponent defaults play_hazard_death_effects to true")
 	mc.queue_free()
 
 	await _cleanup_root_effects()
@@ -282,7 +282,7 @@ func _test_suicide_blood_vfx_and_flesh_sfx() -> void:
 	var found_blood_particles := false
 	var found_teleport_audio := false
 	for child in root.get_children():
-		if child.name == &"GameManager" or child == container:
+		if child.name == &"GameManager" or child.name == &"MusicManager" or child == container:
 			continue
 		if child is AudioStreamPlayer2D and (child as AudioStreamPlayer2D).stream == teleport_sfx:
 			found_teleport_audio = true
@@ -313,10 +313,11 @@ func _test_suicide_blood_vfx_and_flesh_sfx() -> void:
 	await _cleanup_root_effects()
 
 
-func _test_hazard_death_has_no_death_effect() -> void:
+func _test_hazard_death_effects_toggle() -> void:
 	await _cleanup_root_effects()
 	var mc_scene := load("res://scenes/characters/mc.tscn") as PackedScene
 	var laser_scene := load("res://scenes/interactables/laser_trap.tscn") as PackedScene
+	var blood_frames := load("res://resources/sprites/blood_burst_frames.tres") as SpriteFrames
 	var container := Node2D.new()
 	root.add_child(container)
 
@@ -334,32 +335,104 @@ func _test_hazard_death_has_no_death_effect() -> void:
 	laser.play_sfx = false
 	container.add_child(laser)
 
+	# 1. Default ON: plays blood burst, blood particles, floor splatter, dissolve, and death SFX without EchoPulseVfx flash or flesh explosion.
 	var respawn_state := {"done": false}
 	rec.respawned.connect(func(_pos: Vector2) -> void: respawn_state["done"] = true, CONNECT_ONE_SHOT)
 	laser.kill_zone._try_kill_body(mc)
 	await process_frame
 
-	var death_fx_count := 0
+	var pulse_count := 0
+	var dissolve_count := 0
+	var found_blood_sprite := false
+	var found_blood_particles := false
+	var found_floor_splatter := false
+	var death_audio_count := 0
+	var flesh_audio_count := 0
 	for child in root.get_children():
-		if child.name == &"GameManager" or child == container:
+		if child.name == &"GameManager" or child.name == &"MusicManager" or child == container:
 			continue
-		if child is EchoPulseVfx or child is AnimatedSprite2D or child is CPUParticles2D or child is AudioStreamPlayer2D:
-			death_fx_count += 1
-		elif child is Node2D:
-			death_fx_count += 1
+		if child is EchoPulseVfx:
+			pulse_count += 1
+		elif child is AnimatedSprite2D:
+			var anim_spr := child as AnimatedSprite2D
+			if anim_spr.sprite_frames == blood_frames:
+				found_blood_sprite = true
+			else:
+				dissolve_count += 1
+		elif child is Sprite2D and (child as Sprite2D).texture == EchoEffects.GIBLET_TEXTURE:
+			found_floor_splatter = true
+		elif child is CPUParticles2D:
+			found_blood_particles = true
+		elif child is AudioStreamPlayer2D:
+			death_audio_count += 1
+			var stream := (child as AudioStreamPlayer2D).stream
+			if stream != null and stream.resource_path == "res://assets/sprites/ledakan_dagaing.mp3":
+				flesh_audio_count += 1
+		for sub in child.get_children():
+			if sub is AnimatedSprite2D and (sub as AnimatedSprite2D).sprite_frames == blood_frames:
+				found_blood_sprite = true
+			elif sub is CPUParticles2D:
+				found_blood_particles = true
 
-	_assert_eq(death_fx_count, 0, "Laser/enemy death spawns no blood, burst, dissolve, or death SFX")
+	_assert_eq(pulse_count, 0, "Laser/enemy death does not spawn EchoPulseVfx flash")
+	_assert_eq(dissolve_count, 1, "Laser/enemy death plays dissolve ghost when play_hazard_death_effects is true")
+	_assert_true(found_blood_sprite, "Laser/enemy death spawns animated blood burst from NEw pack blood")
+	_assert_true(found_blood_particles, "Laser/enemy death spawns CPUParticles2D blood droplets")
+	_assert_true(found_floor_splatter, "Laser/enemy death spawns floor blood splatter decal")
+	_assert_true(death_audio_count >= 1, "Laser/enemy death plays hurt/warp death SFX when enabled")
+	_assert_eq(flesh_audio_count, 0, "Laser/enemy death does not play ledakan_dagaing.mp3")
 
 	var safety := 0
 	while not respawn_state["done"] and safety < 60:
 		await process_frame
 		safety += 1
-	_assert_true(bool(respawn_state["done"]), "MC still respawns cleanly after laser death")
+	_assert_true(bool(respawn_state["done"]), "MC respawns cleanly after laser death with effects ON")
 	_assert_eq(mc.global_position, Vector2(10, 10), "MC returns to spawn after laser death")
 	_assert_eq(rec.get_active_echo_count(), 1, "Echo still spawns after laser death")
 
 	rec.clear_echoes()
 	container.queue_free()
+	await _cleanup_root_effects()
+
+	# 2. Toggled OFF via Inspector property: zero death effects spawned.
+	var container_off := Node2D.new()
+	root.add_child(container_off)
+	var mc_off := mc_scene.instantiate() as CharacterBody2D
+	mc_off.position = Vector2(10, 10)
+	container_off.add_child(mc_off)
+	var rec_off := mc_off.get_node("EchoRecorderComponent") as EchoRecorderComponent
+	rec_off.respawn_delay = 0.08
+	rec_off.set(&"play_hazard_death_effects", false)
+	rec_off.set_spawn_position(Vector2(10, 10))
+	mc_off.global_position = Vector2(52, 24)
+	rec_off._physics_process(0.016)
+
+	var laser_off := laser_scene.instantiate() as LaserTrap
+	laser_off.position = Vector2(52, 24)
+	laser_off.play_sfx = false
+	container_off.add_child(laser_off)
+
+	var respawn_off := {"done": false}
+	rec_off.respawned.connect(func(_pos: Vector2) -> void: respawn_off["done"] = true, CONNECT_ONE_SHOT)
+	laser_off.kill_zone._try_kill_body(mc_off)
+	await process_frame
+
+	var off_fx_count := 0
+	for child in root.get_children():
+		if child.name == &"GameManager" or child.name == &"MusicManager" or child == container_off:
+			continue
+		if child is EchoPulseVfx or child is AnimatedSprite2D or child is CPUParticles2D or child is AudioStreamPlayer2D or child is Node2D:
+			off_fx_count += 1
+	_assert_eq(off_fx_count, 0, "Laser/enemy death spawns no effects when play_hazard_death_effects is false")
+
+	safety = 0
+	while not respawn_off["done"] and safety < 60:
+		await process_frame
+		safety += 1
+	_assert_true(bool(respawn_off["done"]), "MC still respawns cleanly when play_hazard_death_effects is false")
+
+	rec_off.clear_echoes()
+	container_off.queue_free()
 	await _cleanup_root_effects()
 
 

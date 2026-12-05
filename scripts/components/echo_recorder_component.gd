@@ -31,7 +31,7 @@ const DEFAULT_BLOCKED_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampl
 @export var spawn_node_name: StringName = &"Spawn"
 @export_range(0.0, 2.0, 0.05) var respawn_delay: float = 0.35
 @export_range(0.0, 10.0, 0.1) var respawn_invincibility_duration: float = 2.0
-@export var play_hazard_death_effects: bool = false
+@export var play_hazard_death_effects: bool = true
 @export var death_sfx: AudioStream
 
 @export_group("Echo Cooldown")
@@ -230,7 +230,7 @@ func die(bypass_invincibility: bool = false) -> void:
 		elif play_hazard_death_effects:
 			get_tree().call_group(&"game_camera", &"add_trauma", 0.48)
 			EchoEffects.hit_stop(body, 0.05, 0.08)
-			EchoEffects.spawn_death_echo_burst(body, death_pos, frames, anim, frame_idx, death_sfx)
+			EchoEffects.spawn_death_echo_burst(body, death_pos, frames, anim, frame_idx, death_sfx, false)
 		died.emit(death_pos)
 
 		if respawn_delay > 0.0:
