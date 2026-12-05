@@ -166,6 +166,7 @@ position = Vector2(24, -13)
 zoom = Vector2(4.685, 4.685)
 script = ExtResource("7_cam")
 
+<<<<<<< Updated upstream
 [node name="GatePlate" parent="." unique_id=1424956139 instance=ExtResource("14_plate")]
 position = Vector2(88, -24)
 
@@ -173,10 +174,17 @@ position = Vector2(88, -24)
 position = Vector2(-70, 15)
 
 [node name="GateWire" type="Line2D" parent="." unique_id=1148592878 node_paths=PackedStringArray("source_button")]
+=======
+[node name="GatePlate" parent="." unique_id=340692142 instance=ExtResource("14_plate")]
+position = Vector2(88, -24)
+
+[node name="GateWire" type="Line2D" parent="." unique_id=134977612 node_paths=PackedStringArray("source_button")]
+>>>>>>> Stashed changes
 points = PackedVector2Array(88, -24, 40, -24, 40, 48, -40, 48)
 script = ExtResource("17_wire")
 source_button = NodePath("../GatePlate")
 
+<<<<<<< Updated upstream
 [node name="GateWire2" type="Line2D" parent="." unique_id=482207705 node_paths=PackedStringArray("source_button")]
 points = PackedVector2Array(-70, 18, -71, 49, 32, 47, 32, 76)
 script = ExtResource("17_wire")
@@ -187,10 +195,18 @@ position = Vector2(-40, 40)
 trigger_buttons = [NodePath("../GatePlate")]
 
 [node name="ExitGateBottom" parent="." unique_id=1735117459 node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("15_gate")]
+=======
+[node name="ExitGateTop" parent="." unique_id=1056221849 node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("15_gate")]
+position = Vector2(-40, 40)
+trigger_buttons = [NodePath("../GatePlate")]
+
+[node name="ExitGateBottom" parent="." unique_id=7267190 node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("15_gate")]
+>>>>>>> Stashed changes
 position = Vector2(-40, 56)
 trigger_buttons = [NodePath("../GatePlate")]
 slide_offset = Vector2(0, 14)
 
+<<<<<<< Updated upstream
 [node name="ExitLeft" parent="." unique_id=1289508970 node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("15_gate")]
 position = Vector2(24, 72)
 rotation = 1.5707964
@@ -202,6 +218,8 @@ rotation = 1.5707964
 trigger_buttons = [NodePath("../GatePlate2")]
 slide_offset = Vector2(0, 14)
 
+=======
+>>>>>>> Stashed changes
 [node name="YellowGuard" parent="." unique_id=1143614329 instance=ExtResource("3_0hol4")]
 position = Vector2(119, 49)
 
@@ -244,7 +262,7 @@ frame = 3
 position = Vector2(-24, -24)
 
 [node name="CrateCoverTop" parent="Props" unique_id=630239047 instance=ExtResource("8_crate")]
-position = Vector2(56, -8)
+position = Vector2(57, -10)
 
 [node name="CrateCoverHall" parent="Props" unique_id=998483323 instance=ExtResource("9_crate_dbl")]
 position = Vector2(64, 40)
@@ -256,13 +274,13 @@ position = Vector2(-24, 56)
 position = Vector2(-72, 56)
 
 [node name="AccentLightLab" parent="Props" unique_id=1497318027 instance=ExtResource("4_light")]
-position = Vector2(-16, -24)
+position = Vector2(-20, -24)
 color = Color(0.784, 0.616, 0.329, 1)
 energy = 0.5
 texture_scale = 0.75
 
 [node name="AccentLightButton" parent="Props" unique_id=925907365 instance=ExtResource("4_light")]
-position = Vector2(128, -24)
+position = Vector2(126, -22)
 color = Color(0.784, 0.616, 0.329, 1)
 energy = 0.45
 texture_scale = 0.7
