@@ -6,6 +6,9 @@ signal opened
 signal closed
 signal portal_entered(body: Node2D)
 
+const DEFAULT_OPEN_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/08_UI_Chimes_Confirm/ui_chime_ready_01.wav")
+const DEFAULT_ENTER_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/09_SciFi_Portals_Magic/scifi_magic_portal_01.wav")
+
 @export var trigger_buttons: Array[InteractButton] = []
 @export var start_open: bool = false
 @export var actor_group: StringName = &"player"
@@ -20,11 +23,27 @@ signal portal_entered(body: Node2D)
 @export var closed_modulate: Color = Color(0.35, 0.35, 0.4, 0.45)
 @export var open_modulate: Color = Color(1.0, 1.0, 1.0, 1.0)
 
+@export_group("Effects & Audio")
+@export var emit_idle_pulses: bool = true
+@export_range(0.5, 5.0, 0.1) var idle_pulse_interval: float = 1.8
+@export var open_sfx: AudioStream = DEFAULT_OPEN_SFX
+@export var enter_sfx: AudioStream = DEFAULT_ENTER_SFX
+
 var _is_open: bool = false
 var _transitioning: bool = false
+var _base_light_energy: float = 1.2
+var _base_sprite_scale: Vector2 = Vector2.ONE
+var _elapsed: float = 0.0
+var _idle_pulse_timer: float = 0.6
 
 
 func _ready() -> void:
+	EchoEffects.ensure_echo_bus()
+	if portal_light != null:
+		_base_light_energy = portal_light.energy
+	if sprite != null:
+		_base_sprite_scale = sprite.scale
+
 	body_entered.connect(_on_body_entered)
 	for btn in trigger_buttons:
 		if is_instance_valid(btn) and not btn.toggled.is_connected(_on_button_toggled):
@@ -32,6 +51,22 @@ func _ready() -> void:
 
 	_is_open = start_open or _all_buttons_pressed()
 	_apply_open_visuals()
+
+
+func _process(delta: float) -> void:
+	if not _is_open or _transitioning:
+		return
+
+	_elapsed += delta
+	if portal_light != null:
+		portal_light.energy = _base_light_energy * (0.86 + 0.22 * sin(_elapsed * 3.2))
+
+	if emit_idle_pulses:
+		_idle_pulse_timer -= delta
+		if _idle_pulse_timer <= 0.0:
+			_idle_pulse_timer = idle_pulse_interval
+			var pulse_col := _get_portal_accent_color()
+			EchoEffects.spawn_echo_pulse(self, global_position, Color(pulse_col.r, pulse_col.g, pulse_col.b, 0.55), 28.0, 0.7, 0.55)
 
 
 func is_open() -> bool:
@@ -58,6 +93,7 @@ func _set_open(open_state: bool) -> void:
 	_is_open = open_state
 	_apply_open_visuals()
 	if _is_open:
+		_play_open_feedback()
 		opened.emit()
 		_check_overlapping_actors()
 	else:
@@ -73,6 +109,48 @@ func _apply_open_visuals() -> void:
 			sprite.pause()
 	if portal_light != null:
 		portal_light.enabled = _is_open
+		if _is_open:
+			portal_light.energy = _base_light_energy
+
+
+func _play_open_feedback() -> void:
+	if not is_inside_tree():
+		return
+	var pulse_col := _get_portal_accent_color()
+	EchoEffects.spawn_echo_pulse(self, global_position, Color(pulse_col.r, pulse_col.g, pulse_col.b, 0.85), 42.0, 0.55, 1.35)
+	if open_sfx != null:
+		EchoEffects.play_echo_sfx(self, global_position, open_sfx, -6.0, 1.0)
+
+
+func _play_enter_feedback() -> void:
+	if not is_inside_tree():
+		return
+	var pulse_col := _get_portal_accent_color()
+	EchoEffects.spawn_echo_pulse(self, global_position, Color(pulse_col.r, pulse_col.g, pulse_col.b, 0.95), 58.0, 0.5, 1.85)
+	if enter_sfx != null:
+		var gm := get_node_or_null("/root/GameManager")
+		if gm != null:
+			var player := AudioStreamPlayer.new()
+			player.stream = enter_sfx
+			player.bus = &"Master"
+			player.volume_db = -4.0
+			player.process_mode = Node.PROCESS_MODE_ALWAYS
+			player.finished.connect(player.queue_free)
+			gm.add_child(player)
+			player.play()
+		else:
+			EchoEffects.play_ui_sfx(self, enter_sfx, -4.0, 1.0)
+	get_tree().call_group(&"game_camera", &"add_trauma", 0.24)
+	if sprite != null:
+		var tw := create_tween()
+		tw.tween_property(sprite, "scale", _base_sprite_scale * 1.35, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(sprite, "scale", _base_sprite_scale, 0.14).set_ease(Tween.EASE_IN_OUT)
+
+
+func _get_portal_accent_color() -> Color:
+	if portal_light != null:
+		return portal_light.color
+	return Color(0.95, 0.25, 0.45, 1.0)
 
 
 func _check_overlapping_actors() -> void:
@@ -98,6 +176,7 @@ func _trigger_portal_entry(body: Node2D) -> void:
 	var has_path := not next_scene_path.is_empty() and ResourceLoader.exists(next_scene_path)
 	if has_packed or has_path:
 		_transitioning = true
+	_play_enter_feedback()
 	portal_entered.emit(body)
 	if not is_inside_tree():
 		return
