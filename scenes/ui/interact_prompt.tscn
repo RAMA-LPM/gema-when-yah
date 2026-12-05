@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/interact_prompt.gd" id="1_ip_script"]
+
+[sub_resource type="Gradient" id="Gradient_halo"]
+offsets = PackedFloat32Array(0, 0.58, 1)
+colors = PackedColorArray(0.0352941, 0.0431373, 0.054902, 0.88, 0.0352941, 0.0431373, 0.054902, 0.42, 0.0352941, 0.0431373, 0.054902, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_halo"]
+gradient = SubResource("Gradient_halo")
+width = 128
+height = 96
+fill = 1
+fill_from = Vector2(0.5, 0.52)
+fill_to = Vector2(1, 0.52)
+
+[node name="InteractPrompt" type="CanvasLayer"]
+process_mode = 3
+layer = 85
+script = ExtResource("1_ip_script")
+
+[node name="PromptRoot" type="Control" parent="."]
+process_mode = 4
+visible = false
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="Anchor" type="Control" parent="PromptRoot"]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="GlowBackdrop" type="TextureRect" parent="PromptRoot/Anchor"]
+layout_mode = 0
+offset_left = -52.0
+offset_top = -54.0
+offset_right = 52.0
+offset_bottom = 12.0
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_halo")
+expand_mode = 1
+
+[node name="MenuAccent" type="Control" parent="PromptRoot/Anchor"]
+layout_mode = 0
+offset_left = -40.0
+offset_top = -42.0
+offset_right = 40.0
+offset_bottom = -2.0
+mouse_filter = 2
+
+[node name="EchoKeyLabel" type="Label" parent="PromptRoot/Anchor"]
+layout_mode = 0
+offset_left = -10.0
+offset_top = -31.0
+offset_right = 24.0
+offset_bottom = 1.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.431373, 0.462745, 0.505882, 0.34)
+theme_override_font_sizes/font_size = 28
+text = "E"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="KeyLabel" type="Label" parent="PromptRoot/Anchor"]
+layout_mode = 0
+offset_left = -10.0
+offset_top = -36.0
+offset_right = 24.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.968627, 0.980392, 1)
+theme_override_font_sizes/font_size = 28
+text = "E"
+horizontal_alignment = 1
+vertical_alignment = 1
