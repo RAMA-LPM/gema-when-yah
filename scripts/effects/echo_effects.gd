@@ -6,11 +6,14 @@ const ECHO_BUS_NAME := &"Echo"
 const PULSE_VFX_SCENE := preload("res://scenes/effects/echo_pulse_vfx.tscn")
 const DISSOLVE_SHADER := preload("res://addons/offlineforge_2d_shaders/shaders/01_Combat_HitFX/dissolve_burn_edge.gdshader")
 const GIBLET_TEXTURE := preload("res://assets/sprites/sci_fi_facility/giblet_variations.png")
+const BLOOD_BURST_FRAMES := preload("res://resources/sprites/blood_burst_frames.tres")
 const DEFAULT_BUTTON_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/08_UI_Chimes_Confirm/ui_chime_confirm_01.wav")
 const DEFAULT_DEATH_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/09_SciFi_Portals_Magic/scifi_magic_teleport_01.wav")
 const DEFAULT_DEATH_HIT_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/06_Hits_Damage/hit_damage_hurt_01.wav")
 const DEFAULT_SUICIDE_SLASH_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/06_Hits_Damage/hit_damage_slash_01.wav")
 const DEFAULT_SUICIDE_CRIT_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/06_Hits_Damage/hit_damage_crit_01.wav")
+const DEFAULT_SUICIDE_FLESH_SFX := preload("res://assets/sprites/ledakan_dagaing.mp3")
+const SUICIDE_FLESH_DELAY_SEC := 0.08
 
 static var _hit_stop_token: int = 0
 
@@ -222,10 +225,88 @@ static func resolve_facing_suffix(anim_name: StringName, fallback_dir: String = 
 	return fallback_dir
 
 
+static func spawn_blood_burst(host: Node, world_pos: Vector2) -> Node2D:
+	if host == null or not host.is_inside_tree():
+		return null
+	var container := _resolve_effect_parent(host)
+	if container == null:
+		return null
+
+	var burst_root := Node2D.new()
+	burst_root.global_position = world_pos
+	burst_root.z_index = 16
+	container.add_child(burst_root)
+
+	if BLOOD_BURST_FRAMES != null:
+		var blood_sprite := AnimatedSprite2D.new()
+		blood_sprite.sprite_frames = BLOOD_BURST_FRAMES
+		var anim_names := PackedStringArray(["burst_1", "burst_2", "burst_3"])
+		var chosen := StringName(anim_names[randi() % anim_names.size()])
+		blood_sprite.animation = chosen
+		blood_sprite.scale = Vector2(0.58, 0.58)
+		blood_sprite.flip_h = randf() < 0.5
+		blood_sprite.rotation = randf_range(-0.35, 0.35)
+		blood_sprite.animation_finished.connect(func() -> void:
+			if is_instance_valid(blood_sprite):
+				blood_sprite.visible = false
+		, CONNECT_ONE_SHOT)
+		burst_root.add_child(blood_sprite)
+		blood_sprite.play(chosen)
+
+	var droplets := CPUParticles2D.new()
+	droplets.one_shot = true
+	droplets.explosiveness = 0.95
+	droplets.amount = 18
+	droplets.lifetime = 0.38
+	droplets.direction = Vector2.ZERO
+	droplets.spread = 180.0
+	droplets.gravity = Vector2(0.0, 48.0)
+	droplets.initial_velocity_min = 22.0
+	droplets.initial_velocity_max = 62.0
+	droplets.damping_min = 95.0
+	droplets.damping_max = 155.0
+	droplets.scale_amount_min = 1.4
+	droplets.scale_amount_max = 2.8
+	var ramp := Gradient.new()
+	ramp.colors = PackedColorArray([Color(0.86, 0.08, 0.10, 1.0), Color(0.52, 0.03, 0.05, 0.0)])
+	droplets.color_ramp = ramp
+	burst_root.add_child(droplets)
+	droplets.emitting = true
+
+	var cleanup_tw := burst_root.create_tween()
+	cleanup_tw.tween_interval(0.95)
+	cleanup_tw.tween_callback(burst_root.queue_free)
+	return burst_root
+
+
+static func _play_delayed_world_sfx(
+	host: Node,
+	world_pos: Vector2,
+	stream: AudioStream,
+	delay_sec: float,
+	volume_db: float = -3.0,
+	pitch_scale: float = 1.0
+) -> void:
+	if host == null or not host.is_inside_tree() or stream == null:
+		return
+	if delay_sec <= 0.0:
+		play_world_sfx(host, world_pos, stream, volume_db, pitch_scale)
+		return
+	var tree := host.get_tree()
+	if tree == null:
+		return
+	var host_ref: WeakRef = weakref(host)
+	await tree.create_timer(delay_sec, true, false, true).timeout
+	var host_obj: Variant = host_ref.get_ref()
+	if host_obj is Node and (host_obj as Node).is_inside_tree():
+		play_world_sfx(host_obj as Node, world_pos, stream, volume_db, pitch_scale)
+
+
 static func spawn_suicide_shot_impact(
 	host: Node,
 	world_pos: Vector2,
-	death_sfx: AudioStream = null
+	_death_sfx: AudioStream = null,
+	flesh_explosion_sfx: AudioStream = null
 ) -> void:
 	# Crimson self-sacrifice ring + pale-blue Echo shockwave
 	spawn_echo_pulse(host, world_pos, Color(0.95, 0.20, 0.16, 0.95), 54.0, 0.44, 1.75)
@@ -233,8 +314,10 @@ static func spawn_suicide_shot_impact(
 
 	play_world_sfx(host, world_pos, DEFAULT_SUICIDE_SLASH_SFX, -5.0, 0.94)
 	play_echo_sfx(host, world_pos, DEFAULT_SUICIDE_CRIT_SFX, -4.0, 0.86)
-	var warp_clip := death_sfx if death_sfx != null else DEFAULT_DEATH_SFX
-	play_echo_sfx(host, world_pos, warp_clip, -5.0, 0.92)
+	var flesh_clip := flesh_explosion_sfx if flesh_explosion_sfx != null else DEFAULT_SUICIDE_FLESH_SFX
+	_play_delayed_world_sfx(host, world_pos, flesh_clip, SUICIDE_FLESH_DELAY_SEC, -3.0, randf_range(0.96, 1.04))
+
+	spawn_blood_burst(host, world_pos)
 
 	if host == null or not host.is_inside_tree():
 		return
@@ -316,7 +399,8 @@ static func spawn_suicide_echo_burst(
 	frame_idx: int = 0,
 	death_sfx: AudioStream = null,
 	shoot_anim_prefix: String = "shoot_",
-	shot_frame: int = 3
+	shot_frame: int = 3,
+	flesh_explosion_sfx: AudioStream = null
 ) -> AnimatedSprite2D:
 	if host == null or not host.is_inside_tree():
 		return null
@@ -342,7 +426,7 @@ static func spawn_suicide_echo_burst(
 			state["impact_fired"] = true
 			var host_obj: Variant = host_ref.get_ref()
 			if host_obj is Node and (host_obj as Node).is_inside_tree():
-				spawn_suicide_shot_impact(host_obj as Node, world_pos, death_sfx)
+				spawn_suicide_shot_impact(host_obj as Node, world_pos, death_sfx, flesh_explosion_sfx)
 
 		corpse.frame_changed.connect(func() -> void:
 			if is_instance_valid(corpse) and corpse.animation == shoot_anim and corpse.frame >= trigger_frame:
@@ -362,7 +446,7 @@ static func spawn_suicide_echo_burst(
 			fire_impact.call()
 		return corpse
 
-	spawn_suicide_shot_impact(host, world_pos, death_sfx)
+	spawn_suicide_shot_impact(host, world_pos, death_sfx, flesh_explosion_sfx)
 	return spawn_suicide_corpse_dissolve(host, world_pos, sprite_frames, anim_name, frame_idx)
 
 
