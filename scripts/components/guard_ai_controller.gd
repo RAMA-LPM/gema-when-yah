@@ -10,6 +10,7 @@ const CONE_PATROL_COLOR := Color(0.784, 0.616, 0.329, 0.16)
 const CONE_ALERT_COLOR := Color(0.92, 0.25, 0.20, 0.28)
 const CONE_RAY_COUNT := 15
 const TARGET_HYSTERESIS := 0.9
+const CHASE_STALL_GIVE_UP_TIME := 0.45
 
 @export var mover: Mover4DirComponent
 @export var target_group: StringName = &"player"
@@ -66,6 +67,8 @@ var _path_index: int = 0
 var _path_reached_goal: bool = false
 var _repath_timer: float = 0.0
 var _body_foot_offset: Vector2 = Vector2.ZERO
+var _chase_last_pos: Vector2 = Vector2.ZERO
+var _chase_stall_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -131,14 +134,16 @@ func refresh_navigation_grid() -> void:
 
 
 func reset_for_echo_loop() -> void:
+	_reset_chase_tracking()
 	if not reset_position_on_echo:
-		if _target_node != null and not _target_is_echo:
+		if _state == State.ALERT or _state == State.CHASE or _state == State.SEARCH:
 			_set_target(null)
 			if notice_sprite != null:
 				notice_sprite.visible = false
-			if _state == State.ALERT or _state == State.CHASE:
-				_clear_path()
-				_set_state(State.RETURN)
+			_clear_path()
+			_set_state(State.RETURN)
+		elif _target_node != null and not _target_is_echo:
+			_set_target(null)
 		return
 
 	if mover != null and mover.body != null:
@@ -265,7 +270,8 @@ func _process_patrol(delta: float) -> void:
 func _process_alert(delta: float) -> void:
 	mover.set_move_direction(Vector2.ZERO)
 	if is_instance_valid(_target_node) and not _target_node.is_queued_for_deletion():
-		_last_known_pos = _target_node.global_position
+		if _can_see_target(_target_node):
+			_last_known_pos = _target_node.global_position
 		var dir := (_last_known_pos - mover.body.global_position).normalized()
 		if dir != Vector2.ZERO:
 			_look_dir = dir
@@ -280,15 +286,59 @@ func _process_alert(delta: float) -> void:
 func _process_chase(delta: float) -> void:
 	mover.move_speed = chase_speed
 	var target_alive := is_instance_valid(_target_node) and not _target_node.is_queued_for_deletion()
-	if target_alive and _can_see_target(_target_node):
+	var sees_target := target_alive and _can_see_target(_target_node)
+	if sees_target:
 		_last_known_pos = _target_node.global_position
+		_chase_stall_timer = 0.0
+		_chase_last_pos = mover.body.global_position
 	elif mover.body.global_position.distance_to(_last_known_pos) <= stop_distance + 4.0:
-		mover.set_move_direction(Vector2.ZERO)
-		_state_timer = minf(search_duration, 0.45) if (_target_is_echo and not target_alive) else search_duration
-		_set_state(State.SEARCH)
+		_enter_search_state(target_alive, false)
 		return
 
 	_move_toward_point(_last_known_pos, delta)
+
+	if sees_target:
+		return
+
+	# Target is out of sight (e.g. locked behind a closed BulkheadGate); disengage if unreachable or stalled.
+	if _is_chase_blocked_at_dead_end():
+		_enter_search_state(target_alive, true)
+		return
+
+	var current_pos := mover.body.global_position
+	var moved := current_pos.distance_to(_chase_last_pos)
+	_chase_last_pos = current_pos
+	if moved < maxf(0.25, chase_speed * delta * 0.2):
+		_chase_stall_timer += delta
+		if _chase_stall_timer >= CHASE_STALL_GIVE_UP_TIME:
+			_enter_search_state(target_alive, true)
+	else:
+		_chase_stall_timer = 0.0
+
+
+func _enter_search_state(target_alive: bool, path_blocked: bool) -> void:
+	mover.set_move_direction(Vector2.ZERO)
+	_chase_stall_timer = 0.0
+	if path_blocked:
+		_set_target(null)
+		_state_timer = minf(search_duration, 0.55)
+	else:
+		_state_timer = minf(search_duration, 0.45) if (_target_is_echo and not target_alive) else search_duration
+	_set_state(State.SEARCH)
+
+
+func _is_chase_blocked_at_dead_end() -> bool:
+	if not use_astar or not _navigator.has_grid() or _path_reached_goal:
+		return false
+	if _path_points.is_empty():
+		return true
+	var foot_pos := mover.body.global_position + _body_foot_offset
+	return _path_index >= _path_points.size() - 1 and foot_pos.distance_to(_path_points[_path_index]) <= waypoint_reach_distance
+
+
+func _reset_chase_tracking() -> void:
+	_chase_stall_timer = 0.0
+	_chase_last_pos = mover.body.global_position if (mover != null and mover.body != null) else Vector2.ZERO
 
 
 func _process_search(delta: float) -> void:
@@ -430,6 +480,7 @@ func _set_state(new_state: State) -> void:
 	if _state == new_state:
 		return
 	_state = new_state
+	_reset_chase_tracking()
 	_sync_cone_color()
 	if notice_sprite != null and new_state != State.ALERT and new_state != State.CHASE and new_state != State.SEARCH:
 		notice_sprite.visible = false
