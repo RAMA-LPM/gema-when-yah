@@ -1,11 +1,11 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene format=3 uid="uid://c3b250rno4oau"]
 
-[ext_resource type="Script" path="res://scripts/ui/home_screen.gd" id="1_script_home"]
-[ext_resource type="Shader" path="res://shaders/ui/floor_grid_perspective.gdshader" id="2_shader_grid"]
-[ext_resource type="Script" path="res://scripts/ui/echo_trace_layer.gd" id="3_script_trace"]
-[ext_resource type="Texture2D" path="res://assets/ui/homescreen/logo_gema.svg" id="4_logo_svg"]
-[ext_resource type="Shader" path="res://shaders/ui/logo_glitch.gdshader" id="5_shader_glitch"]
-[ext_resource type="Script" path="res://scripts/ui/menu_focus_indicator.gd" id="6_script_focus"]
+[ext_resource type="Script" uid="uid://dljuhrby1lss6" path="res://scripts/ui/home_screen.gd" id="1_script_home"]
+[ext_resource type="Shader" uid="uid://g5hsrkqw4gw3" path="res://shaders/ui/floor_grid_perspective.gdshader" id="2_shader_grid"]
+[ext_resource type="Script" uid="uid://b3gknt7kqj3i4" path="res://scripts/ui/echo_trace_layer.gd" id="3_script_trace"]
+[ext_resource type="Texture2D" uid="uid://ddje3vbgylm4d" path="res://assets/ui/homescreen/logo_gema.svg" id="4_logo_svg"]
+[ext_resource type="Shader" uid="uid://ojhsau8v3x83" path="res://shaders/ui/logo_glitch.gdshader" id="5_shader_glitch"]
+[ext_resource type="Script" uid="uid://c4f04y8e1hm4t" path="res://scripts/ui/menu_focus_indicator.gd" id="6_script_focus"]
 
 [sub_resource type="Gradient" id="Gradient_spotlight"]
 offsets = PackedFloat32Array(0, 0.55, 1)
@@ -19,17 +19,6 @@ fill = 1
 fill_from = Vector2(0.5, 0.58)
 fill_to = Vector2(0.5, 0.04)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_grid"]
-shader = ExtResource("2_shader_grid")
-shader_parameter/line_color = Color(0.149, 0.188, 0.239, 0.45)
-shader_parameter/pulse_color = Color(0.784, 0.616, 0.329, 1)
-shader_parameter/horizon_offset = 0.22
-shader_parameter/grid_density_x = 13.0
-shader_parameter/grid_density_z = 2.0
-shader_parameter/scroll_speed = 0.08
-shader_parameter/line_thickness = 1.15
-shader_parameter/intro_alpha = 1.0
-
 [sub_resource type="Gradient" id="Gradient_vignette"]
 offsets = PackedFloat32Array(0, 0.72, 1)
 colors = PackedColorArray(0.035, 0.043, 0.055, 0, 0.035, 0.043, 0.055, 0.15, 0.035, 0.043, 0.055, 0.65)
@@ -42,6 +31,17 @@ fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_grid"]
+shader = ExtResource("2_shader_grid")
+shader_parameter/line_color = Color(0.149, 0.188, 0.239, 0.45)
+shader_parameter/pulse_color = Color(0.784, 0.616, 0.329, 1)
+shader_parameter/horizon_offset = 0.22
+shader_parameter/grid_density_x = 13.0
+shader_parameter/grid_density_z = 2.0
+shader_parameter/scroll_speed = 0.08
+shader_parameter/line_thickness = 1.15
+shader_parameter/intro_alpha = 1.0
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_logo_glitch"]
 shader = ExtResource("5_shader_glitch")
 shader_parameter/glitch_amount = 0.0
@@ -51,7 +51,7 @@ shader_parameter/chroma_shift = 0.012
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_btn"]
 
-[node name="HomeScreen" type="Control"]
+[node name="HomeScreen" type="Control" unique_id=1363352536]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -59,8 +59,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script_home")
+game_scene_path = "uid://de7j28kxuqro6"
 
-[node name="BgBase" type="ColorRect" parent="."]
+[node name="BgBase" type="ColorRect" parent="." unique_id=2081739637]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -70,7 +71,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.0352941, 0.0431373, 0.054902, 1)
 
-[node name="BgSpotlightGlow" type="TextureRect" parent="."]
+[node name="BgSpotlightGlow" type="TextureRect" parent="." unique_id=2128759725]
 texture_filter = 2
 layout_mode = 1
 anchors_preset = 15
@@ -82,7 +83,7 @@ mouse_filter = 2
 texture = SubResource("GradientTexture2D_spotlight")
 expand_mode = 1
 
-[node name="BgVignetteRadial" type="TextureRect" parent="."]
+[node name="BgVignetteRadial" type="TextureRect" parent="." unique_id=230555728]
 texture_filter = 2
 layout_mode = 1
 anchors_preset = 15
@@ -94,13 +95,13 @@ mouse_filter = 2
 texture = SubResource("GradientTexture2D_vignette")
 expand_mode = 1
 
-[node name="Stage" type="Control" parent="."]
-layout_mode = 0
+[node name="Stage" type="Control" parent="." unique_id=723580964]
+anchors_preset = 0
 offset_right = 1600.0
 offset_bottom = 900.0
 mouse_filter = 2
 
-[node name="BgFloorGrid" type="ColorRect" parent="Stage"]
+[node name="BgFloorGrid" type="ColorRect" parent="Stage" unique_id=1979375598]
 material = SubResource("ShaderMaterial_grid")
 layout_mode = 0
 offset_left = 200.0
@@ -109,8 +110,8 @@ offset_right = 1400.0
 offset_bottom = 670.0
 mouse_filter = 2
 
-[node name="EchoTraceLayer" type="Control" parent="Stage"]
-layout_mode = 0
+[node name="EchoTraceLayer" type="Control" parent="Stage" unique_id=573698168]
+anchors_preset = 0
 offset_left = 456.5
 offset_top = 500.0
 offset_right = 842.0
@@ -118,15 +119,15 @@ offset_bottom = 585.0
 mouse_filter = 2
 script = ExtResource("3_script_trace")
 
-[node name="LogoGEMA" type="Control" parent="Stage"]
-layout_mode = 0
+[node name="LogoGEMA" type="Control" parent="Stage" unique_id=799496380]
+anchors_preset = 0
 offset_left = 610.6
 offset_top = 129.32
 offset_right = 1002.6
 offset_bottom = 350.0
 mouse_filter = 2
 
-[node name="LogoEcho2" type="TextureRect" parent="Stage/LogoGEMA"]
+[node name="LogoEcho2" type="TextureRect" parent="Stage/LogoGEMA" unique_id=1928037208]
 modulate = Color(0.431373, 0.462745, 0.505882, 0.14)
 texture_filter = 2
 layout_mode = 0
@@ -138,7 +139,7 @@ texture = ExtResource("4_logo_svg")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="LogoEcho1" type="TextureRect" parent="Stage/LogoGEMA"]
+[node name="LogoEcho1" type="TextureRect" parent="Stage/LogoGEMA" unique_id=1940838305]
 modulate = Color(0.431373, 0.462745, 0.505882, 0.35)
 texture_filter = 2
 layout_mode = 0
@@ -150,10 +151,10 @@ texture = ExtResource("4_logo_svg")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="LogoMain" type="TextureRect" parent="Stage/LogoGEMA"]
+[node name="LogoMain" type="TextureRect" parent="Stage/LogoGEMA" unique_id=1796306199]
 modulate = Color(0.831373, 0.843137, 0.866667, 1)
-material = SubResource("ShaderMaterial_logo_glitch")
 texture_filter = 2
+material = SubResource("ShaderMaterial_logo_glitch")
 layout_mode = 0
 offset_right = 383.0
 offset_bottom = 88.0
@@ -162,7 +163,7 @@ texture = ExtResource("4_logo_svg")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="GlitchCut1" type="ColorRect" parent="Stage/LogoGEMA"]
+[node name="GlitchCut1" type="ColorRect" parent="Stage/LogoGEMA" unique_id=844213944]
 layout_mode = 0
 offset_left = -3.6
 offset_top = 27.68
@@ -171,7 +172,7 @@ offset_bottom = 34.68
 mouse_filter = 2
 color = Color(0.0352941, 0.0431373, 0.054902, 1)
 
-[node name="GlitchCut2" type="ColorRect" parent="Stage/LogoGEMA"]
+[node name="GlitchCut2" type="ColorRect" parent="Stage/LogoGEMA" unique_id=1259418216]
 layout_mode = 0
 offset_left = 92.4
 offset_top = 20.68
@@ -180,7 +181,7 @@ offset_bottom = 27.68
 mouse_filter = 2
 color = Color(0.0352941, 0.0431373, 0.054902, 1)
 
-[node name="GlitchCut3" type="ColorRect" parent="Stage/LogoGEMA"]
+[node name="GlitchCut3" type="ColorRect" parent="Stage/LogoGEMA" unique_id=2042492708]
 layout_mode = 0
 offset_left = 178.4
 offset_top = 27.68
@@ -189,7 +190,7 @@ offset_bottom = 34.68
 mouse_filter = 2
 color = Color(0.0352941, 0.0431373, 0.054902, 1)
 
-[node name="GlitchCut4" type="ColorRect" parent="Stage/LogoGEMA"]
+[node name="GlitchCut4" type="ColorRect" parent="Stage/LogoGEMA" unique_id=1788453705]
 layout_mode = 0
 offset_left = 319.4
 offset_top = 20.68
@@ -198,7 +199,7 @@ offset_bottom = 27.68
 mouse_filter = 2
 color = Color(0.0352941, 0.0431373, 0.054902, 1)
 
-[node name="MenuUI" type="VBoxContainer" parent="Stage"]
+[node name="MenuUI" type="VBoxContainer" parent="Stage" unique_id=1726017322]
 layout_mode = 0
 offset_left = 700.0
 offset_top = 719.0
@@ -206,7 +207,7 @@ offset_right = 900.0
 offset_bottom = 815.0
 theme_override_constants/separation = 14
 
-[node name="BtnMulai" type="Button" parent="Stage/MenuUI"]
+[node name="BtnMulai" type="Button" parent="Stage/MenuUI" unique_id=1419794411]
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_default_cursor_shape = 2
@@ -218,7 +219,7 @@ theme_override_styles/focus = SubResource("StyleBoxEmpty_btn")
 text = "Mulai"
 flat = true
 
-[node name="BtnKeluar" type="Button" parent="Stage/MenuUI"]
+[node name="BtnKeluar" type="Button" parent="Stage/MenuUI" unique_id=410504750]
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_default_cursor_shape = 2
@@ -230,8 +231,8 @@ theme_override_styles/focus = SubResource("StyleBoxEmpty_btn")
 text = "Keluar"
 flat = true
 
-[node name="MenuFocusIndicator" type="Control" parent="Stage"]
-layout_mode = 0
+[node name="MenuFocusIndicator" type="Control" parent="Stage" unique_id=587745914]
+anchors_preset = 0
 offset_left = 722.0
 offset_top = 725.0
 offset_right = 734.0
@@ -240,7 +241,7 @@ pivot_offset = Vector2(6, 6)
 mouse_filter = 2
 script = ExtResource("6_script_focus")
 
-[node name="TransitionOverlay" type="ColorRect" parent="."]
+[node name="TransitionOverlay" type="ColorRect" parent="." unique_id=1133306345]
 visible = false
 layout_mode = 1
 anchors_preset = 15

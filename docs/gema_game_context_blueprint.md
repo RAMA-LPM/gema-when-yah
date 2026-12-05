@@ -46,15 +46,21 @@ Semua level dirancang di atas kanvas konseptual berukuran **`15 × 11` tile** (s
 | **`T`** | **Terminal / Kontrol** | Titik interaksi log fasilitas, aktivasi sistem ruangan, atau pemicu *ending*. |
 | **`E`** | **Pintu Keluar (Exit)** | Target penyelesaian level untuk lanjut ke ruangan berikutnya (atau *Ending Escape* di Level 5). |
 | **`C`** | **Core ECHO** | Inti mesin di Level 5 sebagai pilihan alternatif (*Ending Reboot*). |
+| **`L`** | **Jebakan Laser (`LaserTrap`)** | Sinar laser periodik (*Timed* dengan kedipan peringatan) atau terhubung tombol (*Switch-Controlled*). Mematikan bagi pemain hidup (memicu Gema), namun **aman ditembus oleh Gema (`EchoClone`)**. |
+
+> **Rencana Pengembangan Jebakan Lanjutan (Level 2–4):** Selain `LaserTrap`, aset proyek juga mendukung *Sensor Alarm / Tripwire* (`noisemaker_small_spritesheet.png` — memanggil Guard saat terinjak, bisa dipakai sebagai umpan Gema) dan *Toxic / Radioactive Zone* (`radioactive_barrel.png` — mematikan bagi `MC` yang diam terlalu lama, aman ditahan `EchoClone`).
 
 ---
 
 ## 4. Desain Level (Blueprint Level 1–5)
 
-### Level 1 — PENGORBANAN PERTAMA (Tutorial Mekanik Dasar)
-* **Tujuan:** Meninggalkan 1 Gema di atas Plate `A` untuk membuka gerbang `G`.
-* **Layout:** Ruangan terbagi dua oleh dinding vertikal dengan satu gerbang `G` di tengah. `P` di kiri bawah, `A` di kiri tengah, `T` (opsional/lore) di kiri atas, dan `E` di kanan tengah.
-* **Alur Solusi:** `P` → jalan ke `A` → tekan `Q` (korban diri) → *respawn* di `P` → Gema menahan `A` sehingga `G` terbuka → pemain melewati `G` → masuk ke `E`.
+### Level 1 — PENGORBANAN PERTAMA (Stealth, Jebakan Laser, & Pengorbanan Gema)
+* **Tujuan:** Menyelinap melewati patroli `YellowGuard` (`R`) dan jebakan *Timed Laser* (`L2`), meninggalkan 1 Gema di atas `PlateA` (`A`) untuk membuka gerbang `G`, lalu menerobos jalan pintas *Timed Laser* (`L1`) menuju pintu keluar `E`.
+* **Layout (3 Zona, `15 × 11` tile):**
+  * **Zona Kiri (Aman):** `P` (`Spawn`) di kiri bawah, `T` (`Terminal`) di kiri atas.
+  * **Zona Tengah (Arena Stealth):** Dijaga patroli Robot/Guard `R` dengan `Crate` cover; terhubung melalui 3 jalur termasuk jalan pintas *Timed Laser* `L1` di atas.
+  * **Zona Kanan:** Kanan atas berisi ruang keluar `E` yang terkunci oleh `BulkheadGate` `G`; kanan bawah berisi ruang `PlateA` (`A`) yang mulut lorongnya dijaga *Timed Laser* `L2`.
+* **Alur Solusi:** `P` → menyelinap lewat jalur bawah melewati `R` → tunggu `L2` mati lalu injak `A` → tekan `Q` (korban diri) → *respawn* di `P` → `EchoClone` (kebal laser) menembus `L2` dan menahan `A` (`Hold Final`) sehingga `G` terbuka → pemain menerobos jalan pintas `L1` (saat laser mati) → melewati `G` → masuk ke `E`.
 
 ### Level 2 — DUA KEHIDUPAN (Multi-Echo Coordination)
 * **Tujuan:** Menggunakan 2 Gema secara bersamaan untuk menahan Plate `A` dan Plate `B`.
@@ -104,20 +110,25 @@ Semua level dirancang di atas kanvas konseptual berukuran **`15 × 11` tile** (s
 ```text
 res://
 ├── assets/
-│   ├── ui/             # bg_homescreen.png, logo_gema.png, menu_focus_indicator.png
-│   ├── sprites/        # tileset, player, echo, robot, interactive objects
-│   └── audio/          # ambience, sfx_step, sfx_sacrifice, sfx_gate, sfx_ui
+│   ├── ui/homescreen/  # logo_gema.svg
+│   ├── sprites/        # sci_fi_facility/, robot_lab/
+│   └── audio/sfx/      # free_game_sfx_sampler/ (UI, laser, portal, alarm, footstep)
 ├── scenes/
-│   ├── ui/             # Homescreen.tscn, HUD.tscn, EndingScreen.tscn
-│   ├── entities/       # Player.tscn, Echo.tscn, PatrolRobot.tscn
-│   ├── interactables/  # PressurePlate.tscn, Gate.tscn, Switch.tscn, Terminal.tscn, ExitDoor.tscn
-│   └── levels/         # Level1.tscn s/d Level5.tscn
+│   ├── ui/             # home_screen.tscn
+│   ├── characters/     # mc.tscn, echo_clone.tscn, yellow_guard.tscn, orange_guard.tscn
+│   ├── interactables/  # pressure_plate.tscn, interact_button.tscn, bulkhead_gate.tscn,
+│   │                   # laser_trap.tscn, portal_gate.tscn, terminal.tscn, echo_core.tscn
+│   ├── props/          # facility_crate.tscn, lab_table.tscn, lab_barrel.tscn, floor_doodad.tscn
+│   └── levels/         # level_01.tscn s/d level_05.tscn, contoh.tscn
 └── scripts/
-    ├── autoload/       # GameManager.gd (state siklus, transisi level, data ending)
-    └── components/     # RecorderComponent.gd, EchoPlaybackComponent.gd
+    ├── autoload/       # game_manager.gd (reset R, fade transisi, Toast UI, statistik run)
+    ├── components/     # echo_recorder_component.gd, echo_clone.gd, guard_ai_controller.gd,
+    │                   # astar_grid_navigator.gd, kill_zone_component.gd, game_camera_2d.gd
+    └── interactables/  # interact_button.gd, bulkhead_gate.gd, laser_trap.gd,
+                        # portal_gate.gd, signal_wire.gd, terminal_interactable.gd
 ```
 
 ### Catatan Implementasi Kunci
-* **Modularitas Puzzle:** Gunakan *Godot Signals* (`plate_pressed`, `plate_released`, `switch_activated`) yang dihubungkan ke node `Gate` agar kombinasi 1 plate (Level 1) atau 2 plate sekaligus (Level 2) bisa diatur langsung dari Inspector tanpa menulis ulang skrip per level.
-* **Sistem Rekaman:** Simpan array posisi (`Vector2`) atau *struct* state per `_physics_process` di `Player`, lalu kirim array tersebut ke instance `Echo.tscn` saat tombol `Q` ditekan.
-* **Collision Layers:** Pisahkan *layer* untuk `World/Walls`, `Player`, `Echo`, `Enemy`, dan `Interactables` agar Gema tidak menghalangi pergerakan fisik pemain, tetapi tetap terdeteksi oleh `PressurePlate` dan radius deteksi `PatrolRobot`.
+* **Modularitas Puzzle:** Gunakan *Godot Signals* (`toggled`, `pressed`, `opened`, `closed`) pada `InteractButton` / `PressurePlate` yang dihubungkan lewat Inspector ke `BulkheadGate`, `PortalGate`, `LaserTrap`, dan `SignalWire` tanpa perlu menulis ulang skrip per level.
+* **Sistem Rekaman & Decay:** `EchoRecorderComponent` menyimpan array posisi, animasi, dan input interaksi tiap `_physics_process`, lalu mengirimnya ke `EchoClone` (mode `HOLD_FINAL` dengan `echo_hold_duration` atau `LOOP_CYCLE`) saat `Q` ditekan atau `MC` terbunuh oleh Guard/Laser.
+* **5 Collision Layers Resmi (`project.godot`):** Layer 1 `World`, Layer 2 `Player`, Layer 3 `Echo`, Layer 4 `Enemy`, Layer 5 `Interactable` — memastikan `EchoClone` tidak menghalangi `MC` dan kebal terhadap `KillZoneComponent` (Guard & `LaserTrap`), namun tetap dapat mengaktifkan `PressurePlate` dan memancing `GuardAIController`.

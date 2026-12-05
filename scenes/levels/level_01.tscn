@@ -10,7 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/interactables/bulkhead_gate.tscn" id="8_t0hvh"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/portal_gate.tscn" id="9_r72dd"]
 [ext_resource type="SpriteFrames" uid="uid://b3qv82am6tjdy" path="res://resources/sprites/guard_yellow_frames.tres" id="10_gi8m4"]
-[ext_resource type="PackedScene" path="res://scenes/levels/test_arena.tscn" id="10_iu1m7"]
+[ext_resource type="PackedScene" path="res://scenes/levels/level_02.tscn" id="10_iu1m7"]
 [ext_resource type="Texture2D" uid="uid://1uailiheiuti" path="res://assets/sprites/sci_fi_facility/guard_notice.png" id="11_cwffn"]
 [ext_resource type="Script" uid="uid://fiy4ldf6nfnj" path="res://scripts/components/kill_zone_component.gd" id="12_e6lid"]
 [ext_resource type="Script" uid="uid://dj7khscrx3n3c" path="res://scripts/components/guard_ai_controller.gd" id="13_3g50r"]

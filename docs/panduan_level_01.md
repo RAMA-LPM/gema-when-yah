@@ -1,79 +1,82 @@
-# Panduan Lengkap Membuat Level 1 GEMA (Opsi A: Pressure Plate + Guard Patrol)
+# Panduan Lengkap Membuat Level 1 GEMA (3 Zona + Jebakan Timed Laser + Guard Patrol)
 
-Dokumen ini memandu Anda langkah demi langkah membangun **`level_01.tscn`** dari awal sesuai **Opsi A** (*Pressure Plate + Guard Patrol*) menggunakan prefab terbaru proyek (`scenes/interactables/`, `GuardAIController`, `EchoClone.ReplayMode`, `GameCamera2D`, dan `GameManager`).
+Panduan ini memandu Anda membangun **`res://scenes/levels/level_01.tscn`** dari awal sesuai desain 3-Zona terbaru yang memadukan **Stealth `YellowGuard`**, **Jebakan `LaserTrap` (`L1`, `L2`)**, dan **Pengorbanan Gema (`PressurePlate` + `BulkheadGate`)**.
 
 ---
 
 ## 0. Konsep, Denah (`15 × 11` Tile), & Alur Puzzle
 
-Ukuran 1 tile adalah `16 × 16` px, sehingga peta `15 × 11` berukuran total `240 × 176` px (kolom `0–14`, baris `0–10`). Pusat setiap tile `(kolom, baris)` berada di koordinat piksel `(kolom × 16 + 8, baris × 16 + 8)`.
+Ukuran 1 tile adalah `16 × 16` px, jadi peta `15 × 11` berukuran total `240 × 176` px (kolom `0–14`, baris `0–10`). Pusat setiap tile `(kolom, baris)` berada di koordinat piksel `(kolom × 16 + 8, baris × 16 + 8)`.
 
 ```text
     0 1 2 3 4 5 6 7 8 9 0 1 2 3 4
  0  # # # # # # # # # # # # # # #
- 1  # T . . . . . . . # . . . . #   P = Spawn & MC (2, 7)
- 2  # . . C . . . . . # . . . . #   T = TerminalLore opsional (1, 1)
- 3  # . . . . . R . . G . . E . #   A = PlateA / PressurePlate (10, 7)
- 4  # . . . # # . . . # . . . . #   G = GateG / BulkheadGate (9, 3)
- 5  # . . . . . . C . # # # # # #   E = Out / PortalGate (12, 3)
- 6  # . . . . . . . . . . . . . #   R = YellowGuard patrol WP1->WP2->WP3
- 7  # . P . . # . . . . A . . . #   C = FacilityCrate (cover VisionCone)
- 8  # . . . . # . C . . . . . . #   # = Dinding TileMapLayer
- 9  # . . . . . . . . . . . . . #
-10  # # # # # # # # # # # # # # #
+ 1  # T . . # . . . . # . . . . #   P  = Spawn & MC (1, 8)
+ 2  # . . . L1. . C . # . . . . #   T  = TerminalLore (1, 1)
+ 3  # . . . # . . . . G . . E . #   L1 = LaserAtas / Timed Laser (4, 2)
+ 4  # . . . # . R . . # . . . . #   L2 = LaserBawah / Timed Laser (10, 6)
+ 5  # . C . . . . . . # # # # # #   A  = PlateA / PressurePlate (12, 8)
+ 6  # . . . # # . C . . L2. . . #   G  = GateG / BulkheadGate (9, 3)
+ 7  # . . . # . . . . # # . . . #   E  = Out / PortalGate (12, 3)
+ 8  # P . . . . . . . # . . A . #   R  = YellowGuard patrol WP1->WP2->WP3
+ 9  # . . . . . C . . # . . . . #   C  = FacilityCrate (cover VisionCone)
+10  # # # # # # # # # # # # # # #   #  = Dinding TileMapLayer
 ```
 
-### Alur Gameplay yang Terjadi:
-1. Ruang keluar **`E`** di kanan atas tertutup rapat dan hanya bisa dimasuki lewat **`GateG`** di `(9, 3)`.
-2. **`PlateA`** berada di `(10, 7)` (cukup jauh dari `GateG`), sehingga jika `MC` menginjak sendiri lalu berjalan ke `GateG`, pintu langsung menutup kembali.
-3. **Solusi:** `MC` menyelinap melewati `Crate` dan patroli `YellowGuard` menuju `PlateA` → berdiri di `PlateA` lalu tekan **`Q`** → `MC` *respawn* di `Spawn` (`P`), `YellowGuard` kembali ke posisi awal, dan `EchoClone` berjalan menuju `PlateA` lalu **diam menahannya** selama `10.0` detik (`Hold Final`) → `WireA` menyala hijau dan `GateG` terbuka → `MC` berlari lewat jalur kiri-atas masuk ke `GateG` → masuk ke `Out` (`E`).
+### Alur Gameplay (3 Zona):
+1. **Zona Kiri (Aman — kolom `1–3`):** `Spawn` (`P`) dan `TerminalLore` (`T`) aman dari patroli Guard. Pemain bisa langsung melihat `L1` dan `GateG` di seberang koridor.
+2. **Zona Tengah (Stealth — kolom `5–8`):** Dijaga `YellowGuard` dengan 3 pilihan rute: **jalan pintas atas (`L1`)**, **jalur stealth tengah (`(4, 5)`)**, dan **jalur bawah (`(4, 8–9)`)**.
+3. **Zona Kanan (Pengorbanan & Keluar — kolom `10–13`):**
+   - **Kanan Bawah:** Ruang `PlateA` (`(12, 8)`) hanya bisa dimasuki lewat **Timed Laser `L2` (`(10, 6)`)**.
+   - **Kanan Atas:** Ruang `Out` (`(12, 3)`) terkunci rapat oleh **`GateG` (`(9, 3)`)**.
+4. **Solusi Puzzle:** Menyelinap lewat bawah menghindari `YellowGuard` → tunggu `L2` mati lalu masuk ke **`PlateA`** → tekan **`Q`** → `MC` *respawn* di `Spawn` dan **`EchoClone` (kebal laser!)** berjalan menembus `L2` untuk menahan `PlateA` selama `12.0` detik → `WireA` menyala hijau & **`GateG` terbuka** → `MC` lari lewat koridor kiri ke atas, menerobos **`L1`** saat laser mati, lalu masuk **`GateG` → `Out`**.
 
 ---
 
-## 1. Buat Scene `level_01.tscn` dari Template `contoh.tscn`
-
-Scene `level_01.tscn` lama sudah dipindahkan menjadi `level_03.tscn`. Untuk memulai paling cepat sekaligus mendapat `TileSet` `16×16` yang sudah dikonfigurasi:
+## 1. Buat Scene `level_01.tscn` dari `contoh.tscn`
 
 1. Buka `res://scenes/levels/contoh.tscn` di Godot Editor.
 2. Klik **Scene → Save Scene As...** → simpan sebagai **`res://scenes/levels/level_01.tscn`**.
 3. Di panel **Scene** (kiri):
    - Ubah nama root `contoh` menjadi **`Level01`**.
-   - Ubah nama child `Layer` menjadi **`TileMapLayer`**.
-   - Pastikan `Transform → Position` pada `Level01` dan `TileMapLayer` sama-sama `(0, 0)`.
+   - Ubah nama child `Layer` menjadi **`TileMapLayer`** (pastikan `Position` = `(0, 0)`).
 
 ---
 
 ## 2. Tambahkan Pencahayaan Ruangan (`CanvasModulate`)
 
-1. Klik `Level01` → tekan `Ctrl + A` → tambahkan node **`CanvasModulate`**.
-2. Di **Inspector**, atur **`Color`** menjadi **`Color(0.38, 0.42, 0.52, 1.0)`** agar ruangan redup atmosferik dan lampu `PointLight2D` pada karakter, gerbang, serta *pressure plate* menonjol.
+1. Klik **`Level01`** → tekan **`Ctrl + A`** → pilih **`CanvasModulate`**.
+2. Di **Inspector**, ubah **`Color`** menjadi **`Color(0.38, 0.42, 0.52, 1.0)`**.
 
 ---
 
 ## 3. Gambar Peta `15 × 11` di `TileMapLayer`
 
-Klik **`TileMapLayer`** lalu buka tab **TileMap** di bagian bawah editor (`TileSet` dari `contoh.tscn` sudah memakai `tileset.png` dengan *Physics Layer 0* pada tile dinding):
+Klik **`TileMapLayer`** lalu buka panel **TileMap** di bagian bawah layar:
 
-1. **Isi Lantai:** Pilih tile **`(2, 2)`** (tile lantai abu-abu dengan paku sudut, tanpa collision) → gambar seluruh bagian dalam ruangan dari **`(1, 1)` sampai `(13, 9)`**.
-2. **Gambar Dinding (`Physics Layer 0`):** Pilih tile dinding (misalnya `(0, 1)` atau `(1, 1)` yang memiliki kotak collision biru) → gambar di koordinat berikut:
+1. **Isi Lantai:** Pilih tile **`(2, 2)`** (lantai abu-abu tanpa collision) → isi penuh area dalam dari **`(1, 1)` sampai `(13, 9)`**.
+2. **Gambar Dinding (tile dinding ber-collision di `Physics Layer 0`, misal `(0, 1)` atau `(1, 1)`):**
    - **Dinding keliling luar:** baris `0`, baris `10`, kolom `0`, kolom `14`.
-   - **Sekat ruang keluar `Out` (kanan atas):**
-     - Kolom `9` dari baris `1` sampai `4` — **KECUALI `(9, 3)` biarkan tetap lantai `(2, 2)` untuk tempat `GateG`!**
-     - Baris `5` dari kolom `9` sampai `13`.
-   - **Sekat tengah (tempat bersembunyi dari `VisionCone`):**
-     - `(4, 4)` dan `(5, 4)`
-     - `(5, 7)` dan `(5, 8)`
+   - **Sekat Kiri (kolom `4`):**
+     - `(4, 1)`, `(4, 3)`, `(4, 4)` *(biarkan `(4, 2)` lantai untuk `LaserAtas`, dan `(4, 5)` lantai untuk celah stealth tengah!)*
+     - `(4, 6)`, `(4, 7)`, dan `(5, 6)` *(biarkan `(4, 8)` & `(4, 9)` lantai untuk jalur bawah!)*
+   - **Ruang Keluar `Out` (kanan atas):**
+     - Kolom `9`: `(9, 1)`, `(9, 2)`, `(9, 4)` *(biarkan `(9, 3)` lantai untuk **`GateG`**!)*
+     - Baris `5`: `(9, 5)`, `(10, 5)`, `(11, 5)`, `(12, 5)`, `(13, 5)`.
+   - **Ruang `PlateA` (kanan bawah):**
+     - Kolom `9`: `(9, 7)`, `(9, 8)`, `(9, 9)` *(biarkan `(9, 6)` lantai sebagai pintu masuk menuju `LaserBawah` di `(10, 6)`!)*
+     - Tambah 1 blok di `(10, 7)` agar satu-satunya akses ke `PlateA` adalah lewat celah `LaserBawah` di `(10, 6)`.
 
 ---
 
-## 4. Susun Semua Node di Panel Scene & Atur Posisinya
+## 4. Susun Semua Node & Atur Koordinat Piksel (`Position`)
 
-### A. Pahami Shortcut Tambah Node di Godot
-Sebelum menambahkan node, **klik dulu node induknya (*parent*)** di panel **Scene** (kiri), lalu gunakan salah satu dari 2 shortcut ini:
-* **`Ctrl + A` (*Add Child Node*):** Dipakai untuk membuat **node bawaan Godot yang masih kosong** (`Node2D`, `Marker2D`, `Line2D`, `AnimatedSprite2D`, `Camera2D`, `CanvasModulate`).
-* **`Ctrl + Shift + A` (*Instantiate Child Scene*):** Dipakai untuk memasukkan **prefab `.tscn` yang sudah jadi** milik proyek (`mc.tscn`, `pressure_plate.tscn`, `bulkhead_gate.tscn`, `portal_gate.tscn`, `yellow_guard.tscn`, `facility_crate.tscn`, `soft_point_light.tscn`, `terminal.tscn`). *(Atau bisa juga drag file `.tscn` dari panel **FileSystem** langsung ke panel **Scene**.)*
+### A. Pahami Shortcut Tambah Node
+Selalu **klik node induknya (*parent*) dulu** di panel **Scene**, lalu:
+* **`Ctrl + A` (*Add Child Node*):** untuk node kosong bawaan Godot (`CanvasModulate`, `Line2D`, `AnimatedSprite2D`, `Camera2D`, `Node2D`, `Marker2D`).
+* **`Ctrl + Shift + A` (*Instantiate Child Scene*):** untuk memasukkan prefab `.tscn` proyek (`mc.tscn`, `pressure_plate.tscn`, `bulkhead_gate.tscn`, `laser_trap.tscn`, `portal_gate.tscn`, `terminal.tscn`, `yellow_guard.tscn`, `facility_crate.tscn`, `soft_point_light.tscn`).
 
-### B. Hierarki Node yang Dibuat di Bawah `Level01`
+### B. Hierarki Node di Panel Scene
 
 ```text
 Level01 (Node2D)
@@ -85,7 +88,10 @@ Level01 (Node2D)
 ├── PlateA                              [Ctrl+Shift+A -> pressure_plate.tscn]
 ├── GateG                               [Ctrl+Shift+A -> bulkhead_gate.tscn]
 ├── Out                                 [Ctrl+Shift+A -> portal_gate.tscn]
-├── TerminalLore                        [Ctrl+Shift+A -> terminal.tscn] (opsional)
+├── TerminalLore                        [Ctrl+Shift+A -> terminal.tscn]
+├── Traps (Node2D)                      [Ctrl+A -> Node2D]
+│   ├── LaserAtas                       [klik Traps -> Ctrl+Shift+A -> laser_trap.tscn]
+│   └── LaserBawah                      [klik Traps -> Ctrl+Shift+A -> laser_trap.tscn]
 ├── MC                                  [Ctrl+Shift+A -> mc.tscn]
 │   └── Camera2D                        [klik MC -> Ctrl+A -> Camera2D]
 ├── PatrolPoints (Node2D)               [Ctrl+A -> Node2D]
@@ -96,137 +102,127 @@ Level01 (Node2D)
 └── Props (Node2D)                      [Ctrl+A -> Node2D]
     ├── Crate1                          [klik Props -> Ctrl+Shift+A -> facility_crate.tscn]
     ├── Crate2                          [klik Props -> Ctrl+Shift+A -> facility_crate.tscn]
-    └── Crate3                          [klik Props -> Ctrl+Shift+A -> facility_crate.tscn]
+    ├── Crate3                          [klik Props -> Ctrl+Shift+A -> facility_crate.tscn]
+    └── Crate4                          [klik Props -> Ctrl+Shift+A -> facility_crate.tscn]
 ```
 
 ### C. Tabel Cara Tambah & Koordinat Piksel (`Transform → Position`)
-Klik tiap node yang sudah dibuat lalu ketik nilai `Position` berikut di **Inspector** agar tepat berada di tengah masing-masing tile:
 
 | Node | Klik Induk | Shortcut | Yang Dipilih | Tile `(kol, brs)` | Position `(X, Y)` |
 | :--- | :--- | :---: | :--- | :---: | :---: |
 | **`CanvasModulate`** | `Level01` | `Ctrl + A` | `CanvasModulate` | — | `(0, 0)` |
 | **`WireA`** | `Level01` | `Ctrl + A` | `Line2D` | — | `(0, 0)` |
-| **`Spawn`** | `Level01` | `Ctrl + A` | `AnimatedSprite2D` | `(2, 7)` | `(40, 120)` |
+| **`Spawn`** | `Level01` | `Ctrl + A` | `AnimatedSprite2D` | `(1, 8)` | `(24, 136)` |
 | **`PortalLight`** | `Spawn` | `Ctrl + Shift + A` | `res://scenes/effects/soft_point_light.tscn` | — | `(0, 0)` |
-| **`PlateA`** | `Level01` | `Ctrl + Shift + A` | `res://scenes/interactables/pressure_plate.tscn` | `(10, 7)` | `(168, 120)` |
+| **`PlateA`** | `Level01` | `Ctrl + Shift + A` | `res://scenes/interactables/pressure_plate.tscn` | `(12, 8)` | `(200, 136)` |
 | **`GateG`** | `Level01` | `Ctrl + Shift + A` | `res://scenes/interactables/bulkhead_gate.tscn` | `(9, 3)` | `(152, 56)` |
 | **`Out`** | `Level01` | `Ctrl + Shift + A` | `res://scenes/interactables/portal_gate.tscn` | `(12, 3)` | `(200, 56)` |
-| **`TerminalLore`** *(opsional)* | `Level01` | `Ctrl + Shift + A` | `res://scenes/interactables/terminal.tscn` | `(1, 1)` | `(24, 24)` |
-| **`MC`** | `Level01` | `Ctrl + Shift + A` | `res://scenes/characters/mc.tscn` | `(2, 7)` | `(40, 120)` |
+| **`TerminalLore`** | `Level01` | `Ctrl + Shift + A` | `res://scenes/interactables/terminal.tscn` | `(1, 1)` | `(24, 24)` |
+| **`Traps`** | `Level01` | `Ctrl + A` | `Node2D` | — | `(0, 0)` |
+| **`LaserAtas`** | `Traps` | `Ctrl + Shift + A` | `res://scenes/interactables/laser_trap.tscn` | `(4, 2)` | `(72, 40)` |
+| **`LaserBawah`** | `Traps` | `Ctrl + Shift + A` | `res://scenes/interactables/laser_trap.tscn` | `(10, 6)` | `(168, 104)` |
+| **`MC`** | `Level01` | `Ctrl + Shift + A` | `res://scenes/characters/mc.tscn` | `(1, 8)` | `(24, 136)` |
 | **`Camera2D`** | `MC` | `Ctrl + A` | `Camera2D` | — | `(0, 0)` |
 | **`PatrolPoints`** | `Level01` | `Ctrl + A` | `Node2D` | — | `(0, 0)` |
 | **`WP1`** | `PatrolPoints` | `Ctrl + A` | `Marker2D` | `(6, 2)` | `(104, 40)` |
-| **`WP2`** | `PatrolPoints` | `Ctrl + A` | `Marker2D` | `(6, 7)` | `(104, 120)` |
-| **`WP3`** | `PatrolPoints` | `Ctrl + A` | `Marker2D` | `(8, 7)` | `(136, 120)` |
-| **`YellowGuard`** | `Level01` | `Ctrl + Shift + A` | `res://scenes/characters/yellow_guard.tscn` | `(6, 3)` | `(104, 56)` |
+| **`WP2`** | `PatrolPoints` | `Ctrl + A` | `Marker2D` | `(6, 8)` | `(104, 136)` |
+| **`WP3`** | `PatrolPoints` | `Ctrl + A` | `Marker2D` | `(8, 8)` | `(136, 136)` |
+| **`YellowGuard`** | `Level01` | `Ctrl + Shift + A` | `res://scenes/characters/yellow_guard.tscn` | `(6, 4)` | `(104, 72)` |
 | **`Props`** | `Level01` | `Ctrl + A` | `Node2D` | — | `(0, 0)` |
-| **`Crate1`** | `Props` | `Ctrl + Shift + A` | `res://scenes/props/facility_crate.tscn` | `(3, 2)` | `(56, 40)` |
-| **`Crate2`** | `Props` | `Ctrl + Shift + A` | `res://scenes/props/facility_crate.tscn` | `(7, 5)` | `(120, 88)` |
-| **`Crate3`** | `Props` | `Ctrl + Shift + A` | `res://scenes/props/facility_crate.tscn` | `(7, 8)` | `(120, 136)` |
-
-> [!TIP]
-> Setelah `Ctrl + Shift + A`, nama node bawaan prefab (misalnya `PressurePlate`, `BulkheadGate`, `PortalGate`, `FacilityCrate`, `SoftPointLight`) tinggal klik dua kali atau tekan `F2` di panel Scene untuk diganti menjadi `PlateA`, `GateG`, `Out`, `Crate1..3`, dan `PortalLight` supaya mudah dikenali.
+| **`Crate1`** | `Props` | `Ctrl + Shift + A` | `res://scenes/props/facility_crate.tscn` | `(2, 5)` | `(40, 88)` |
+| **`Crate2`** | `Props` | `Ctrl + Shift + A` | `res://scenes/props/facility_crate.tscn` | `(7, 2)` | `(120, 40)` |
+| **`Crate3`** | `Props` | `Ctrl + Shift + A` | `res://scenes/props/facility_crate.tscn` | `(7, 6)` | `(120, 104)` |
+| **`Crate4`** | `Props` | `Ctrl + Shift + A` | `res://scenes/props/facility_crate.tscn` | `(6, 9)` | `(104, 152)` |
 
 ---
 
 ## 5. Konfigurasi `Spawn` (Titik Respawn)
 
-`EchoRecorderComponent` mencari node bernama persis **`Spawn`** untuk titik *respawn* saat pemain menekan **`Q`** atau terkena guard.
-
-1. Klik **`Spawn`** (`AnimatedSprite2D`) → di Inspector **`Sprite Frames`** → **New SpriteFrames**.
-2. Buka panel **SpriteFrames** di bawah layar → klik ikon **Add frames from Sprite Sheet**:
-   - Pilih `res://assets/sprites/sci_fi_facility/portal_spritesheet.png`
-   - `Horizontal = 6`, `Vertical = 1` → pilih semua 6 frame → **Add 6 Frame(s)**.
-   - Aktifkan **Autoplay on Load** (ikon `A` pada animasi `default`).
-3. Klik **`Spawn/PortalLight`** (`soft_point_light.tscn`) → atur:
-   - **`Color`**: `Color(0.25, 0.9, 1.0, 1.0)`
-   - **`Energy`**: `1.2`
-   - **`Texture Scale`**: `0.85`
+1. Klik **`Spawn`** → di Inspector **`Sprite Frames`** → **New SpriteFrames** → buka panel SpriteFrames → klik **Add frames from Sprite Sheet**:
+   - Pilih `res://assets/sprites/sci_fi_facility/portal_spritesheet.png` (`Horizontal = 6`, `Vertical = 1`) → pilih semua 6 frame → **Add 6 Frame(s)**.
+   - Aktifkan **Autoplay on Load** (ikon `A`).
+2. Klik **`Spawn/PortalLight`**:
+   - **`Color`**: `Color(0.25, 0.9, 1.0, 1.0)`, **`Energy`**: `1.2`, **`Texture Scale`**: `0.85`.
 
 ---
 
 ## 6. Konfigurasi `MC`, Kamera (`GameCamera2D`), & Sistem Echo
 
 1. Klik **`MC/Camera2D`**:
-   - **`Zoom`**: `Vector2(4.685, 4.685)`
-   - **`Script`**: pasang **`res://scripts/components/game_camera_2d.gd`** (agar *screen shake* saat `BulkheadGate` terbuka/tertutup atau saat mati aktif).
-2. Klik **`MC/EchoRecorderComponent`** lalu atur di Inspector:
+   - **`Zoom`**: `Vector2(4.685, 4.685)` *(pastikan X dan Y sama agar gambar tidak gepeng)*
+   - **`Script`**: `res://scripts/components/game_camera_2d.gd`
+2. Klik **`MC/EchoRecorderComponent`**:
    - **`Max Echoes`**: `1`
-   - **`Echo Replay Mode`**: **`Hold Final`** *(agar `EchoClone` berhenti diam di atas `PlateA`)*
-   - **`Echo Hold Duration`**: **`10.0`** *(memberi waktu `10` detik bagi `MC` berlari dari `Spawn` ke `Out` sebelum Echo memudar)*
+   - **`Echo Replay Mode`**: **`Hold Final`**
+   - **`Echo Hold Duration`**: **`12.0`** *(cukup waktu bagi `MC` untuk timing `LaserAtas` lalu masuk `GateG` → `Out`)*
    - **`Reset World On Death`**: `true`
-   - **`Respawn Invincibility Duration`**: `2.0`
    - **`Death Sfx`**: `res://assets/audio/sfx/free_game_sfx_sampler/09_SciFi_Portals_Magic/scifi_magic_teleport_01.wav`
 
 ---
 
-## 7. Konfigurasi `PlateA`, `WireA`, `GateG`, dan `Out`
+## 7. Konfigurasi Jebakan Laser (`LaserAtas` & `LaserBawah`)
+
+Prefab [laser_trap.tscn](file:///D:/Season5/Gamedev/gema-when-yah/scenes/interactables/laser_trap.tscn) sudah memiliki animasi sinar, kedipan peringatan kuning (`0.45s`), lampu glow, SFX laser, dan `KillZoneComponent` (membunuh `MC` hidup, **kebal untuk `EchoClone`**).
+
+1. Klik **`Traps/LaserAtas`** (`(72, 40)`):
+   - **`Mode`**: `Timed`
+   - **`Orientation`**: `Vertical` *(memotong koridor horizontal antara dinding atas & bawah)*
+   - **`Start Active`**: `true`
+   - **`On Duration`**: `2.0`, **`Off Duration`**: `2.0`, **`Warning Duration`**: `0.45`, **`Initial Phase Offset`**: `0.0`
+   - **`Reset On Echo Loop`**: `true`
+2. Klik **`Traps/LaserBawah`** (`(168, 104)`):
+   - **`Mode`**: `Timed`
+   - **`Orientation`**: `Vertical`
+   - **`Start Active`**: `false` *(mulai mati agar timing-nya berbeda dengan `LaserAtas`)*
+   - **`On Duration`**: `2.0`, **`Off Duration`**: `2.2`, **`Warning Duration`**: `0.45`, **`Initial Phase Offset`**: `0.8`
+   - **`Reset On Echo Loop`**: `true`
+
+---
+
+## 8. Konfigurasi `PlateA`, `WireA`, `GateG`, `Out`, & `TerminalLore`
 
 1. **`PlateA` (`pressure_plate.tscn`):**
-   - Pengaturan bawaan prefab sudah sesuai (`Require Interact Key = false`, `Stay Pressed = false`, `Reset On Echo Loop = true`, `Collision Mask = 6` untuk Player + Echo).
-   - Isi **`Press Sfx`** dengan `res://assets/audio/sfx/free_game_sfx_sampler/08_UI_Chimes_Confirm/ui_chime_confirm_01.wav`.
+   - Isi **`Press Sfx`**: `res://assets/audio/sfx/free_game_sfx_sampler/08_UI_Chimes_Confirm/ui_chime_confirm_01.wav`.
 2. **`WireA` (`Line2D`):**
    - Pasang **`Script`**: `res://scripts/interactables/signal_wire.gd`.
-   - Di Inspector **`Source Button`**: klik **Assign...** → pilih **`PlateA`**.
-   - Di Inspector **`Points`**: tambah 3 titik untuk menghubungkan `PlateA` ke `GateG` di lantai:
-     1. `Vector2(168, 120)`
-     2. `Vector2(152, 120)`
-     3. `Vector2(152, 56)`
+   - **`Source Button`**: Assign **`PlateA`**.
+   - **`Points`**: `(200, 136)` → `(200, 104)` → `(152, 104)` → `(152, 56)`.
 3. **`GateG` (`bulkhead_gate.tscn`):**
-   - Di Inspector **`Trigger Buttons`**: klik **Add Element** → **Assign...** → pilih **`PlateA`**.
+   - **`Trigger Buttons`**: Add Element → Assign **`PlateA`**.
    - Pastikan `Require All = true`, `Start Open = false`, `Reset On Echo Loop = true`.
 4. **`Out` (`portal_gate.tscn`):**
-   - Di Inspector **`Start Open`**: centang **`true`** *(karena akses ke `Out` sudah dikunci oleh `GateG`)*.
-   - Di Inspector **`Next Scene`**: arahkan ke `res://scenes/levels/level_03.tscn` *(nanti ganti ke `level_02.tscn` setelah Level 2 siap)*.
+   - **`Start Open`**: **`true`** *(pintu keluar sudah menyala + berdenyut + punya efek SFX warp saat dimasuki, karena aksesnya dikunci oleh `GateG`)*.
+   - **`Next Scene`**: arahkan ke `res://scenes/levels/level_03.tscn` *(nanti ganti ke `level_02.tscn` setelah Level 2 dibuat)*.
+5. **`TerminalLore` (`terminal.tscn`):**
+   - **`Log Lines`**:
+     `"[TERMINAL // GEMA_01] Laser keamanan memusnahkan subjek hidup, tapi tidak dapat menyentuh Gema. Gunakan [Q] di pelat tekanan untuk membuka sekat keluar."`
+   - *(Saat didekati dan ditekan **`E`**, teks otomatis tampil di Toast UI `GameManager`.)*
 
 ---
 
-## 8. Konfigurasi Patroli `YellowGuard`
+## 9. Konfigurasi Patroli `YellowGuard`
 
-1. Klik **`YellowGuard/GuardAIController`** di Inspector:
-   - **`Patrol Waypoints`**: klik **Add Element** 3 kali → isi urut dengan **`WP1`**, **`WP2`**, **`WP3`**.
-   - **`Reset Position On Echo`**: centang **`true`** *(wajib agar posisi guard selalu kembali ke `(6, 3)` saat `MC` menekan `Q`, sehingga timing puzzle tetap adil dan konsisten)*.
-   - **`Tile Map Layers`**: klik **Add Element** → **Assign...** → pilih **`TileMapLayer`**.
-2. *(Opsional)* Jika ingin menyesuaikan kecepatan atau jarak pandang di `GuardAIController`:
-   - `Patrol Speed` = `46.0`, `Chase Speed` = `98.0`, `Vision Range` = `88.0`.
-
----
-
-## 9. Dekorasi Opsional (`TerminalLore` & `Props`)
-
-* **`TerminalLore` (`terminal.tscn` di `(24, 24)`):**
-  - Di Inspector **`Log Lines`**, ubah teks menjadi petunjuk singkat sesuai Level 1, misalnya:
-    `"[TERMINAL // GEMA_01] Injak pelat tekanan dan korbankan siklus [Q] agar gema menahan gerbang tetap terbuka."`
-* **`Props`:**
-  - `Crate1..3` (`facility_crate.tscn`) sudah memiliki `CollisionShape2D` dan `LightOccluder2D`, sehingga otomatis memblokir `VisionCone` `YellowGuard` sekaligus memberi tempat bersembunyi.
-  - Anda juga bisa menambahkan `floor_doodad.tscn` atau `soft_point_light.tscn` warna amber (`#C89D54`) di dekat `PlateA` (`(168, 120)`) untuk memperjelas target visual.
+1. Klik **`YellowGuard/GuardAIController`**:
+   - **`Patrol Waypoints`**: Add 3 Elements → Assign **`WP1`**, **`WP2`**, **`WP3`**.
+   - **`Reset Position On Echo`**: **`true`** *(wajib agar posisi Guard & timing Laser selalu sinkron setiap menekan `Q`)*.
+   - **`Tile Map Layers`**: Add Element → Assign **`TileMapLayer`**.
 
 ---
 
 ## 10. Hubungkan Homescreen ke Level 1
 
-Setelah `level_01.tscn` selesai dan siap dimainkan dari awal game:
-1. Buka `res://scenes/ui/home_screen.tscn`.
-2. Klik root **`HomeScreen`**.
-3. Di Inspector, ubah **`Game Scene Path`** menjadi **`res://scenes/levels/level_01.tscn`**.
+1. Buka `res://scenes/ui/home_screen.tscn` → klik root **`HomeScreen`**.
+2. Di Inspector, ubah **`Game Scene Path`** menjadi **`res://scenes/levels/level_01.tscn`**.
 
 ---
 
-## 11. Uji Main (`F6`) & Troubleshooting
+## 11. Uji Main (`F6`) & Checklist Verifikasi
 
-Tekan **`F6`** di `level_01.tscn` dan jalankan skenario lengkap ini:
-1. Dari `Spawn` `(2, 7)`, amati patroli `YellowGuard` (`WP1 -> WP2 -> WP3`).
-2. Saat guard bergerak ke atas (`WP1`), menyelinap lewat celah bawah `(7, 9)` di bawah `Crate3` menuju **`PlateA`** `(10, 7)`.
-3. Berdiri di atas `PlateA` → `WireA` menyala hijau dan `GateG` terbuka → tekan **`Q`**.
-4. `MC` kembali ke `Spawn`, `YellowGuard` reset ke `(6, 3)`, dan `EchoClone` berjalan ke `PlateA` lalu diam menahannya (`10` detik).
-5. Begitu `GateG` terbuka kembali, lari lewat sisi kiri-atas (berlindung di balik `Crate1` jika guard menoleh ke kiri), masuk melalui **`GateG`** `(9, 3)`, dan sentuh **`Out`** `(12, 3)`.
-6. Coba juga tekan **`R`** untuk memastikan reset ruangan lewat `GameManager` berjalan bersih.
-
-### Masalah Umum & Solusi Cepat:
-| Masalah | Penyebab & Solusi |
-| :--- | :--- |
-| **`Q` tidak respawn di `Spawn`** | Nama node tidak persis **`Spawn`** (huruf besar-kecil berpengaruh). |
-| **Gema hilang sebelum `MC` sampai ke `Out`** | Naikkan **`Echo Hold Duration`** di `MC/EchoRecorderComponent` (misal dari `10.0` menjadi `14.0`). |
-| **`GateG` langsung menutup saat `MC` baru jalan** | `Echo Replay Mode` masih `Loop Cycle` (harus **`Hold Final`**) atau `MC` menekan `Q` sebelum benar-benar menginjak `PlateA`. |
-| **`YellowGuard` nyangkut / menembus crate** | Cek **`Tile Map Layers`** di `GuardAIController` sudah diisi `TileMapLayer`, dan `Crate1..3` berada di collision layer `1` (`World`). |
-| **Masuk `Out` tidak pindah scene** | **`Next Scene`** di `Out` masih kosong, atau **`Start Open`** belum dicentang `true`. |
+Tekan **`F6`** di `level_01.tscn` lalu cek semua poin ini:
+- [ ] Mendekati **`TerminalLore`** lalu tekan **`E`** memunculkan Toast pesan di bawah layar, dan `MC` tidak menembus meja terminal.
+- [ ] Menyentuh **`LaserAtas`** atau **`LaserBawah`** saat menyala merah membunuh `MC` dan langsung memicu Gema + respawn di `Spawn`.
+- [ ] Saat laser berkedip kuning (*Warning*), `MC` masih aman melewatinya sebelum sinar kembali aktif.
+- [ ] Berdiri di atas **`PlateA`** menyalakan `WireA` hijau dan membuka **`GateG`** (bisa dilewati dengan lancar).
+- [ ] Menekan **`Q`** di atas `PlateA` memunculkan `EchoClone` yang **menembus `LaserBawah` tanpa mati**, menahan `PlateA`, dan membuka `GateG`.
+- [ ] `MC` menerobos **`LaserAtas`** saat mati, melewati **`GateG`**, dan masuk ke **`Out`** (terdengar SFX portal + shockwave + transisi fade ke `Next Scene`).
+- [ ] Menekan **`R`** me-reset seluruh ruangan lewat `GameManager`.
