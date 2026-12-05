@@ -3,7 +3,7 @@
 [ext_resource type="Texture2D" uid="uid://cpasjqvsa1ldt" path="res://sci-fi-facility-asset-pack/tileset.png" id="1_0e48y"]
 [ext_resource type="Texture2D" uid="uid://d0sxyaf8o4xmj" path="res://sci-fi-facility-asset-pack/portal_spritesheet.png" id="2_0hol4"]
 [ext_resource type="PackedScene" path="res://scenes/characters/mc.tscn" id="2_epypp"]
-[ext_resource type="PackedScene" uid="uid://3tysioded5el" path="res://scenes/characters/yellow_guard.tscn" id="3_0hol4"]
+[ext_resource type="PackedScene" path="res://scenes/characters/yellow_guard.tscn" id="3_0hol4"]
 [ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="4_light"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/interact_button.tscn" id="5_btn"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/portal_gate.tscn" id="6_gate"]

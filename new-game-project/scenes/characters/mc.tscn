@@ -1,9 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="SpriteFrames" path="res://resources/sprites/guard_white_frames.tres" id="1_frames"]
 [ext_resource type="Script" path="res://scripts/components/mover_4dir_component.gd" id="2_mover"]
 [ext_resource type="Script" path="res://scripts/components/player_input_controller.gd" id="3_input"]
 [ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="4_light"]
+[ext_resource type="Script" path="res://scripts/components/echo_recorder_component.gd" id="5_echo_rec"]
+[ext_resource type="PackedScene" path="res://scenes/characters/echo_clone.tscn" id="6_echo_scene"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_mc"]
 radius = 5.0
@@ -28,6 +30,13 @@ script = ExtResource("2_mover")
 body = NodePath("..")
 sprite = NodePath("../AnimatedSprite2D")
 move_speed = 90.0
+
+[node name="EchoRecorderComponent" type="Node" parent="." node_paths=PackedStringArray("body", "sprite", "disable_nodes_on_death")]
+script = ExtResource("5_echo_rec")
+body = NodePath("..")
+sprite = NodePath("../AnimatedSprite2D")
+disable_nodes_on_death = [NodePath("../PlayerInputController"), NodePath("../Mover4DirComponent")]
+echo_scene = ExtResource("6_echo_scene")
 
 [node name="PointLight2D" parent="." instance=ExtResource("4_light")]
 color = Color(0.9, 0.95, 1, 1)

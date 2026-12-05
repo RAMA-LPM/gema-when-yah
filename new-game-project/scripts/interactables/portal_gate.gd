@@ -89,7 +89,7 @@ func _on_body_entered(body: Node2D) -> void:
 func _trigger_portal_entry(body: Node2D) -> void:
 	if not _is_open or _transitioning:
 		return
-	if not is_instance_valid(body) or body.is_queued_for_deletion() or not body.is_in_group(actor_group):
+	if not is_instance_valid(body) or body.is_queued_for_deletion() or not body.is_in_group(actor_group) or body.is_in_group(&"echo"):
 		return
 	var will_change_scene := next_scene != null
 	if will_change_scene:

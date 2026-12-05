@@ -8,6 +8,7 @@
 radius = 12.0
 
 [node name="InteractButton" type="Area2D" node_paths=PackedStringArray("sprite", "prompt_node", "indicator_light")]
+collision_mask = 3
 monitorable = false
 script = ExtResource("1_script")
 sprite = NodePath("Sprite2D")

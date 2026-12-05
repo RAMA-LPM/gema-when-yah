@@ -4,12 +4,16 @@
 [ext_resource type="Script" uid="uid://drf0fuvuelwrk" path="res://scripts/components/mover_4dir_component.gd" id="2_mover"]
 [ext_resource type="Script" uid="uid://01t3v3w7t38u" path="res://scripts/components/chase_controller.gd" id="3_chase"]
 [ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="4_light"]
+[ext_resource type="Script" path="res://scripts/components/kill_zone_component.gd" id="5_kill"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_guard"]
 radius = 5.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_detect"]
 radius = 96.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_kill"]
+radius = 10.0
 
 [node name="YellowGuard" type="CharacterBody2D" unique_id=304625007 groups=["enemy"]]
 motion_mode = 1
@@ -23,16 +27,27 @@ position = Vector2(0, 4)
 shape = SubResource("CircleShape2D_guard")
 
 [node name="DetectionZone" type="Area2D" parent="." unique_id=1058768516]
+collision_mask = 3
 monitorable = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="DetectionZone" unique_id=47872112]
 shape = SubResource("CircleShape2D_detect")
 debug_color = Color(0.95, 0.75, 0.1, 0.2)
 
+[node name="KillZone" type="Area2D" parent="."]
+monitorable = false
+script = ExtResource("5_kill")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="KillZone"]
+position = Vector2(0, 4)
+shape = SubResource("CircleShape2D_kill")
+debug_color = Color(1, 0.25, 0.2, 0.25)
+
 [node name="ChaseController" type="Node" parent="." unique_id=2049852305 node_paths=PackedStringArray("mover", "detection_zone")]
 script = ExtResource("3_chase")
 mover = NodePath("../Mover4DirComponent")
 detection_zone = NodePath("../DetectionZone")
+stop_distance = 6.0
 
 [node name="Mover4DirComponent" type="Node" parent="." unique_id=1753260046 node_paths=PackedStringArray("body", "sprite")]
 script = ExtResource("2_mover")

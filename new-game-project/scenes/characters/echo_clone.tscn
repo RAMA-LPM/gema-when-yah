@@ -1,0 +1,37 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/components/echo_clone.gd" id="1_script"]
+[ext_resource type="SpriteFrames" path="res://resources/sprites/guard_white_frames.tres" id="2_frames"]
+[ext_resource type="Shader" path="res://addons/offlineforge_2d_shaders/shaders/03_Outlines_Glow_UI/hologram_scan_card.gdshader" id="3_holo"]
+[ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="4_light"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_echo"]
+shader = ExtResource("3_holo")
+shader_parameter/holo_color = Color(0.45, 0.85, 1, 1)
+shader_parameter/scan_speed = 3.5
+shader_parameter/opacity = 0.65
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_echo"]
+radius = 5.0
+
+[node name="EchoClone" type="CharacterBody2D" groups=["echo", "player"] node_paths=PackedStringArray("sprite", "echo_light")]
+collision_layer = 2
+collision_mask = 0
+motion_mode = 1
+script = ExtResource("1_script")
+sprite = NodePath("AnimatedSprite2D")
+echo_light = NodePath("PointLight2D")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+material = SubResource("ShaderMaterial_echo")
+sprite_frames = ExtResource("2_frames")
+animation = &"idle_down"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 4)
+shape = SubResource("CircleShape2D_echo")
+
+[node name="PointLight2D" parent="." instance=ExtResource("4_light")]
+color = Color(0.42, 0.85, 1, 1)
+energy = 0.65
+texture_scale = 0.75

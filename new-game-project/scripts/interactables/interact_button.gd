@@ -9,6 +9,7 @@ signal toggled(is_pressed: bool)
 @export var interact_action: StringName = &"interact"
 @export var require_interact_key: bool = true
 @export var stay_pressed: bool = true
+@export var reset_on_echo_loop: bool = true
 
 @export_group("Visuals")
 @export var sprite: Sprite2D
@@ -17,11 +18,24 @@ signal toggled(is_pressed: bool)
 @export var unpressed_light_color: Color = Color(1.0, 0.25, 0.25, 1.0)
 @export var pressed_light_color: Color = Color(0.25, 1.0, 0.45, 1.0)
 
+@export_group("Echo Effects")
+@export var echo_enabled: bool = true
+@export var echo_pulse_color: Color = Color(0.35, 0.95, 0.65, 0.92)
+@export var release_pulse_color: Color = Color(1.0, 0.52, 0.22, 0.72)
+@export var press_sfx: AudioStream
+
 var _pressed: bool = false
 var _actors_inside: Array[Node2D] = []
+var _base_light_energy: float = 0.7
+var _light_tween: Tween
 
 
 func _ready() -> void:
+	add_to_group(&"interact_button")
+	if reset_on_echo_loop:
+		add_to_group(&"echo_resettable")
+	if indicator_light != null:
+		_base_light_energy = indicator_light.energy
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 	_sync_visuals()
@@ -37,22 +51,66 @@ func _unhandled_input(event: InputEvent) -> void:
 	if interact_action == &"" or not InputMap.has_action(interact_action):
 		return
 	if event.is_action_pressed(interact_action):
-		set_pressed(true if stay_pressed else not _pressed)
-		get_viewport().set_input_as_handled()
+		for actor in _actors_inside:
+			if is_instance_valid(actor) and not actor.is_in_group(&"echo"):
+				if interact_by_actor(actor):
+					get_viewport().set_input_as_handled()
+					return
 
 
-func set_pressed(value: bool) -> void:
+func interact_by_actor(actor: Node2D) -> bool:
+	if not is_instance_valid(actor):
+		return false
+	_prune_invalid_actors()
+	if not _actors_inside.has(actor):
+		return false
+	if _pressed and stay_pressed:
+		return false
+	set_pressed(true if stay_pressed else not _pressed)
+	return true
+
+
+func set_pressed(value: bool, emit_echo_fx: bool = true) -> void:
 	if _pressed == value:
 		return
 	_pressed = value
 	_sync_visuals()
+	if emit_echo_fx and echo_enabled:
+		_play_echo_feedback(_pressed)
 	if _pressed:
 		pressed.emit(self)
 	toggled.emit(_pressed)
 
 
+func reset_for_echo_loop() -> void:
+	if not reset_on_echo_loop:
+		return
+	set_pressed(false, false)
+
+
 func is_pressed() -> bool:
 	return _pressed
+
+
+func _play_echo_feedback(is_pressed_state: bool) -> void:
+	if not is_inside_tree():
+		return
+	if is_pressed_state:
+		EchoEffects.spawn_button_echo(self, global_position, echo_pulse_color, press_sfx)
+		_flare_indicator_light(maxf(_base_light_energy * 2.4, 1.8), 0.45)
+	else:
+		EchoEffects.spawn_echo_pulse(self, global_position, release_pulse_color, 30.0, 0.35, 0.85)
+		_flare_indicator_light(maxf(_base_light_energy * 1.5, 1.1), 0.3)
+
+
+func _flare_indicator_light(peak_energy: float, duration: float) -> void:
+	if indicator_light == null:
+		return
+	if _light_tween != null and _light_tween.is_valid():
+		_light_tween.kill()
+	indicator_light.energy = peak_energy
+	_light_tween = create_tween()
+	_light_tween.tween_property(indicator_light, "energy", _base_light_energy, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func _on_body_entered(body: Node2D) -> void:
@@ -94,4 +152,11 @@ func _sync_visuals() -> void:
 func _update_prompt() -> void:
 	if prompt_node == null:
 		return
-	prompt_node.visible = require_interact_key and not _actors_inside.is_empty() and not (_pressed and stay_pressed)
+	prompt_node.visible = require_interact_key and _has_living_actor_inside() and not (_pressed and stay_pressed)
+
+
+func _has_living_actor_inside() -> bool:
+	for actor in _actors_inside:
+		if is_instance_valid(actor) and not actor.is_in_group(&"echo"):
+			return true
+	return false
