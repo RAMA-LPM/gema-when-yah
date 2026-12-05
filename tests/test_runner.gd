@@ -14,6 +14,7 @@ func _run_all() -> void:
 	await _test_echo_clone_hold_without_radar()
 	_test_character_collision_layers()
 	await _test_echo_recorder_spawns_hold_echo()
+	await _test_echo_recorder_cooldown_and_death_during_cd()
 	await _test_guard_ai_anti_gocek_and_lure()
 	await _test_pressure_plate_and_bulkhead_gate()
 	await _test_wires_terminals_and_portals()
@@ -158,6 +159,61 @@ func _test_echo_recorder_spawns_hold_echo() -> void:
 	_assert_eq(rec.get_active_echo_count(), 1, "EchoRecorderComponent spawns 1 echo after sacrifice")
 	_assert_eq(rec.get_cycle_count(), 1, "EchoRecorderComponent increments cycle count")
 	_assert_eq(mc.global_position, Vector2(10, 10), "MC respawns at spawn position")
+
+	rec.clear_echoes()
+	container.queue_free()
+	await process_frame
+
+
+func _test_echo_recorder_cooldown_and_death_during_cd() -> void:
+	var mc_scene := load("res://scenes/characters/mc.tscn") as PackedScene
+	var container := Node2D.new()
+	root.add_child(container)
+	var mc := mc_scene.instantiate() as CharacterBody2D
+	mc.position = Vector2(10, 10)
+	container.add_child(mc)
+
+	var rec := mc.get_node("EchoRecorderComponent") as EchoRecorderComponent
+	_assert_eq(mc.get_node_or_null("EchoCooldownHud"), null, "MC has no cooldown UI overlay")
+
+	rec.respawn_delay = 0.0
+	rec.respawn_invincibility_duration = 0.05
+	rec.echo_cooldown_duration = 4.0
+	rec.set_spawn_position(Vector2(10, 10))
+	mc.global_position = Vector2(50, 10)
+	rec._physics_process(0.016)
+	await rec.die(true)
+
+	_assert_eq(rec.get_active_echo_count(), 1, "First Q sacrifice spawns Echo when off cooldown")
+	_assert_true(rec.is_on_cooldown(), "Echo cooldown starts after spawning Echo")
+
+	var blocked_state := {"called": false}
+	rec.sacrifice_blocked_by_cooldown.connect(func(_rem: float) -> void: blocked_state["called"] = true, CONNECT_ONE_SHOT)
+	mc.global_position = Vector2(68, 10)
+	rec._physics_process(0.016)
+	await rec.die(true)
+	_assert_true(bool(blocked_state["called"]), "Q sacrifice is blocked and emits signal during cooldown")
+	_assert_eq(rec.get_cycle_count(), 1, "Blocked Q does not increment cycle")
+	_assert_eq(mc.global_position, Vector2(68, 10), "Blocked Q leaves MC alive at current spot")
+
+	# Advance past invincibility (0.05s) while cooldown (~3.9s) still active, then die to enemy (die(false))
+	rec._physics_process(0.1)
+	_assert_eq(rec.is_invincible(), false, "Respawn invincibility expires while cooldown remains active")
+	_assert_true(rec.is_on_cooldown(), "Cooldown still running before enemy death")
+	await rec.die(false)
+
+	_assert_eq(mc.global_position, Vector2(10, 10), "Dying during cooldown still respawns MC at spawn")
+	_assert_eq(rec.get_cycle_count(), 2, "Dying during cooldown advances cycle")
+	_assert_eq(rec.get_active_echo_count(), 0, "Dying before cooldown reset spawns NO new Echo and clears active Echo")
+	_assert_true(rec.is_on_cooldown() and rec.get_cooldown_remaining() > 3.0, "Remaining cooldown continues after death instead of resetting")
+
+	rec._physics_process(4.0)
+	_assert_eq(rec.is_on_cooldown(), false, "Echo cooldown finishes after full duration elapses")
+
+	mc.global_position = Vector2(44, 10)
+	rec._physics_process(0.016)
+	await rec.die(true)
+	_assert_eq(rec.get_active_echo_count(), 1, "Q spawns Echo again cleanly after cooldown finishes")
 
 	rec.clear_echoes()
 	container.queue_free()
@@ -501,18 +557,25 @@ func _test_props_and_level03_dressing() -> void:
 		_assert_true(props_node != null and props_node.get_child_count() >= 8, "Level 3 has Props node populated with >= 8 props/decals")
 
 		var gate_plate := lvl3.get_node_or_null("GatePlate") as InteractButton
+		var gate_plate2 := lvl3.get_node_or_null("GatePlate2") as InteractButton
 		var gate_top := lvl3.get_node_or_null("ExitGateTop") as BulkheadGate
 		var gate_bot := lvl3.get_node_or_null("ExitGateBottom") as BulkheadGate
+		var exit_left := lvl3.get_node_or_null("ExitLeft") as BulkheadGate
+		var exit_right := lvl3.get_node_or_null("ExitRight") as BulkheadGate
 		var gate_wire := lvl3.get_node_or_null("GateWire") as SignalWire
+		var gate_wire2 := lvl3.get_node_or_null("GateWire2") as SignalWire
 		var mc := lvl3.get_node_or_null("MC") as Node2D
 		var floor_vent := lvl3.get_node_or_null("Props/FloorVentCenter") as Node2D
 		var guard_cone := lvl3.get_node_or_null("YellowGuard/VisionCone") as CanvasItem
 		var echo_packed := load("res://scenes/characters/echo_clone.tscn") as PackedScene
 		var echo_probe := echo_packed.instantiate() as EchoClone
 		var path_trail := echo_probe.get_node_or_null("PathTrail") as Line2D
-		_assert_true(gate_plate != null, "Level 3 has GatePlate")
+		_assert_true(gate_plate != null and gate_plate2 != null, "Level 3 has GatePlate and GatePlate2")
 		_assert_true(gate_top != null and gate_bot != null, "Level 3 has ExitGateTop and ExitGateBottom")
-		_assert_true(gate_wire != null, "Level 3 has GateWire")
+		_assert_true(exit_left != null and exit_right != null, "Level 3 has ExitLeft and ExitRight")
+		_assert_true(gate_wire != null and gate_wire2 != null, "Level 3 has GateWire and GateWire2")
+		if gate_wire2 != null and gate_plate2 != null:
+			_assert_eq(gate_wire2.source_button, gate_plate2, "GateWire2 connects to GatePlate2")
 		if tile_layer != null and gate_wire != null and floor_vent != null and gate_plate != null and mc != null:
 			_assert_true(tile_layer.z_index < gate_wire.z_index, "TileMapLayer renders behind GateWire")
 			_assert_true(gate_wire.z_index < floor_vent.z_index, "GateWire renders above tiles and behind floor doodads")
@@ -523,6 +586,8 @@ func _test_props_and_level03_dressing() -> void:
 			_assert_true(gate_wire.width >= 2.0 and gate_wire.off_color.a >= 0.5, "GateWire is high-contrast and thick enough to spot")
 		echo_probe.free()
 		if gate_plate != null and gate_top != null and gate_bot != null:
+			_assert_true(gate_top.sprite.texture != null and gate_top.sprite.texture.resource_path.ends_with("doors_vertical.png"), "BulkheadGate uses slim doors_vertical.png sprite")
+			_assert_true(gate_top.gate_light != null and gate_top.gate_light.energy <= 0.45, "BulkheadGate uses subtle GateLight energy without brownish wash")
 			_assert_eq(gate_top.is_open(), false, "ExitGateTop starts closed")
 			_assert_eq(gate_bot.is_open(), false, "ExitGateBottom starts closed")
 			_assert_true(gate_top.slide_offset != Vector2.ZERO, "ExitGateTop configures slide_offset")
@@ -530,10 +595,26 @@ func _test_props_and_level03_dressing() -> void:
 			gate_plate.set_pressed(true, false)
 			_assert_eq(gate_top.is_open(), true, "ExitGateTop opens when GatePlate pressed")
 			_assert_eq(gate_bot.is_open(), true, "ExitGateBottom opens when GatePlate pressed")
+			if exit_left != null and exit_right != null:
+				_assert_eq(exit_left.is_open(), false, "ExitLeft stays closed when only GatePlate is pressed")
+				_assert_eq(exit_right.is_open(), false, "ExitRight stays closed when only GatePlate is pressed")
 			await create_timer(0.2).timeout
 			_assert_eq(gate_top.sprite.position, gate_top.slide_offset, "BulkheadGate sprite slides open to slide_offset")
 			if gate_wire != null:
 				_assert_true(gate_wire.default_color.is_equal_approx(gate_wire.on_color), "GateWire turns bright emerald green when GatePlate pressed")
+			if gate_wire2 != null:
+				_assert_true(gate_wire2.default_color.is_equal_approx(gate_wire2.off_color), "GateWire2 stays off until GatePlate2 pressed")
+		if gate_plate2 != null and exit_left != null and exit_right != null:
+			exit_left.slide_duration = 0.02
+			exit_right.slide_duration = 0.02
+			gate_plate2.set_pressed(true, false)
+			_assert_eq(exit_left.is_open(), true, "ExitLeft opens when GatePlate2 pressed")
+			_assert_eq(exit_right.is_open(), true, "ExitRight opens when GatePlate2 pressed")
+			await create_timer(0.2).timeout
+			_assert_true(exit_left.sprite.global_position.x < exit_left.global_position.x - 10.0, "ExitLeft slides outward to the left when open")
+			_assert_true(exit_right.sprite.global_position.x > exit_right.global_position.x + 10.0, "ExitRight slides outward to the right when open")
+			if gate_wire2 != null:
+				_assert_true(gate_wire2.default_color.is_equal_approx(gate_wire2.on_color), "GateWire2 turns green when GatePlate2 pressed")
 		lvl3.queue_free()
 		await process_frame
 

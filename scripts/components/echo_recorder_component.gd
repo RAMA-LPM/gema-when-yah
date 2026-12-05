@@ -9,8 +9,13 @@ signal echo_count_changed(active_count: int, max_count: int)
 signal cycle_incremented(cycle_count: int)
 signal invincibility_started(duration: float)
 signal invincibility_ended
+signal echo_cooldown_started(duration: float)
+signal echo_cooldown_updated(remaining: float, duration: float)
+signal echo_cooldown_finished
+signal sacrifice_blocked_by_cooldown(remaining: float)
 
 const DEFAULT_ECHO_SCENE := preload("res://scenes/characters/echo_clone.tscn")
+const DEFAULT_BLOCKED_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/10_Foley_Shields_Alarms/combat_fx_block_01.wav")
 
 @export var body: CharacterBody2D
 @export var sprite: AnimatedSprite2D
@@ -28,14 +33,26 @@ const DEFAULT_ECHO_SCENE := preload("res://scenes/characters/echo_clone.tscn")
 @export_range(0.0, 10.0, 0.1) var respawn_invincibility_duration: float = 2.0
 @export var death_sfx: AudioStream
 
+@export_group("Echo Cooldown")
+@export_range(0.0, 30.0, 0.5) var echo_cooldown_duration: float = 6.0
+@export var clear_existing_echoes_on_cooldown_death: bool = true
+@export var cooldown_blocked_sfx: AudioStream = DEFAULT_BLOCKED_SFX
+
 var _recording: Array[Dictionary] = []
 var _active_echoes: Array[EchoClone] = []
 var _interact_queued: bool = false
 var _is_dead: bool = false
 var _invincible_timer: float = 0.0
+var _cooldown_timer: float = 0.0
 var _cycle_count: int = 0
 var _base_sprite_modulate: Color = Color.WHITE
 var _spawn_position: Vector2 = Vector2.ZERO
+var _blocked_tween: Tween
+
+
+func _exit_tree() -> void:
+	if _blocked_tween != null and _blocked_tween.is_valid():
+		_blocked_tween.kill()
 
 
 func _ready() -> void:
@@ -62,10 +79,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _is_sacrifice_pressed(event):
 		get_viewport().set_input_as_handled()
+		if is_on_cooldown():
+			_notify_cooldown_blocked()
+			return
 		die(true)
 
 
 func _physics_process(delta: float) -> void:
+	_update_cooldown(delta)
 	if body == null or _is_dead:
 		return
 
@@ -86,6 +107,26 @@ func is_dead() -> bool:
 
 func is_invincible() -> bool:
 	return _invincible_timer > 0.0
+
+
+func is_on_cooldown() -> bool:
+	return _cooldown_timer > 0.0
+
+
+func get_cooldown_remaining() -> float:
+	return _cooldown_timer
+
+
+func get_cooldown_duration() -> float:
+	return echo_cooldown_duration
+
+
+func reset_cooldown() -> void:
+	if _cooldown_timer <= 0.0:
+		return
+	_cooldown_timer = 0.0
+	echo_cooldown_updated.emit(0.0, echo_cooldown_duration)
+	echo_cooldown_finished.emit()
 
 
 func get_active_echo_count() -> int:
@@ -110,10 +151,16 @@ func clear_echoes() -> void:
 
 
 func die(bypass_invincibility: bool = false) -> void:
+	var died_during_cooldown := is_on_cooldown()
+	if bypass_invincibility and died_during_cooldown:
+		_notify_cooldown_blocked()
+		return
 	if _is_dead or (not bypass_invincibility and is_invincible()) or body == null or not is_inside_tree():
 		return
 
 	_is_dead = true
+	if _blocked_tween != null and _blocked_tween.is_valid():
+		_blocked_tween.kill()
 	_clear_invincibility(false)
 	var death_pos := body.global_position
 	var recorded_attempt := _recording.duplicate()
@@ -142,8 +189,14 @@ func die(bypass_invincibility: bool = false) -> void:
 	if reset_world_on_death:
 		_reset_world_for_echo_loop()
 
-	_spawn_echo_from_attempt(recorded_attempt, frames)
-	_restart_all_echoes()
+	if died_during_cooldown:
+		if clear_existing_echoes_on_cooldown_death:
+			clear_echoes()
+	else:
+		var spawned_echo := _spawn_echo_from_attempt(recorded_attempt, frames)
+		_restart_all_echoes()
+		if spawned_echo != null:
+			_start_echo_cooldown()
 	_cycle_count += 1
 	cycle_incremented.emit(_cycle_count)
 	_emit_echo_status()
@@ -161,6 +214,35 @@ func _start_respawn_invincibility() -> void:
 		return
 	_invincible_timer = respawn_invincibility_duration
 	invincibility_started.emit(_invincible_timer)
+
+
+func _start_echo_cooldown() -> void:
+	if echo_cooldown_duration <= 0.0:
+		return
+	_cooldown_timer = echo_cooldown_duration
+	echo_cooldown_started.emit(echo_cooldown_duration)
+	echo_cooldown_updated.emit(_cooldown_timer, echo_cooldown_duration)
+
+
+func _update_cooldown(delta: float) -> void:
+	if _cooldown_timer <= 0.0:
+		return
+	_cooldown_timer = maxf(0.0, _cooldown_timer - delta)
+	echo_cooldown_updated.emit(_cooldown_timer, echo_cooldown_duration)
+	if _cooldown_timer <= 0.0:
+		echo_cooldown_finished.emit()
+
+
+func _notify_cooldown_blocked() -> void:
+	if is_inside_tree() and cooldown_blocked_sfx != null:
+		EchoEffects.play_ui_sfx(self, cooldown_blocked_sfx, -8.0, 0.85)
+	if sprite != null and is_inside_tree() and not is_invincible():
+		if _blocked_tween != null and _blocked_tween.is_valid():
+			_blocked_tween.kill()
+		sprite.modulate = Color(1.0, 0.45, 0.38, 1.0)
+		_blocked_tween = create_tween()
+		_blocked_tween.tween_property(sprite, "modulate", _base_sprite_modulate, 0.16).set_ease(Tween.EASE_OUT)
+	sacrifice_blocked_by_cooldown.emit(_cooldown_timer)
 
 
 func _update_invincibility(delta: float) -> void:
@@ -228,9 +310,9 @@ func _is_sacrifice_pressed(event: InputEvent) -> bool:
 	return false
 
 
-func _spawn_echo_from_attempt(attempt: Array[Dictionary], frames: SpriteFrames) -> void:
+func _spawn_echo_from_attempt(attempt: Array[Dictionary], frames: SpriteFrames) -> EchoClone:
 	if attempt.is_empty():
-		return
+		return null
 
 	_prune_invalid_echoes()
 	while _active_echoes.size() >= max_echoes:
@@ -240,15 +322,15 @@ func _spawn_echo_from_attempt(attempt: Array[Dictionary], frames: SpriteFrames) 
 
 	var scene_to_spawn := echo_scene if echo_scene != null else DEFAULT_ECHO_SCENE
 	if scene_to_spawn == null:
-		return
+		return null
 	var echo := scene_to_spawn.instantiate() as EchoClone
 	if echo == null:
-		return
+		return null
 
 	var parent_node := get_tree().current_scene if get_tree().current_scene != null else body.get_parent()
 	if parent_node == null:
 		echo.queue_free()
-		return
+		return null
 
 	parent_node.add_child(echo)
 	echo.idle_disappear_duration = echo_hold_duration
@@ -259,6 +341,7 @@ func _spawn_echo_from_attempt(attempt: Array[Dictionary], frames: SpriteFrames) 
 	if gm != null:
 		gm.call(&"register_echo_created")
 	echo_spawned.emit(echo)
+	return echo
 
 
 func _on_echo_expired(echo: EchoClone) -> void:
