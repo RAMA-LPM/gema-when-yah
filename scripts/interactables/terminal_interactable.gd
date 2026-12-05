@@ -5,7 +5,7 @@ extends InteractButton
 signal log_triggered(log_text: String)
 
 @export_multiline var log_lines: PackedStringArray = PackedStringArray([
-	"[TERMINAL // ECHO_01] Rekonstruksi memori stabil."
+	"Rekonstruksi memori stabil."
 ])
 @export var log_duration: float = 4.2
 @export var allow_reread: bool = true
