@@ -801,7 +801,7 @@ func _test_player_sprint_and_stamina_hud() -> void:
 	_assert_true(input_ctrl != null and mover != null and hud != null and wind_vfx != null, "MC includes PlayerInputController, Mover4DirComponent, SprintStaminaHud, and SprintWindVfx")
 	if wind_vfx != null:
 		var streak := wind_vfx.spawn_wind_streak(Vector2.RIGHT)
-		_assert_true(streak != null and streak.width < 1.2, "SprintWindVfx spawns thin wind streak Line2D")
+		_assert_true(streak != null and streak.width >= 1.0 and streak.width <= 1.6, "SprintWindVfx spawns medium-thin wind streak Line2D")
 	if input_ctrl != null and mover != null and hud != null:
 		_assert_eq(input_ctrl.sprint_duration, 2.0, "Sprint duration defaults to 2.0 seconds")
 		_assert_eq(input_ctrl.sprint_cooldown, 4.0, "Sprint cooldown defaults to 4.0 seconds")

@@ -4,10 +4,10 @@ extends Node2D
 
 @export var input_controller: PlayerInputController
 @export var body: CharacterBody2D
-@export_range(0.02, 0.25, 0.01) var spawn_interval: float = 0.055
-@export_range(0.08, 0.6, 0.02) var streak_lifetime: float = 0.22
-@export_range(0.3, 2.0, 0.05) var streak_width: float = 0.85
-@export var streak_color: Color = Color(0.76, 0.93, 1.0, 0.34)
+@export_range(0.02, 0.25, 0.01) var spawn_interval: float = 0.045
+@export_range(0.08, 0.6, 0.02) var streak_lifetime: float = 0.24
+@export_range(0.3, 2.5, 0.05) var streak_width: float = 1.35
+@export var streak_color: Color = Color(0.8, 0.95, 1.0, 0.48)
 @export var unshaded: bool = true
 
 var _spawn_timer: float = 0.0
@@ -57,7 +57,7 @@ func spawn_wind_streak(move_dir: Vector2) -> Line2D:
 
 	var side_offset := randf_range(-6.5, 6.5)
 	var back_offset := randf_range(2.0, 5.5)
-	var streak_len := randf_range(7.0, 12.0)
+	var streak_len := randf_range(9.0, 14.0)
 	var curve_bump := randf_range(-1.2, 1.2)
 
 	var origin := body.global_position + Vector2(0.0, 1.0) + perp * side_offset - dir * back_offset
