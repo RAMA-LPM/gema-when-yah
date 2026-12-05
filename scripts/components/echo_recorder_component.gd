@@ -151,10 +151,6 @@ func get_cycle_count() -> int:
 	return _cycle_count
 
 
-func set_spawn_position(pos: Vector2) -> void:
-	_spawn_position = pos
-
-
 func clear_echoes() -> void:
 	for echo in _active_echoes:
 		if is_instance_valid(echo):
