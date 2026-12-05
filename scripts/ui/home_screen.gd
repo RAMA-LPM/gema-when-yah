@@ -11,12 +11,13 @@ const MENU_REST_Y := 719.0
 const COLOR_TEXT_ACTIVE := Color(0.95, 0.96, 0.98, 1.0) # Putih terang saat dipilih
 const COLOR_TEXT_IDLE := Color(0.62, 0.65, 0.70, 0.85)  # Abu-abu redup saat tidak dipilih
 const FOCUS_OFFSET_X := 36.0 # Jarak horizontal titik indikator dari sisi kiri teks tombol
+const DEFAULT_MENU_FONT := preload("res://assets/upheavtt.ttf")
 const DEFAULT_HOVER_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/07_UI_Menus_Clicks/ui_click_hover_01.wav")
 const DEFAULT_CONFIRM_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/07_UI_Menus_Clicks/ui_click_select_01.wav")
 
 # Bisa diubah langsung lewat Inspector di Godot Editor
 @export_file("*.tscn") var game_scene_path: String = "res://scenes/levels/level_03.tscn"
-@export var menu_font: Font # Opsional: pasang font .ttf/.otf kustom di Inspector
+@export var menu_font: Font = DEFAULT_MENU_FONT # Font utama menu (default Upheaval TT)
 @export var glitch_interval_min: float = 2.2
 @export var glitch_interval_max: float = 4.5
 
@@ -131,12 +132,12 @@ func _update_stage_scale() -> void:
 # Mengatur font tombol menu (spacing antar-huruf 3 px dan ukuran 24 px)
 func _setup_menu_typography() -> void:
 	var font_var := FontVariation.new()
-	font_var.base_font = menu_font if menu_font != null else ThemeDB.fallback_font
-	font_var.spacing_glyph = 3
+	font_var.base_font = menu_font if menu_font != null else DEFAULT_MENU_FONT
+	font_var.spacing_glyph = 2
 	for btn in [btn_lanjutkan, btn_mulai, btn_keluar]:
 		if btn != null:
 			btn.add_theme_font_override("font", font_var)
-			btn.add_theme_font_size_override("font_size", 24)
+			btn.add_theme_font_size_override("font_size", 32)
 
 
 # Menghubungkan sinyal mouse hover, fokus keyboard, dan klik pada tombol menu
