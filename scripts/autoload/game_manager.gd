@@ -11,6 +11,9 @@ const HOME_SCENE_PATH := "res://scenes/ui/home_screen.tscn"
 const ENDING_SCENE_PATH := "res://scenes/ui/ending_screen.tscn"
 const CREDITS_SCENE_PATH := "res://scenes/ui/credits_screen.tscn"
 const PAUSE_MENU_SCENE := preload("res://scenes/ui/pause_menu.tscn")
+const LEVEL_TRANSITION_SCENE := preload("res://scenes/ui/level_transition.tscn")
+const INTERACT_PROMPT_SCENE := preload("res://scenes/ui/interact_prompt.tscn")
+const UI_FONT := preload("res://assets/upheavtt.ttf")
 const VOID_BLACK := Color(0.0352941, 0.0431373, 0.054902, 1.0)
 const AMBER_ACCENT := Color(0.784, 0.616, 0.329, 1.0)
 const CYAN_ACCENT := Color(0.35, 0.90, 0.95, 1.0)
@@ -32,34 +35,34 @@ const LEVEL_SECTOR_ORDER := {
 
 const LEVEL_TITLE_CARDS := {
 	"res://scenes/levels/level_01.tscn": {
-		"kicker": "INISIALISASI SIKLUS BARU...",
-		"title": "SEKTOR 01  —  PENGORBANAN PERTAMA",
+		"kicker": "SEKTOR 01",
+		"title": "PENGORBANAN PERTAMA",
 		"accent": AMBER_ACCENT,
-		"hold": 1.65,
+		"hold": 1.25,
 	},
 	"res://scenes/levels/level_02.tscn": {
-		"kicker": "SIKLUS TERSIMPAN  //  SEKTOR 02",
+		"kicker": "SEKTOR 02",
 		"title": "DUA KEHIDUPAN",
 		"accent": AMBER_ACCENT,
-		"hold": 1.45,
+		"hold": 1.15,
 	},
 	"res://scenes/levels/level_03.tscn": {
-		"kicker": "SIKLUS TERSIMPAN  //  SEKTOR 03",
+		"kicker": "SEKTOR 03",
 		"title": "PENGALIH PERHATIAN",
 		"accent": AMBER_ACCENT,
-		"hold": 1.45,
+		"hold": 1.15,
 	},
 	"res://scenes/levels/level_04.tscn": {
-		"kicker": "SIKLUS TERSIMPAN  //  SEKTOR 04",
+		"kicker": "SEKTOR 04",
 		"title": "RUANG TANPA JALAN KELUAR",
 		"accent": AMBER_ACCENT,
-		"hold": 1.45,
+		"hold": 1.15,
 	},
 	"res://scenes/levels/level5.tscn": {
-		"kicker": "PERINGATAN  //  MEMASUKI SEKTOR FINAL",
+		"kicker": "SEKTOR 05",
 		"title": "RUANG INTI ECHO",
 		"accent": CYAN_ACCENT,
-		"hold": 1.75,
+		"hold": 1.35,
 	},
 }
 
@@ -75,14 +78,11 @@ var bgm_muted: bool = false
 
 var _is_transitioning: bool = false
 var _skip_card_requested: bool = false
-var _fade_layer: CanvasLayer
-var _fade_rect: ColorRect
-var _card_container: CenterContainer
-var _card_kicker_label: Label
-var _card_title_label: Label
-var _card_accent_line: ColorRect
+var _transition_overlay: LevelTransition
+var _interact_prompt: InteractPrompt
 var _toast_layer: CanvasLayer
-var _toast_panel: PanelContainer
+var _toast_panel: Control
+var _toast_bg: TextureRect
 var _toast_label: Label
 var _toast_tween: Tween
 var _pause_menu: PauseMenu
@@ -92,13 +92,14 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	load_save_data()
 	_build_transition_overlay()
+	_build_interact_prompt()
 	_build_toast_overlay()
 	_build_pause_menu()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_transitioning:
-		if _card_container != null and _card_container.visible:
+		if _transition_overlay != null and _transition_overlay.is_card_visible():
 			if event.is_action_pressed(&"ui_accept") or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed):
 				_skip_card_requested = true
 				get_viewport().set_input_as_handled()
@@ -303,8 +304,23 @@ func notify_echo_status(active_echoes: int, max_echoes: int) -> void:
 
 
 func request_toast(message: String, duration: float = 3.2) -> void:
-	toast_requested.emit(message, duration)
-	_show_toast(message, duration)
+	var cleaned := clean_toast_message(message)
+	toast_requested.emit(cleaned, duration)
+	_show_toast(cleaned, duration)
+
+
+func clean_toast_message(message: String) -> String:
+	var cleaned := message.strip_edges()
+	while cleaned.begins_with("["):
+		var close_idx := cleaned.find("]")
+		if close_idx == -1:
+			break
+		cleaned = cleaned.substr(close_idx + 1).strip_edges()
+	cleaned = cleaned.replace("[Q]", "Q").replace("[A]", "A").replace("[B]", "B").replace("[E]", "E")
+	cleaned = cleaned.replace(" // ", " - ").replace("//", "")
+	while "  " in cleaned:
+		cleaned = cleaned.replace("  ", " ")
+	return cleaned.strip_edges()
 
 
 func set_reduce_screen_shake(enabled: bool) -> void:
@@ -314,6 +330,28 @@ func set_reduce_screen_shake(enabled: bool) -> void:
 
 func get_level_title_card(scene_path: String) -> Dictionary:
 	return LEVEL_TITLE_CARDS.get(_resolve_scene_path(scene_path), {})
+
+
+func get_transition_overlay() -> LevelTransition:
+	return _transition_overlay
+
+
+func get_interact_prompt() -> InteractPrompt:
+	return _interact_prompt
+
+
+func update_interact_prompt(source: Node2D, should_show: bool, world_offset: Vector2 = Vector2(0.0, -16.0), key_text: String = "E") -> void:
+	if _interact_prompt == null:
+		return
+	if should_show and source != null and is_instance_valid(source) and source.is_inside_tree():
+		_interact_prompt.show_prompt(source, world_offset, key_text)
+	else:
+		_interact_prompt.hide_prompt(source)
+
+
+func clear_interact_prompt(source: Node2D = null) -> void:
+	if _interact_prompt != null:
+		_interact_prompt.hide_prompt(source)
 
 
 func _is_in_gameplay_scene() -> bool:
@@ -333,52 +371,19 @@ func _resolve_scene_path(scene_path: String) -> String:
 
 
 func _build_transition_overlay() -> void:
-	_fade_layer = CanvasLayer.new()
-	_fade_layer.layer = 100
-	_fade_layer.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(_fade_layer)
+	if LEVEL_TRANSITION_SCENE == null:
+		return
+	_transition_overlay = LEVEL_TRANSITION_SCENE.instantiate() as LevelTransition
+	if _transition_overlay != null:
+		add_child(_transition_overlay)
 
-	_fade_rect = ColorRect.new()
-	_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fade_rect.color = Color(VOID_BLACK.r, VOID_BLACK.g, VOID_BLACK.b, 0.0)
-	_fade_rect.visible = false
-	_fade_layer.add_child(_fade_rect)
 
-	_card_container = CenterContainer.new()
-	_card_container.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_card_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_card_container.visible = false
-	_card_container.modulate.a = 0.0
-	_fade_layer.add_child(_card_container)
-
-	var vbox := VBoxContainer.new()
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 10)
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_card_container.add_child(vbox)
-
-	_card_kicker_label = Label.new()
-	_card_kicker_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_card_kicker_label.add_theme_font_size_override("font_size", 14)
-	_card_kicker_label.add_theme_color_override("font_color", AMBER_ACCENT)
-	vbox.add_child(_card_kicker_label)
-
-	var line_holder := CenterContainer.new()
-	line_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(line_holder)
-
-	_card_accent_line = ColorRect.new()
-	_card_accent_line.custom_minimum_size = Vector2(220.0, 2.0)
-	_card_accent_line.color = AMBER_ACCENT
-	_card_accent_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line_holder.add_child(_card_accent_line)
-
-	_card_title_label = Label.new()
-	_card_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_card_title_label.add_theme_font_size_override("font_size", 26)
-	_card_title_label.add_theme_color_override("font_color", Color(0.92, 0.94, 0.97, 1.0))
-	vbox.add_child(_card_title_label)
+func _build_interact_prompt() -> void:
+	if INTERACT_PROMPT_SCENE == null:
+		return
+	_interact_prompt = INTERACT_PROMPT_SCENE.instantiate() as InteractPrompt
+	if _interact_prompt != null:
+		add_child(_interact_prompt)
 
 
 func _build_toast_overlay() -> void:
@@ -389,40 +394,74 @@ func _build_toast_overlay() -> void:
 
 	var anchor := Control.new()
 	anchor.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	anchor.offset_top = -112.0
-	anchor.offset_bottom = -24.0
+	anchor.offset_top = -124.0
+	anchor.offset_bottom = -20.0
 	anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast_layer.add_child(anchor)
+
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.35, 0.72, 1.0])
+	grad.colors = PackedColorArray([
+		Color(VOID_BLACK.r, VOID_BLACK.g, VOID_BLACK.b, 0.88),
+		Color(VOID_BLACK.r, VOID_BLACK.g, VOID_BLACK.b, 0.76),
+		Color(VOID_BLACK.r, VOID_BLACK.g, VOID_BLACK.b, 0.32),
+		Color(VOID_BLACK.r, VOID_BLACK.g, VOID_BLACK.b, 0.0),
+	])
+	var grad_tex := GradientTexture2D.new()
+	grad_tex.gradient = grad
+	grad_tex.width = 256
+	grad_tex.height = 128
+	grad_tex.fill = GradientTexture2D.FILL_RADIAL
+	grad_tex.fill_from = Vector2(0.5, 0.55)
+	grad_tex.fill_to = Vector2(1.0, 0.55)
+
+	_toast_bg = TextureRect.new()
+	_toast_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_toast_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_bg.texture = grad_tex
+	_toast_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_toast_bg.visible = false
+	_toast_bg.modulate.a = 0.0
+	anchor.add_child(_toast_bg)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	anchor.add_child(center)
 
-	_toast_panel = PanelContainer.new()
+	_toast_panel = VBoxContainer.new()
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast_panel.visible = false
 	_toast_panel.modulate.a = 0.0
-
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.0352941, 0.0431373, 0.054902, 0.90)
-	style.border_color = Color(0.784, 0.616, 0.329, 0.65)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(4)
-	style.content_margin_left = 18.0
-	style.content_margin_right = 18.0
-	style.content_margin_top = 10.0
-	style.content_margin_bottom = 10.0
-	_toast_panel.add_theme_stylebox_override("panel", style)
+	(_toast_panel as VBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
+	(_toast_panel as VBoxContainer).add_theme_constant_override("separation", 6)
 	center.add_child(_toast_panel)
 
+	var trace_accent := Control.new()
+	trace_accent.custom_minimum_size = Vector2(220.0, 12.0)
+	trace_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trace_accent.draw.connect(_draw_toast_trace_accent.bind(trace_accent))
+	_toast_panel.add_child(trace_accent)
+
 	_toast_label = Label.new()
-	_toast_label.custom_minimum_size = Vector2(420.0, 0.0)
+	_toast_label.custom_minimum_size = Vector2(580.0, 0.0)
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_toast_label.add_theme_color_override("font_color", Color(0.831373, 0.843137, 0.866667, 1.0))
-	_toast_label.add_theme_font_size_override("font_size", 15)
+	_toast_label.add_theme_font_override(&"font", ThemeDB.fallback_font)
+	_toast_label.add_theme_color_override("font_color", Color("#F3F7FA"))
+	_toast_label.add_theme_font_size_override("font_size", 18)
+	_toast_label.add_theme_constant_override(&"line_spacing", 4)
 	_toast_panel.add_child(_toast_label)
+
+
+func _draw_toast_trace_accent(ctrl: Control) -> void:
+	var ash := Color(0.431373, 0.462745, 0.505882, 0.58)
+	var mid_y := ctrl.size.y * 0.5
+	var cx := ctrl.size.x * 0.5
+	ctrl.draw_dashed_line(Vector2(cx - 88.0, mid_y), Vector2(cx - 12.0, mid_y), ash, 1.5, 5.0, true, false)
+	ctrl.draw_dashed_line(Vector2(cx + 12.0, mid_y), Vector2(cx + 88.0, mid_y), ash, 1.5, 5.0, true, false)
+	ctrl.draw_circle(Vector2(cx, mid_y), 7.0, Color(AMBER_ACCENT.r, AMBER_ACCENT.g, AMBER_ACCENT.b, 0.2))
+	ctrl.draw_circle(Vector2(cx, mid_y), 3.0, AMBER_ACCENT)
 
 
 func _show_toast(message: String, duration: float) -> void:
@@ -434,15 +473,25 @@ func _show_toast(message: String, duration: float) -> void:
 	_toast_label.text = message
 	_toast_panel.visible = true
 	_toast_panel.modulate.a = 0.0
+	if _toast_bg != null:
+		_toast_bg.visible = true
+		_toast_bg.modulate.a = 0.0
 
 	_toast_tween = create_tween()
 	_toast_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	_toast_tween.tween_property(_toast_panel, "modulate:a", 1.0, 0.16).set_ease(Tween.EASE_OUT)
-	_toast_tween.tween_interval(maxf(duration, 0.5))
-	_toast_tween.tween_property(_toast_panel, "modulate:a", 0.0, 0.35).set_ease(Tween.EASE_IN)
-	_toast_tween.tween_callback(func() -> void:
+	_toast_tween.set_parallel(true)
+	_toast_tween.tween_property(_toast_panel, "modulate:a", 1.0, 0.18).set_ease(Tween.EASE_OUT)
+	if _toast_bg != null:
+		_toast_tween.tween_property(_toast_bg, "modulate:a", 1.0, 0.18).set_ease(Tween.EASE_OUT)
+	_toast_tween.chain().tween_interval(maxf(duration, 0.5))
+	_toast_tween.chain().tween_property(_toast_panel, "modulate:a", 0.0, 0.35).set_ease(Tween.EASE_IN)
+	if _toast_bg != null:
+		_toast_tween.parallel().tween_property(_toast_bg, "modulate:a", 0.0, 0.35).set_ease(Tween.EASE_IN)
+	_toast_tween.chain().tween_callback(func() -> void:
 		if is_instance_valid(_toast_panel):
 			_toast_panel.visible = false
+		if is_instance_valid(_toast_bg):
+			_toast_bg.visible = false
 	)
 
 
@@ -452,6 +501,9 @@ func _hide_toast_immediately() -> void:
 	if _toast_panel != null:
 		_toast_panel.visible = false
 		_toast_panel.modulate.a = 0.0
+	if _toast_bg != null:
+		_toast_bg.visible = false
+		_toast_bg.modulate.a = 0.0
 
 
 func _build_pause_menu() -> void:
@@ -470,14 +522,11 @@ func _run_fade_transition(change_call: Callable, target_scene_path: String = "",
 	_skip_card_requested = false
 	close_pause_menu(false)
 	_hide_toast_immediately()
+	clear_interact_prompt()
 	get_tree().paused = false
-	_fade_rect.visible = true
-	_fade_rect.color = Color(VOID_BLACK.r, VOID_BLACK.g, VOID_BLACK.b, 0.0)
 
-	var fade_out := create_tween()
-	fade_out.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	fade_out.tween_property(_fade_rect, "color:a", 1.0, maxf(fade_out_duration, 0.12)).set_ease(Tween.EASE_IN_OUT)
-	await fade_out.finished
+	if _transition_overlay != null:
+		await _transition_overlay.fade_out(fade_out_duration)
 
 	if not is_inside_tree():
 		return
@@ -492,51 +541,12 @@ func _run_fade_transition(change_call: Callable, target_scene_path: String = "",
 	change_call.call()
 	await get_tree().process_frame
 
-	if not card_data.is_empty() and _card_container != null:
-		await _play_title_card(card_data)
+	if not card_data.is_empty() and _transition_overlay != null:
+		await _transition_overlay.play_title_card(card_data, func() -> bool: return _skip_card_requested)
 
 	if not is_inside_tree():
 		return
 
-	var fade_in := create_tween()
-	fade_in.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	fade_in.tween_property(_fade_rect, "color:a", 0.0, 0.32).set_ease(Tween.EASE_IN_OUT)
-	await fade_in.finished
-
-	_fade_rect.visible = false
+	if _transition_overlay != null:
+		await _transition_overlay.fade_in(0.32)
 	_is_transitioning = false
-
-
-func _play_title_card(card_data: Dictionary) -> void:
-	var accent: Color = card_data.get("accent", AMBER_ACCENT)
-	var hold_duration: float = float(card_data.get("hold", 1.45))
-
-	_card_kicker_label.text = String(card_data.get("kicker", ""))
-	_card_kicker_label.add_theme_color_override("font_color", accent)
-	_card_accent_line.color = Color(accent.r, accent.g, accent.b, 0.72)
-	_card_title_label.text = String(card_data.get("title", ""))
-
-	_card_container.visible = true
-	_card_container.modulate.a = 0.0
-	_skip_card_requested = false
-
-	var card_in := create_tween()
-	card_in.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	card_in.tween_property(_card_container, "modulate:a", 1.0, 0.28).set_ease(Tween.EASE_OUT)
-	await card_in.finished
-
-	var elapsed := 0.0
-	while elapsed < hold_duration and is_inside_tree():
-		if _skip_card_requested and elapsed >= 0.35:
-			break
-		await get_tree().process_frame
-		elapsed += get_process_delta_time()
-
-	if not is_inside_tree():
-		return
-
-	var card_out := create_tween()
-	card_out.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	card_out.tween_property(_card_container, "modulate:a", 0.0, 0.25).set_ease(Tween.EASE_IN)
-	await card_out.finished
-	_card_container.visible = false
