@@ -58,6 +58,11 @@ func build_from_scene(
 	var space_state: PhysicsDirectSpaceState2D = null
 	if static_obstacle_mask != 0 and _reference_layer.is_inside_tree():
 		space_state = _reference_layer.get_world_2d().direct_space_state
+	var gates: Array[Node2D] = []
+	if context != null and context.is_inside_tree():
+		for gate_node in context.get_tree().get_nodes_in_group(&"bulkhead_gates"):
+			if gate_node is Node2D:
+				gates.append(gate_node as Node2D)
 
 	for x in range(union_rect.position.x, union_rect.end.x):
 		for y in range(union_rect.position.y, union_rect.end.y):
@@ -66,7 +71,7 @@ func build_from_scene(
 			if tile_blocked:
 				_base_solid_cells[cell] = true
 				_astar.set_point_solid(cell, true)
-			elif _is_physics_cell_blocked(cell, space_state, static_obstacle_mask):
+			elif _is_physics_cell_blocked(cell, space_state, static_obstacle_mask, gates):
 				_astar.set_point_solid(cell, true)
 
 	_has_grid = true
@@ -207,11 +212,20 @@ func _is_tile_cell_blocked(cell: Vector2i, physics_layer_index: int) -> bool:
 func _is_physics_cell_blocked(
 	cell: Vector2i,
 	space_state: PhysicsDirectSpaceState2D,
-	static_obstacle_mask: int
+	static_obstacle_mask: int,
+	gates: Array[Node2D] = []
 ) -> bool:
+	var world_center := cell_to_world(cell)
+	for gate_node in gates:
+		if not is_instance_valid(gate_node) or gate_node.is_queued_for_deletion():
+			continue
+		if gate_node is BulkheadGate:
+			var gate := gate_node as BulkheadGate
+			if not gate.is_open() and gate.contains_world_point(world_center):
+				return true
+
 	if space_state == null:
 		return false
-	var world_center := cell_to_world(cell)
 	var query := PhysicsPointQueryParameters2D.new()
 	query.position = world_center
 	query.collision_mask = static_obstacle_mask
@@ -219,6 +233,11 @@ func _is_physics_cell_blocked(
 	query.collide_with_areas = false
 	for hit in space_state.intersect_point(query, 8):
 		var collider: Variant = hit.get("collider")
+		if collider is BulkheadGate:
+			# Trust logical open/closed state since deferred collider changes flush after this frame.
+			if (collider as BulkheadGate).is_open():
+				continue
+			return true
 		if collider is StaticBody2D:
 			return true
 	return false

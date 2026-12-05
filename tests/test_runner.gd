@@ -18,6 +18,7 @@ func _run_all() -> void:
 	await _test_suicide_shoot_animation_and_shot_frame()
 	await _test_echo_recorder_cooldown_and_death_during_cd()
 	await _test_guard_ai_anti_gocek_and_lure()
+	await _test_guard_disengages_when_gate_locks()
 	await _test_pressure_plate_and_bulkhead_gate()
 	await _test_wires_terminals_and_portals()
 	await _test_game_feel_camera_and_hit_stop()
@@ -1072,11 +1073,68 @@ func _test_music_transitions_ending_and_credits() -> void:
 		await process_frame
 
 
+func _test_guard_disengages_when_gate_locks() -> void:
+	var lvl2_packed := load("res://scenes/levels/level_02.tscn") as PackedScene
+	_assert_true(lvl2_packed != null, "level_02.tscn loads for gate-lock guard test")
+	if lvl2_packed == null:
+		return
+
+	var lvl2 := lvl2_packed.instantiate()
+	root.add_child(lvl2)
+	await physics_frame
+
+	var plate_a := lvl2.get_node("PlateA") as InteractButton
+	var gate_top := lvl2.get_node("ExitGateTop") as BulkheadGate
+	var mc := lvl2.get_node("MC") as CharacterBody2D
+	var guard := lvl2.get_node("YellowGuard") as CharacterBody2D
+	var ai := guard.get_node("GuardAIController") as GuardAIController
+	var input_ctrl := mc.get_node("PlayerInputController")
+	input_ctrl.set_physics_process(false)
+
+	# 1. Closed gate blocks vision even within 36px proximity radius.
+	_assert_eq(gate_top.is_open(), false, "ExitGateTop starts closed in level_02")
+	guard.global_position = Vector2(104, 104)
+	mc.global_position = Vector2(72, 104)
+	ai._look_dir = Vector2.LEFT
+	ai.refresh_navigation_grid()
+	await physics_frame
+	guard.global_position = Vector2(104, 104)
+	ai._scan_vision(0.016)
+	_assert_eq(ai.get_state(), GuardAIController.State.PATROL, "Guard cannot lock player across already-closed gate")
+
+	# 2. Open gate, let Guard lock onto MC in ALERT/CHASE, then slam gate locked behind MC.
+	plate_a.set_pressed(true, false)
+	await physics_frame
+	await physics_frame
+	_assert_eq(gate_top.is_open(), true, "ExitGateTop opens when PlateA is pressed")
+	guard.global_position = Vector2(104, 104)
+	ai._look_dir = Vector2.LEFT
+	ai._scan_vision(0.016)
+	_assert_eq(ai.get_state(), GuardAIController.State.ALERT, "Guard locks onto MC while ExitGateTop is open")
+
+	plate_a.set_pressed(false, false)
+	_assert_eq(gate_top.is_open(), false, "ExitGateTop locks when PlateA is released")
+	mc.global_position = Vector2(40, 104)
+	# Ensure A* immediately recognizes the closed gate on the same call without deferred lag.
+	ai._navigator.find_world_path(Vector2(104, 104), Vector2(40, 104), true)
+	_assert_eq(ai._navigator.did_last_path_reach_goal(), false, "A* immediately blocks path when BulkheadGate closes")
+
+	# Advance simulation through ALERT -> CHASE -> SEARCH -> RETURN.
+	for _i in range(90):
+		await physics_frame
+	_assert_true(ai._target_node == null, "Guard clears target lock after gate closes and blocks chase")
+	_assert_true(ai.get_state() != GuardAIController.State.CHASE and ai.get_state() != GuardAIController.State.ALERT, "Guard leaves CHASE/ALERT instead of staying locked on player at closed gate")
+
+	lvl2.queue_free()
+	await process_frame
+
+
 func _test_existing_scenes_load_cleanly() -> void:
 	for path in [
 		"res://scenes/ui/home_screen.tscn",
 		"res://scenes/ui/ending_screen.tscn",
 		"res://scenes/ui/credits_screen.tscn",
+		"res://scenes/levels/level_02.tscn",
 		"res://scenes/levels/level_03.tscn",
 		"res://scenes/levels/level5.tscn",
 		"res://scenes/levels/test_arena.tscn",

@@ -36,6 +36,7 @@ var _slide_tween: Tween
 
 
 func _ready() -> void:
+	add_to_group(&"bulkhead_gates")
 	_closed_collision_layer = collision_layer
 	if reset_on_echo_loop:
 		add_to_group(&"echo_resettable")
@@ -51,6 +52,19 @@ func _ready() -> void:
 
 func is_open() -> bool:
 	return _is_open
+
+
+func contains_world_point(world_pos: Vector2) -> bool:
+	if collider == null or collider.shape == null:
+		return global_position.distance_to(world_pos) <= 8.0
+	var local_pt := collider.to_local(world_pos)
+	if collider.shape is RectangleShape2D:
+		var half := (collider.shape as RectangleShape2D).size * 0.5
+		return absf(local_pt.x) <= half.x + 0.5 and absf(local_pt.y) <= half.y + 0.5
+	if collider.shape is CircleShape2D:
+		var radius := (collider.shape as CircleShape2D).radius
+		return local_pt.length() <= radius + 0.5
+	return global_position.distance_to(world_pos) <= 8.0
 
 
 func reset_for_echo_loop() -> void:
