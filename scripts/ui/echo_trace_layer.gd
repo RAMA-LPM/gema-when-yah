@@ -33,6 +33,11 @@ var node_reveal: float = 0.0:
 		node_reveal = clampf(value, 0.0, 1.0)
 		queue_redraw()
 
+var assemble_glitch: float = 0.0:
+	set(value):
+		assemble_glitch = clampf(value, 0.0, 1.0)
+		queue_redraw()
+
 var _elapsed: float = 0.0            # Total waktu berjalan (untuk gelombang sin)
 var _signal_t: float = -1.0          # Posisi sinyal sepanjang garis (0.0..1.0; -1 = sedang jeda)
 var _signal_cooldown: float = 1.6    # Waktu tunggu sebelum sinyal berikutnya meluncur
@@ -111,7 +116,8 @@ func _draw() -> void:
 	if node_reveal > 0.001:
 		var bob_y := sin(_elapsed * 2.1) * 2.5           # Gerak mengambang naik-turun +-2.5 px
 		var pulse := 0.85 + 0.15 * sin(_elapsed * 3.0)   # Denyut cahaya halus
-		var node_pos := NODE_BASE_POS + Vector2(0.0, bob_y)
+		var node_jitter := _sample_assemble_offset(91)
+		var node_pos := NODE_BASE_POS + Vector2(0.0, bob_y) + node_jitter
 
 		# Gambar semua cincin gema yang masih aktif
 		for ring in _echo_rings:
@@ -137,7 +143,7 @@ func _draw() -> void:
 		# Gambar tanda '+' kecil di sebelah kanan kotak dengan kedipan halus
 		var cross_alpha := (0.32 + 0.12 * sin(_elapsed * 2.4 + 1.0)) * node_reveal
 		var cross_col := Color(CROSS_COLOR.r, CROSS_COLOR.g, CROSS_COLOR.b, cross_alpha)
-		var cross_pos := CROSS_BASE_POS + Vector2(0.0, bob_y * 0.4)
+		var cross_pos := CROSS_BASE_POS + Vector2(0.0, bob_y * 0.4) + _sample_assemble_offset(137) * 0.75
 		draw_line(cross_pos + Vector2(0.9, -6.9), cross_pos + Vector2(-0.9, 6.9), cross_col, 1.2, true)
 		draw_line(cross_pos + Vector2(-7.0, 0.0), cross_pos + Vector2(7.0, 0.0), cross_col, 1.2, true)
 
@@ -150,7 +156,7 @@ func _get_total_path_length() -> float:
 	return length
 
 
-# Menggambar garis putus-putus hanya sampai jarak max_dist (agar bisa dianimasikan memanjang)
+# Menggambar garis putus-putus hanya sampai jarak max_dist (agar bisa dianimasikan memanjang / menyatu dari acak)
 func _draw_partial_dashed_path(max_dist: float) -> void:
 	var remaining := max_dist
 	for i in range(PATH_POINTS.size() - 1):
@@ -159,13 +165,30 @@ func _draw_partial_dashed_path(max_dist: float) -> void:
 		var a := PATH_POINTS[i]
 		var b := PATH_POINTS[i + 1]
 		var seg_len := a.distance_to(b)
-		if remaining >= seg_len:
-			draw_dashed_line(a, b, TRACE_COLOR, 2.0, 6.0, true, true)
-			remaining -= seg_len
+		var draw_len := minf(remaining, seg_len)
+		var seg_end := a.lerp(b, draw_len / maxf(seg_len, 0.001))
+		if assemble_glitch <= 0.001:
+			draw_dashed_line(a, seg_end, TRACE_COLOR, 2.0, 6.0, true, true)
 		else:
-			var end_pt := a.lerp(b, remaining / seg_len)
-			draw_dashed_line(a, end_pt, TRACE_COLOR, 2.0, 6.0, true, true)
-			remaining = 0.0
+			var slices := maxi(2, int(ceilf(draw_len / 18.0)))
+			for s in range(slices):
+				var t0 := float(s) / float(slices)
+				var t1 := float(s + 1) / float(slices)
+				var off := _sample_assemble_offset(i * 31 + s)
+				var col: Color = TRACE_COLOR
+				if assemble_glitch > 0.2 and ((i + s + int(floorf(_elapsed * 18.0))) % 7 == 0):
+					col = Color(AMBER_COLOR.r, AMBER_COLOR.g, AMBER_COLOR.b, 0.45 * assemble_glitch)
+				draw_dashed_line(a.lerp(seg_end, t0) + off, a.lerp(seg_end, t1) + off, col, 2.0, 6.0, true, true)
+		remaining -= seg_len
+
+
+func _sample_assemble_offset(seed_idx: int) -> Vector2:
+	if assemble_glitch <= 0.001:
+		return Vector2.ZERO
+	var step_t: float = floorf(_elapsed * 24.0)
+	var h1 := sin(float(seed_idx) * 19.73 + step_t * 7.13)
+	var h2 := cos(float(seed_idx) * 11.47 + step_t * 5.89)
+	return Vector2(h1 * 18.0, h2 * 14.0) * assemble_glitch
 
 
 # Mencari posisi koordinat (Vector2) pada jarak tertentu di sepanjang jalur garis
