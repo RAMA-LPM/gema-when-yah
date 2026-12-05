@@ -14,6 +14,8 @@ signal toggled(is_pressed: bool)
 @export_group("Visuals")
 @export var sprite: Sprite2D
 @export var prompt_node: CanvasItem
+@export var prompt_key_label: String = "E"
+@export var prompt_world_offset: Vector2 = Vector2(0.0, -16.0)
 @export var step_hint_sprite: Sprite2D
 @export var indicator_light: PointLight2D
 @export var unpressed_light_color: Color = Color(1.0, 0.25, 0.25, 1.0)
@@ -53,6 +55,7 @@ func _exit_tree() -> void:
 		_light_tween.kill()
 	if _hint_tween != null and _hint_tween.is_valid():
 		_hint_tween.kill()
+	_clear_screen_prompt()
 
 
 func _physics_process(_delta: float) -> void:
@@ -199,9 +202,20 @@ func _update_step_hint() -> void:
 
 
 func _update_prompt() -> void:
-	if prompt_node == null:
+	var should_show := require_interact_key and _has_living_actor_inside() and not (_pressed and stay_pressed)
+	if prompt_node != null:
+		prompt_node.visible = should_show
+	if not is_inside_tree():
 		return
-	prompt_node.visible = require_interact_key and _has_living_actor_inside() and not (_pressed and stay_pressed)
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.has_method(&"update_interact_prompt"):
+		gm.call(&"update_interact_prompt", self, should_show, prompt_world_offset, prompt_key_label)
+
+
+func _clear_screen_prompt() -> void:
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.has_method(&"clear_interact_prompt"):
+		gm.call(&"clear_interact_prompt", self)
 
 
 func _has_living_actor_inside() -> bool:
