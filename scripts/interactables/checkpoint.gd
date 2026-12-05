@@ -11,7 +11,7 @@ const DEFAULT_SAVE_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/
 @export var one_shot: bool = true
 @export var reset_recording_on_activate: bool = true
 @export var clear_echoes_on_activate: bool = true
-@export var toast_message: String = "[CHECKPOINT] Titik rekonstruksi diperbarui."
+@export var toast_message: String = "Titik rekonstruksi diperbarui."
 
 @export_group("Visuals & Audio")
 @export var sprite: AnimatedSprite2D
