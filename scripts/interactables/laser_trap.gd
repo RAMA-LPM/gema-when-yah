@@ -4,7 +4,7 @@ extends Node2D
 ## Mendukung mode TIMED (nyala-mati periodik dengan kedipan peringatan) dan SWITCH_CONTROLLED.
 
 enum Mode { TIMED, SWITCH_CONTROLLED }
-enum Orientation { VERTICAL, HORIZONTAL }
+enum BeamOrientation { BEAM_VERTICAL, BEAM_HORIZONTAL }
 enum State { OFF, WARNING, ON }
 
 signal activated
@@ -14,7 +14,7 @@ signal warning_started
 const DEFAULT_ACTIVATE_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/02_Lasers_Weapons/laser_weapon_pulse_01.wav")
 
 @export var mode: Mode = Mode.TIMED
-@export var orientation: Orientation = Orientation.VERTICAL
+@export var orientation: BeamOrientation = BeamOrientation.BEAM_VERTICAL
 @export var start_active: bool = true
 @export var reset_on_echo_loop: bool = true
 
@@ -95,7 +95,7 @@ func reset_for_echo_loop() -> void:
 
 
 func _apply_orientation() -> void:
-	var target_rot := PI * 0.5 if orientation == Orientation.VERTICAL else 0.0
+	var target_rot := PI * 0.5 if orientation == BeamOrientation.BEAM_VERTICAL else 0.0
 	if beam_sprite != null:
 		beam_sprite.rotation = target_rot
 	if kill_zone != null:
