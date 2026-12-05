@@ -15,6 +15,8 @@ const FOCUS_OFFSET_X := 36.0 # Jarak horizontal titik indikator dari sisi kiri t
 # Bisa diubah langsung lewat Inspector di Godot Editor
 @export_file("*.tscn") var game_scene_path: String = "res://scenes/test_arena.tscn"
 @export var menu_font: Font # Opsional: pasang font .ttf/.otf kustom di Inspector
+@export var glitch_interval_min: float = 2.2
+@export var glitch_interval_max: float = 4.5
 
 # Referensi node-node UI yang ada di scene home_screen.tscn
 @onready var stage: Control = $Stage
@@ -43,7 +45,7 @@ var _selected_index: int = 0 # 0 = Mulai, 1 = Keluar
 var _is_transitioning: bool = false # Mengunci input saat sedang pindah scene / keluar
 var _indicator_tween: Tween
 var _glitch_base_x: Array[float] = [] # Posisi X asli tiap potongan glitch
-var _glitch_timer: float = 2.6 # Hitung mundur menuju kedipan glitch berikutnya
+var _glitch_timer: float = 1.2 # Hitung mundur menuju kedipan glitch berikutnya
 
 
 # Dipanggil Godot 1 kali saat scene selesai dimuat ke Scene Tree
@@ -75,7 +77,7 @@ func _process(delta: float) -> void:
 	# Kurangi timer; jika habis, picu kedipan glitch kecil pada logo GEMA lalu acak timer lagi
 	_glitch_timer -= delta
 	if _glitch_timer <= 0.0:
-		_glitch_timer = randf_range(3.2, 6.0)
+		_glitch_timer = randf_range(glitch_interval_min, glitch_interval_max)
 		_play_subtle_glitch_pulse()
 
 
@@ -137,8 +139,9 @@ func _prepare_intro_state() -> void:
 	logo_main.modulate.a = 0.0
 	logo_echo_1.modulate.a = 0.0
 	logo_echo_2.modulate.a = 0.0
-	logo_echo_1.position.y = 58.0
-	logo_echo_2.position.y = 102.0
+	logo_echo_1.position.y = 26.0
+	logo_echo_2.position.y = 68.0
+	_set_logo_glitch_amount(0.0)
 
 	echo_trace_layer.trace_progress = 0.0
 	echo_trace_layer.node_reveal = 0.0
@@ -163,9 +166,9 @@ func _play_intro_sequence() -> void:
 	# 2. Logo utama muncul, disusul dua bayangan gema yang turun ke posisinya
 	intro.tween_property(logo_main, "modulate:a", 1.0, 0.65).set_delay(0.15).set_ease(Tween.EASE_OUT)
 	intro.tween_property(logo_echo_1, "modulate:a", 0.35, 0.7).set_delay(0.32).set_ease(Tween.EASE_OUT)
-	intro.tween_property(logo_echo_1, "position:y", 75.0, 0.75).set_delay(0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	intro.tween_property(logo_echo_2, "modulate:a", 0.12, 0.75).set_delay(0.46).set_ease(Tween.EASE_OUT)
-	intro.tween_property(logo_echo_2, "position:y", 127.0, 0.8).set_delay(0.46).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	intro.tween_property(logo_echo_1, "position:y", 44.0, 0.75).set_delay(0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	intro.tween_property(logo_echo_2, "modulate:a", 0.14, 0.75).set_delay(0.46).set_ease(Tween.EASE_OUT)
+	intro.tween_property(logo_echo_2, "position:y", 96.0, 0.8).set_delay(0.46).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 	# 3. Garis putus-putus digambar dari kiri ke kanan, lalu kotak amber menyala
 	intro.tween_property(echo_trace_layer, "trace_progress", 1.0, 1.05).set_delay(0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -185,19 +188,20 @@ func _on_intro_finished() -> void:
 	echo_trace_layer.spawn_echo_ring(1.0)
 	_snap_indicator_to(_selected_index, false)
 	_start_idle_echo_loops()
+	_play_subtle_glitch_pulse()
 
 
 # Menyalakan animasi looping (bernapas pelan) untuk bayangan logo dan cahaya latar
 func _start_idle_echo_loops() -> void:
-	# Bayangan gema 1 berkedip lembut (alpha 0.22 <-> 0.38)
+	# Bayangan gema 1 berkedip lembut (alpha 0.24 <-> 0.42)
 	var echo1_loop := create_tween().set_loops()
-	echo1_loop.tween_property(logo_echo_1, "modulate:a", 0.22, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	echo1_loop.tween_property(logo_echo_1, "modulate:a", 0.38, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	echo1_loop.tween_property(logo_echo_1, "modulate:a", 0.24, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	echo1_loop.tween_property(logo_echo_1, "modulate:a", 0.42, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
-	# Bayangan gema 2 naik-turun tipis (posisi Y 131 <-> 125)
+	# Bayangan gema 2 naik-turun tipis (posisi Y 101 <-> 94)
 	var echo2_loop := create_tween().set_loops()
-	echo2_loop.tween_property(logo_echo_2, "position:y", 131.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	echo2_loop.tween_property(logo_echo_2, "position:y", 125.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	echo2_loop.tween_property(logo_echo_2, "position:y", 101.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	echo2_loop.tween_property(logo_echo_2, "position:y", 94.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 	# Cahaya spotlight di lantai berdenyut perlahan
 	var glow_loop := create_tween().set_loops()
@@ -205,17 +209,26 @@ func _start_idle_echo_loops() -> void:
 	glow_loop.tween_property(bg_spotlight_glow, "modulate:a", 1.0, 3.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
-# Menggeser salah satu potongan glitch logo secara acak lalu mengembalikannya dengan cepat
+# Memicu glitch sesaat pada shader LogoMain serta menggeser potongan GlitchCut dan Echo1
 func _play_subtle_glitch_pulse() -> void:
 	var idx := randi() % glitch_cuts.size()
 	var cut := glitch_cuts[idx]
 	var base_x := _glitch_base_x[idx]
-	var offset := randf_range(-4.0, 4.0)
+	var offset := randf_range(-7.0, 7.0)
 
 	var t := create_tween()
-	t.tween_property(cut, "position:x", base_x + offset, 0.04)
-	t.tween_property(cut, "position:x", base_x - offset * 0.5, 0.04)
-	t.tween_property(cut, "position:x", base_x, 0.05)
+	t.tween_method(_set_logo_glitch_amount, 0.0, 1.0, 0.05)
+	t.parallel().tween_property(cut, "position:x", base_x + offset, 0.05)
+	t.parallel().tween_property(logo_echo_1, "position:x", offset * 0.5, 0.05)
+
+	t.tween_method(_set_logo_glitch_amount, 1.0, 0.35, 0.05)
+	t.parallel().tween_property(cut, "position:x", base_x - offset * 0.6, 0.05)
+	t.parallel().tween_property(logo_echo_1, "position:x", -offset * 0.35, 0.05)
+
+	t.tween_method(_set_logo_glitch_amount, 0.35, 0.85, 0.04)
+	t.tween_method(_set_logo_glitch_amount, 0.85, 0.0, 0.07)
+	t.parallel().tween_property(cut, "position:x", base_x, 0.07)
+	t.parallel().tween_property(logo_echo_1, "position:x", 0.0, 0.07)
 
 
 # Memilih tombol menu berdasarkan index dan memperbarui tampilan
@@ -306,3 +319,10 @@ func _set_grid_intro_alpha(value: float) -> void:
 	var mat := bg_floor_grid.material as ShaderMaterial
 	if mat:
 		mat.set_shader_parameter("intro_alpha", value)
+
+
+# Helper untuk mengubah intensitas glitch pada shader LogoMain
+func _set_logo_glitch_amount(value: float) -> void:
+	var mat := logo_main.material as ShaderMaterial
+	if mat:
+		mat.set_shader_parameter("glitch_amount", value)
