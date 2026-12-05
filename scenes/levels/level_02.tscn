@@ -219,7 +219,7 @@ position = Vector2(152, 39)
 
 [node name="Terminal" parent="." unique_id=480958694 instance=ExtResource("16_term")]
 position = Vector2(24, 30)
-log_lines = PackedStringArray("LOG 02: DUA KEHIDUPAN — Satu Gema tidak cukup.", "Tahan pelat [A] dengan Gema untuk membuka gerbang pertama & mematikan laser pengunci [B].", "Zona beracun di [B] mematikan dalam 1 detik. Rekam Gema kedua di [B], lalu kabur menuju Out.")
+log_lines = PackedStringArray("Satu Gema tidak cukup.", "Tahan pelat A dengan Gema untuk membuka gerbang pertama dan mematikan laser ke B.", "Zona beracun di B mematikan dalam 1 detik. Rekam Gema kedua di B, lalu menuju pintu keluar.")
 
 [node name="CrateLaserTop" parent="." unique_id=872658992 instance=ExtResource("17_fcrate")]
 position = Vector2(184, 56)
