@@ -2,39 +2,44 @@
 
 [ext_resource type="SpriteFrames" uid="uid://b3qv82am6tjdy" path="res://resources/sprites/guard_yellow_frames.tres" id="1_frames"]
 [ext_resource type="Script" uid="uid://drf0fuvuelwrk" path="res://scripts/components/mover_4dir_component.gd" id="2_mover"]
-[ext_resource type="Script" uid="uid://01t3v3w7t38u" path="res://scripts/components/chase_controller.gd" id="3_chase"]
+[ext_resource type="Script" path="res://scripts/components/guard_ai_controller.gd" id="3_ai"]
 [ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="4_light"]
 [ext_resource type="Script" path="res://scripts/components/kill_zone_component.gd" id="5_kill"]
+[ext_resource type="Texture2D" path="res://assets/sprites/sci_fi_facility/guard_notice.png" id="6_notice"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/free_game_sfx_sampler/10_Foley_Shields_Alarms/combat_fx_alert_01.wav" id="7_alert_sfx"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_guard"]
 radius = 5.0
-
-[sub_resource type="CircleShape2D" id="CircleShape2D_detect"]
-radius = 96.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_kill"]
 radius = 10.0
 
 [node name="YellowGuard" type="CharacterBody2D" unique_id=304625007 groups=["enemy"]]
+collision_layer = 8
+collision_mask = 1
 motion_mode = 1
+
+[node name="VisionCone" type="Polygon2D" parent="."]
+z_index = -1
+color = Color(0.784, 0.616, 0.329, 0.16)
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=215522030]
 sprite_frames = ExtResource("1_frames")
 animation = &"idle_down"
 
+[node name="NoticeIcon" type="Sprite2D" parent="."]
+visible = false
+z_index = 10
+position = Vector2(0, -14)
+texture = ExtResource("6_notice")
+
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2140015324]
 position = Vector2(0, 4)
 shape = SubResource("CircleShape2D_guard")
 
-[node name="DetectionZone" type="Area2D" parent="." unique_id=1058768516]
-collision_mask = 3
-monitorable = false
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="DetectionZone" unique_id=47872112]
-shape = SubResource("CircleShape2D_detect")
-debug_color = Color(0.95, 0.75, 0.1, 0.2)
-
 [node name="KillZone" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
 monitorable = false
 script = ExtResource("5_kill")
 
@@ -43,19 +48,30 @@ position = Vector2(0, 4)
 shape = SubResource("CircleShape2D_kill")
 debug_color = Color(1, 0.25, 0.2, 0.25)
 
-[node name="ChaseController" type="Node" parent="." unique_id=2049852305 node_paths=PackedStringArray("mover", "detection_zone")]
-script = ExtResource("3_chase")
+[node name="GuardAIController" type="Node" parent="." node_paths=PackedStringArray("mover", "vision_cone", "notice_sprite", "alert_light")]
+script = ExtResource("3_ai")
 mover = NodePath("../Mover4DirComponent")
-detection_zone = NodePath("../DetectionZone")
-stop_distance = 6.0
+patrol_speed = 46.0
+chase_speed = 98.0
+vision_range = 88.0
+vision_half_angle_deg = 46.0
+proximity_sense_radius = 36.0
+alert_telegraph_duration = 0.36
+vision_cone = NodePath("../VisionCone")
+notice_sprite = NodePath("../NoticeIcon")
+alert_light = NodePath("../PointLight2D")
+alert_sfx = ExtResource("7_alert_sfx")
 
 [node name="Mover4DirComponent" type="Node" parent="." unique_id=1753260046 node_paths=PackedStringArray("body", "sprite")]
 script = ExtResource("2_mover")
 body = NodePath("..")
 sprite = NodePath("../AnimatedSprite2D")
-move_speed = 55.0
+move_speed = 46.0
 
 [node name="PointLight2D" parent="." unique_id=1193618830 instance=ExtResource("4_light")]
 color = Color(1, 0.82, 0.3, 1)
 energy = 0.85
+shadow_enabled = true
+shadow_color = Color(0.035, 0.043, 0.055, 0.72)
+shadow_filter = 1
 texture_scale = 0.7

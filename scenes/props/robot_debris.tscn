@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/robot_lab/spare_robot_parts.png" id="1_tex"]
+
+[node name="RobotDebris" type="Sprite2D"]
+z_index = -1
+texture = ExtResource("1_tex")
+hframes = 5
+frame = 0

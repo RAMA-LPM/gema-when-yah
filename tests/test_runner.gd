@@ -1,0 +1,509 @@
+extends SceneTree
+
+var _failures: Array[String] = []
+var _passed: int = 0
+
+
+func _init() -> void:
+	call_deferred("_run_all")
+
+
+func _run_all() -> void:
+	await _test_project_inputs_and_layers()
+	_test_game_manager_contract()
+	await _test_echo_clone_hold_without_radar()
+	_test_character_collision_layers()
+	await _test_echo_recorder_spawns_hold_echo()
+	await _test_guard_ai_anti_gocek_and_lure()
+	await _test_pressure_plate_and_bulkhead_gate()
+	await _test_wires_terminals_and_portals()
+	await _test_game_feel_camera_and_hit_stop()
+	await _test_echo_idle_expire_and_guard_return()
+	await _test_guard_prefers_closer_echo_over_player()
+	await _test_props_and_level03_dressing()
+	await _test_existing_scenes_load_cleanly()
+	await _cleanup_root_effects()
+
+	if _failures.is_empty():
+		print("ALL TESTS PASSED: %d assertions" % _passed)
+		quit(0)
+	else:
+		for msg in _failures:
+			push_error("FAIL: " + msg)
+		print("TESTS FAILED: %d failed, %d passed" % [_failures.size(), _passed])
+		quit(1)
+
+
+func _assert_true(condition: bool, label: String) -> void:
+	if condition:
+		_passed += 1
+	else:
+		_failures.append(label)
+
+
+func _assert_eq(actual: Variant, expected: Variant, label: String) -> void:
+	if actual == expected:
+		_passed += 1
+	else:
+		_failures.append("%s (expected=%s, actual=%s)" % [label, str(expected), str(actual)])
+
+
+func _test_project_inputs_and_layers() -> void:
+	_assert_true(InputMap.has_action(&"reset_level"), "InputMap has reset_level action")
+	_assert_true(not InputMap.has_action(&"pause"), "InputMap does not define unused pause action")
+	_assert_eq(ProjectSettings.get_setting("layer_names/2d_physics/layer_1", ""), "World", "Layer 1 is World")
+	_assert_eq(ProjectSettings.get_setting("layer_names/2d_physics/layer_2", ""), "Player", "Layer 2 is Player")
+	_assert_eq(ProjectSettings.get_setting("layer_names/2d_physics/layer_3", ""), "Echo", "Layer 3 is Echo")
+	_assert_eq(ProjectSettings.get_setting("layer_names/2d_physics/layer_4", ""), "Enemy", "Layer 4 is Enemy")
+	_assert_eq(ProjectSettings.get_setting("layer_names/2d_physics/layer_5", ""), "Interactable", "Layer 5 is Interactable")
+
+
+func _test_game_manager_contract() -> void:
+	var gm := root.get_node_or_null("GameManager")
+	_assert_true(gm != null, "GameManager autoload exists at /root/GameManager")
+	if gm == null:
+		return
+	_assert_true(gm.has_method(&"restart_current_level"), "GameManager has restart_current_level")
+	_assert_true(gm.has_method(&"transition_to_scene"), "GameManager has transition_to_scene")
+	_assert_true(gm.has_method(&"transition_to_packed"), "GameManager has transition_to_packed")
+	_assert_true(gm.has_method(&"set_reduce_screen_shake"), "GameManager has set_reduce_screen_shake")
+	gm.register_echo_created()
+	gm.register_player_death()
+	_assert_eq(gm.total_echoes_created, 1, "GameManager tracks echoes created")
+	_assert_eq(gm.total_deaths, 1, "GameManager tracks deaths")
+	gm.reset_run_stats()
+	_assert_eq(gm.total_echoes_created, 0, "GameManager resets run stats")
+
+
+class MockSoundListener extends Node:
+	var pulse_count: int = 0
+
+	func _ready() -> void:
+		add_to_group(&"sound_listeners")
+
+	func on_acoustic_pulse(_source_pos: Vector2, _radius: float, _source: Node2D) -> void:
+		pulse_count += 1
+
+
+func _test_echo_clone_hold_without_radar() -> void:
+	var echo_scene := load("res://scenes/characters/echo_clone.tscn") as PackedScene
+	_assert_true(echo_scene != null, "echo_clone.tscn loads")
+	if echo_scene == null:
+		return
+
+	var listener := MockSoundListener.new()
+	root.add_child(listener)
+
+	var echo := echo_scene.instantiate() as EchoClone
+	root.add_child(echo)
+	echo.visual_pulse_interval = 0.05
+	var samples: Array[Dictionary] = [
+		{"pos": Vector2(0, 0), "anim": &"walk_right", "frame": 0, "interact": false},
+		{"pos": Vector2(64, 16), "anim": &"walk_right", "frame": 1, "interact": false},
+	]
+	echo.setup(samples, null, EchoClone.ReplayMode.HOLD_FINAL)
+
+	for _i in range(4):
+		echo._physics_process(0.05)
+
+	_assert_eq(echo.global_position, Vector2(64, 16), "EchoClone HOLD_FINAL stays at final sample")
+	_assert_true(echo.is_holding(), "EchoClone reports holding at final position")
+	_assert_eq(listener.pulse_count, 0, "EchoClone does not broadcast aggro radar pulses")
+
+	echo.queue_free()
+	listener.queue_free()
+	await process_frame
+
+
+func _test_character_collision_layers() -> void:
+	var mc_scene := load("res://scenes/characters/mc.tscn") as PackedScene
+	var echo_scene := load("res://scenes/characters/echo_clone.tscn") as PackedScene
+	var mc := mc_scene.instantiate() as CharacterBody2D
+	var echo := echo_scene.instantiate() as CharacterBody2D
+	_assert_eq(mc.collision_layer, 2, "MC collision_layer is Player (2)")
+	_assert_eq(mc.collision_mask, 1, "MC collision_mask is World (1)")
+	_assert_eq(echo.collision_layer, 4, "EchoClone collision_layer is Echo (4)")
+	_assert_eq(echo.collision_mask, 0, "EchoClone collision_mask is 0 (non-blocking)")
+
+	var mc_sprite := mc.get_node("AnimatedSprite2D") as AnimatedSprite2D
+	var echo_sprite := echo.get_node("AnimatedSprite2D") as AnimatedSprite2D
+	_assert_true(mc_sprite.sprite_frames != null, "MC has SpriteFrames assigned")
+	if mc_sprite.sprite_frames != null:
+		_assert_eq(mc_sprite.sprite_frames.resource_path, "res://resources/sprites/inspector_frames.tres", "MC uses inspector_frames.tres")
+		for anim_name in [&"idle_down", &"idle_up", &"idle_left", &"idle_right", &"walk_down", &"walk_up", &"walk_left", &"walk_right"]:
+			_assert_true(mc_sprite.sprite_frames.has_animation(anim_name), "MC SpriteFrames has animation " + String(anim_name))
+	if echo_sprite.sprite_frames != null:
+		_assert_eq(echo_sprite.sprite_frames.resource_path, "res://resources/sprites/inspector_frames.tres", "EchoClone fallback uses inspector_frames.tres")
+
+	mc.queue_free()
+	echo.queue_free()
+
+
+func _test_echo_recorder_spawns_hold_echo() -> void:
+	var mc_scene := load("res://scenes/characters/mc.tscn") as PackedScene
+	var container := Node2D.new()
+	root.add_child(container)
+	var mc := mc_scene.instantiate() as CharacterBody2D
+	mc.position = Vector2(10, 10)
+	container.add_child(mc)
+
+	var rec := mc.get_node("EchoRecorderComponent") as EchoRecorderComponent
+	rec.respawn_delay = 0.0
+	rec.set_spawn_position(Vector2(10, 10))
+	mc.global_position = Vector2(42, 10)
+	rec._physics_process(0.016)
+	await rec.die(true)
+
+	_assert_eq(rec.get_active_echo_count(), 1, "EchoRecorderComponent spawns 1 echo after sacrifice")
+	_assert_eq(rec.get_cycle_count(), 1, "EchoRecorderComponent increments cycle count")
+	_assert_eq(mc.global_position, Vector2(10, 10), "MC respawns at spawn position")
+
+	rec.clear_echoes()
+	container.queue_free()
+	await process_frame
+
+
+func _test_guard_ai_anti_gocek_and_lure() -> void:
+	var guard_scene := load("res://scenes/characters/yellow_guard.tscn") as PackedScene
+	var orange_scene := load("res://scenes/characters/orange_guard.tscn") as PackedScene
+	_assert_true(guard_scene != null, "yellow_guard.tscn loads")
+	_assert_true(orange_scene != null, "orange_guard.tscn loads")
+	if guard_scene == null or orange_scene == null:
+		return
+
+	var container := Node2D.new()
+	root.add_child(container)
+	var guard := guard_scene.instantiate() as CharacterBody2D
+	guard.position = Vector2(100, 100)
+	container.add_child(guard)
+
+	var kill_zone := guard.get_node("KillZone") as Area2D
+	var ai := guard.get_node_or_null("GuardAIController") as GuardAIController
+	_assert_eq(guard.collision_layer, 8, "YellowGuard collision_layer is Enemy (8)")
+	_assert_eq(guard.collision_mask, 1, "YellowGuard collision_mask is World (1)")
+	_assert_eq(kill_zone.collision_mask, 2, "KillZone collision_mask targets Player only (2)")
+	_assert_true(ai != null, "YellowGuard uses GuardAIController")
+	if ai != null:
+		_assert_true(ai.chase_speed > 90.0, "Guard chase_speed exceeds MC move_speed (anti-gocek)")
+		_assert_true(ai.vision_range <= 92.0, "YellowGuard vision_range fits facility scale")
+		_assert_eq(ai.proximity_sense_radius, 36.0, "YellowGuard proximity_sense_radius is 36.0")
+		_assert_eq(ai.alert_telegraph_duration, 0.36, "YellowGuard alert_telegraph_duration is 0.36")
+		_assert_eq(ai.get_state(), GuardAIController.State.PATROL, "Guard starts in PATROL state")
+		_assert_true(not ai.is_in_group(&"sound_listeners"), "Guard relies on own detection, not remote Echo radar")
+		guard.global_position = Vector2(180, 100)
+		ai.reset_for_echo_loop()
+		_assert_eq(ai.reset_position_on_echo, false, "Guard reset_position_on_echo defaults to false")
+		_assert_eq(guard.position, Vector2(180, 100), "Guard does not teleport back on death or Q by default")
+
+	var orange := orange_scene.instantiate() as CharacterBody2D
+	var orange_ai := orange.get_node_or_null("GuardAIController") as GuardAIController
+	_assert_true(orange_ai != null and orange_ai.chase_speed > 95.0, "OrangeGuard has high chase_speed")
+	if orange_ai != null:
+		_assert_eq(orange_ai.proximity_sense_radius, 36.0, "OrangeGuard proximity_sense_radius is 36.0")
+		_assert_eq(orange_ai.alert_telegraph_duration, 0.36, "OrangeGuard alert_telegraph_duration is 0.36")
+	orange.queue_free()
+	container.queue_free()
+	await process_frame
+
+
+func _test_pressure_plate_and_bulkhead_gate() -> void:
+	var plate_scene := load("res://scenes/interactables/pressure_plate.tscn") as PackedScene
+	var gate_scene := load("res://scenes/interactables/bulkhead_gate.tscn") as PackedScene
+	_assert_true(plate_scene != null, "pressure_plate.tscn loads")
+	_assert_true(gate_scene != null, "bulkhead_gate.tscn loads")
+	if plate_scene == null or gate_scene == null:
+		return
+
+	var container := Node2D.new()
+	root.add_child(container)
+	var plate_a := plate_scene.instantiate() as InteractButton
+	var plate_b := plate_scene.instantiate() as InteractButton
+	var gate := gate_scene.instantiate() as BulkheadGate
+	container.add_child(plate_a)
+	container.add_child(plate_b)
+	gate.trigger_buttons = [plate_a, plate_b]
+	gate.require_all = true
+	container.add_child(gate)
+
+	_assert_eq(plate_a.require_interact_key, false, "PressurePlate does not require interact key")
+	_assert_eq(plate_a.stay_pressed, false, "PressurePlate does not stay pressed when vacated")
+	_assert_eq(plate_a.collision_mask, 6, "PressurePlate detects Player and Echo (mask 6)")
+	_assert_eq(gate.collision_layer, 1, "BulkheadGate is on World layer (1)")
+	_assert_eq(gate.is_open(), false, "BulkheadGate starts closed")
+
+	var echo_actor := CharacterBody2D.new()
+	echo_actor.add_to_group(&"player")
+	echo_actor.add_to_group(&"echo")
+	container.add_child(echo_actor)
+	var mc_actor := CharacterBody2D.new()
+	mc_actor.add_to_group(&"player")
+	container.add_child(mc_actor)
+
+	plate_a._on_body_entered(echo_actor)
+	_assert_eq(plate_a.is_pressed(), true, "Echo activates PressurePlate A")
+	_assert_eq(gate.is_open(), false, "Gate stays closed when only 1 of 2 plates is held")
+
+	plate_b._on_body_entered(mc_actor)
+	_assert_eq(gate.is_open(), true, "Gate opens when both plates are held")
+	var col := gate.get_node("CollisionShape2D") as CollisionShape2D
+	_assert_eq(col.disabled, true, "BulkheadGate disables collider when open")
+
+	plate_b._on_body_exited(mc_actor)
+	_assert_eq(plate_b.is_pressed(), false, "PressurePlate B releases when stepped off")
+	_assert_eq(gate.is_open(), false, "Gate closes immediately when plate is released")
+	_assert_eq(col.disabled, false, "BulkheadGate re-enables collider when closed")
+
+	echo_actor.queue_free()
+	await process_frame
+	plate_a._physics_process(0.016)
+	_assert_eq(plate_a.is_pressed(), false, "PressurePlate releases if occupying Echo is freed")
+
+	container.queue_free()
+	await process_frame
+
+
+func _test_wires_terminals_and_portals() -> void:
+	var terminal_scene := load("res://scenes/interactables/terminal.tscn") as PackedScene
+	var portal_scene := load("res://scenes/interactables/portal_gate.tscn") as PackedScene
+	var core_scene := load("res://scenes/interactables/echo_core.tscn") as PackedScene
+	var crate_scene := load("res://scenes/props/facility_crate.tscn") as PackedScene
+	_assert_true(terminal_scene != null, "terminal.tscn loads")
+	_assert_true(portal_scene != null, "portal_gate.tscn loads")
+	_assert_true(core_scene != null, "echo_core.tscn loads")
+	_assert_true(crate_scene != null, "facility_crate.tscn loads")
+
+	if terminal_scene != null:
+		var term := terminal_scene.instantiate() as TerminalInteractable
+		_assert_true(term != null, "terminal.tscn uses TerminalInteractable")
+		if term != null:
+			term.queue_free()
+
+	if portal_scene != null:
+		var portal := portal_scene.instantiate() as PortalGate
+		_assert_eq(portal.collision_mask, 2, "PortalGate collision_mask targets Player only (2)")
+		portal.queue_free()
+
+	if core_scene != null:
+		var core := core_scene.instantiate() as PortalGate
+		_assert_eq(core.ending_id, &"reboot", "EchoCore triggers reboot ending")
+		core.queue_free()
+
+	if crate_scene != null:
+		var crate := crate_scene.instantiate() as StaticBody2D
+		_assert_eq(crate.collision_layer, 1, "FacilityCrate sits on World layer (1)")
+		crate.queue_free()
+
+	var wire := SignalWire.new()
+	_assert_true(wire is Line2D, "SignalWire extends Line2D")
+	wire.queue_free()
+
+
+func _test_game_feel_camera_and_hit_stop() -> void:
+	var cam := GameCamera2D.new()
+	root.add_child(cam)
+	_assert_true(cam.is_in_group(&"game_camera"), "GameCamera2D registers in game_camera group")
+	cam.add_trauma(0.6)
+	_assert_true(cam.get_trauma() > 0.5, "GameCamera2D accumulates trauma")
+	cam._process(0.05)
+	_assert_true(cam.offset != Vector2.ZERO, "GameCamera2D drives visual offset from trauma")
+	cam._process(2.0)
+	_assert_eq(cam.get_trauma(), 0.0, "GameCamera2D trauma decays to zero")
+	_assert_eq(cam.offset, Vector2.ZERO, "GameCamera2D offset returns to rest")
+
+	var gm := root.get_node_or_null("GameManager")
+	if gm != null:
+		gm.set_reduce_screen_shake(true)
+		cam.add_trauma(0.8)
+		cam._process(0.05)
+		_assert_eq(cam.offset, Vector2.ZERO, "Reduce screen shake keeps camera offset zero")
+		gm.set_reduce_screen_shake(false)
+
+	var host := Node.new()
+	root.add_child(host)
+	await EchoEffects.hit_stop(host, 0.02, 0.1)
+	_assert_eq(Engine.time_scale, 1.0, "EchoEffects.hit_stop restores Engine.time_scale to 1.0")
+
+	var mc_scene := load("res://scenes/characters/mc.tscn") as PackedScene
+	var mc := mc_scene.instantiate() as Node
+	var mover := mc.get_node("Mover4DirComponent") as Mover4DirComponent
+	_assert_true(mover.footstep_sfx != null, "MC Mover4DirComponent has footstep_sfx assigned")
+	mc.queue_free()
+	host.queue_free()
+	cam.queue_free()
+	await process_frame
+
+
+func _test_echo_idle_expire_and_guard_return() -> void:
+	var echo_scene := load("res://scenes/characters/echo_clone.tscn") as PackedScene
+	var guard_scene := load("res://scenes/characters/yellow_guard.tscn") as PackedScene
+	var container := Node2D.new()
+	root.add_child(container)
+
+	var guard := guard_scene.instantiate() as CharacterBody2D
+	guard.position = Vector2(100, 100)
+	container.add_child(guard)
+	var ai := guard.get_node("GuardAIController") as GuardAIController
+
+	var echo := echo_scene.instantiate() as EchoClone
+	container.add_child(echo)
+	echo.idle_disappear_duration = 0.15
+	var expired_flag := {"done": false}
+	echo.expired.connect(func(_e: EchoClone) -> void: expired_flag["done"] = true)
+	echo.setup([
+		{"pos": Vector2(150, 100), "anim": &"idle_down", "frame": 0, "interact": false},
+	], null, EchoClone.ReplayMode.HOLD_FINAL)
+
+	# Run enough ticks for echo to enter hold and expire
+	for _i in range(6):
+		echo._physics_process(0.05)
+
+	_assert_true(bool(expired_flag["done"]), "EchoClone emits expired after idle_disappear_duration")
+	_assert_true(echo.is_queued_for_deletion(), "EchoClone frees itself after idle expiry")
+
+	guard.global_position = Vector2(145, 100)
+	ai._set_target(echo)
+	ai._last_known_pos = Vector2(150, 100)
+	ai._set_state(GuardAIController.State.CHASE)
+	await process_frame
+	for _j in range(15):
+		ai._physics_process(0.1)
+	_assert_eq(ai.get_state(), GuardAIController.State.RETURN, "Guard transitions to RETURN once Echo vanishes")
+
+	container.queue_free()
+	await process_frame
+
+
+func _test_guard_prefers_closer_echo_over_player() -> void:
+	var guard_scene := load("res://scenes/characters/yellow_guard.tscn") as PackedScene
+	var mc_scene := load("res://scenes/characters/mc.tscn") as PackedScene
+	var echo_scene := load("res://scenes/characters/echo_clone.tscn") as PackedScene
+	var container := Node2D.new()
+	root.add_child(container)
+
+	var guard := guard_scene.instantiate() as CharacterBody2D
+	guard.position = Vector2.ZERO
+	container.add_child(guard)
+	var ai := guard.get_node("GuardAIController") as GuardAIController
+	ai.use_astar = false
+	ai._look_dir = Vector2.RIGHT
+
+	var mc := mc_scene.instantiate() as CharacterBody2D
+	mc.position = Vector2(75, 0)
+	container.add_child(mc)
+
+	var echo := echo_scene.instantiate() as EchoClone
+	container.add_child(echo)
+	echo.setup([
+		{"pos": Vector2(28, 0), "anim": &"idle_down", "frame": 0, "interact": false},
+	], null, EchoClone.ReplayMode.HOLD_FINAL)
+
+	# Echo (28px) is closer than MC (75px) -> Guard picks Echo
+	ai._scan_vision(0.016)
+	_assert_eq(ai.get_state(), GuardAIController.State.ALERT, "Guard alerts on closer visible Echo")
+	_assert_eq(ai._target_node, echo, "Guard targets closer Echo")
+
+	# Now move MC closer (28px) and Echo farther (75px) -> Guard picks MC symmetrically (no Echo bias!)
+	ai._set_target(null)
+	ai._set_state(GuardAIController.State.PATROL)
+	mc.global_position = Vector2(28, 0)
+	echo.setup([
+		{"pos": Vector2(75, 0), "anim": &"idle_down", "frame": 0, "interact": false},
+	], null, EchoClone.ReplayMode.HOLD_FINAL)
+	ai._scan_vision(0.016)
+	_assert_eq(ai._target_node, mc, "Guard targets closer MC instead of distant Echo")
+
+	# While chasing Echo at 75px, if MC steps closer to 22px -> Guard switches to MC
+	ai._set_target(echo)
+	ai._last_known_pos = echo.global_position
+	ai._set_state(GuardAIController.State.CHASE)
+	mc.global_position = Vector2(22, 0)
+	ai._scan_vision(0.016)
+	_assert_eq(ai._target_node, mc, "Closer MC takes priority over distant Echo during CHASE")
+
+	# Distant Echo at 120px (outside vision_range) does not alert guard at all
+	mc.global_position = Vector2(200, 0)
+	echo.setup([
+		{"pos": Vector2(120, 0), "anim": &"idle_down", "frame": 0, "interact": false},
+	], null, EchoClone.ReplayMode.HOLD_FINAL)
+	ai._set_target(null)
+	ai._set_state(GuardAIController.State.PATROL)
+	ai._scan_vision(0.016)
+	_assert_eq(ai.get_state(), GuardAIController.State.PATROL, "Distant Echo outside guard vision does not trigger chase")
+
+	# Guard ignores invincible MC after respawn
+	echo.queue_free()
+	await process_frame
+	mc.global_position = Vector2(30, 0)
+	ai._set_target(null)
+	ai._set_state(GuardAIController.State.PATROL)
+	var rec := mc.get_node("EchoRecorderComponent") as EchoRecorderComponent
+	rec._start_respawn_invincibility()
+	ai._scan_vision(0.016)
+	_assert_eq(ai.get_state(), GuardAIController.State.PATROL, "Guard ignores MC during respawn invincibility")
+
+	# Clear invincibility and test 36px proximity behind guard (32px behind)
+	rec._clear_invincibility(false)
+	mc.global_position = Vector2(-32, 0)
+	ai._look_dir = Vector2.RIGHT
+	ai._scan_vision(0.016)
+	_assert_eq(ai.get_state(), GuardAIController.State.ALERT, "Guard detects MC at 32px behind within 36px proximity radius")
+
+	container.queue_free()
+	await process_frame
+
+
+func _test_props_and_level03_dressing() -> void:
+	var crate_scene := load("res://scenes/props/facility_crate.tscn") as PackedScene
+	var crate := crate_scene.instantiate() as StaticBody2D
+	var crate_sprite := crate.get_node("Sprite2D") as Sprite2D
+	_assert_true(crate_sprite.region_rect.position.x < 48.0, "FacilityCrate region_rect fits within 48px spritesheet")
+	_assert_true(crate.get_node_or_null("LightOccluder2D") != null, "FacilityCrate has LightOccluder2D")
+	crate.free()
+
+	for prop_path in [
+		"res://scenes/props/facility_crate_double.tscn",
+		"res://scenes/props/lab_barrel.tscn",
+		"res://scenes/props/lab_table.tscn",
+		"res://scenes/props/floor_doodad.tscn",
+		"res://scenes/props/robot_debris.tscn",
+	]:
+		var packed := load(prop_path) as PackedScene
+		_assert_true(packed != null, "Prop scene exists and loads: " + prop_path)
+		if packed != null:
+			var inst := packed.instantiate()
+			_assert_true(inst != null, "Prop scene instantiates: " + prop_path)
+			if inst != null:
+				inst.free()
+
+	var lvl3_packed := load("res://scenes/levels/level_03.tscn") as PackedScene
+	if lvl3_packed != null:
+		var lvl3 := lvl3_packed.instantiate()
+		var tile_layer := lvl3.get_node_or_null("TileMapLayer") as TileMapLayer
+		_assert_true(tile_layer != null and tile_layer.tile_set.get_occlusion_layers_count() >= 1, "Level 3 TileSet enables light occlusion layer")
+		var props_node := lvl3.get_node_or_null("Props")
+		_assert_true(props_node != null and props_node.get_child_count() >= 8, "Level 3 has Props node populated with >= 8 props/decals")
+		lvl3.free()
+
+
+func _test_existing_scenes_load_cleanly() -> void:
+	for path in [
+		"res://scenes/ui/home_screen.tscn",
+		"res://scenes/levels/level_03.tscn",
+		"res://scenes/levels/test_arena.tscn",
+	]:
+		var packed := load(path) as PackedScene
+		_assert_true(packed != null, "Existing scene loads cleanly: " + path)
+		if packed != null:
+			var inst := packed.instantiate()
+			_assert_true(inst != null, "Existing scene instantiates cleanly: " + path)
+			if inst != null:
+				inst.free()
+
+
+func _cleanup_root_effects() -> void:
+	await process_frame
+	for child in root.get_children():
+		if child.name != &"GameManager":
+			child.queue_free()
+	await process_frame
+	await process_frame

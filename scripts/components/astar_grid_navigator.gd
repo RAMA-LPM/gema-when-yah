@@ -1,6 +1,6 @@
 class_name AStarGridNavigator
 extends RefCounted
-## Builds and queries an AStarGrid2D from scene TileMapLayer collision tiles and optional static bodies.
+## Builds and queries an AStarGrid2D from scene TileMapLayer collision tiles and static/dynamic obstacles.
 
 var _astar: AStarGrid2D
 var _reference_layer: TileMapLayer
@@ -8,6 +8,7 @@ var _tile_layers: Array[TileMapLayer] = []
 var _cell_size: Vector2 = Vector2(16.0, 16.0)
 var _has_grid: bool = false
 var _last_reached_goal: bool = false
+var _base_solid_cells: Dictionary = {}
 
 
 func build_from_scene(
@@ -21,6 +22,7 @@ func build_from_scene(
 	_astar = null
 	_reference_layer = null
 	_tile_layers.clear()
+	_base_solid_cells.clear()
 
 	if not explicit_layers.is_empty():
 		for layer in explicit_layers:
@@ -60,11 +62,29 @@ func build_from_scene(
 	for x in range(union_rect.position.x, union_rect.end.x):
 		for y in range(union_rect.position.y, union_rect.end.y):
 			var cell := Vector2i(x, y)
-			if _is_cell_blocked(cell, physics_layer_index, space_state, static_obstacle_mask):
+			var tile_blocked := _is_tile_cell_blocked(cell, physics_layer_index)
+			if tile_blocked:
+				_base_solid_cells[cell] = true
+				_astar.set_point_solid(cell, true)
+			elif _is_physics_cell_blocked(cell, space_state, static_obstacle_mask):
 				_astar.set_point_solid(cell, true)
 
 	_has_grid = true
 	return true
+
+
+func set_world_rect_blocked(world_rect: Rect2, blocked: bool) -> void:
+	if not has_grid():
+		return
+	var min_cell := world_to_cell(world_rect.position)
+	var max_cell := world_to_cell(world_rect.end - Vector2(0.01, 0.01))
+	for x in range(min_cell.x, max_cell.x + 1):
+		for y in range(min_cell.y, max_cell.y + 1):
+			var cell := Vector2i(x, y)
+			if not _astar.is_in_boundsv(cell):
+				continue
+			var solid := blocked or _base_solid_cells.has(cell)
+			_astar.set_point_solid(cell, solid)
 
 
 func has_grid() -> bool:
@@ -167,12 +187,7 @@ func _compute_world_grid_rect() -> Rect2i:
 	return combined
 
 
-func _is_cell_blocked(
-	cell: Vector2i,
-	physics_layer_index: int,
-	space_state: PhysicsDirectSpaceState2D,
-	static_obstacle_mask: int
-) -> bool:
+func _is_tile_cell_blocked(cell: Vector2i, physics_layer_index: int) -> bool:
 	var world_center := cell_to_world(cell)
 	var has_floor_tile := false
 
@@ -186,20 +201,26 @@ func _is_cell_blocked(
 			if data.get_collision_polygons_count(physics_layer_index) > 0:
 				return true
 
-	if not has_floor_tile:
-		return true
+	return not has_floor_tile
 
-	if space_state != null:
-		var query := PhysicsPointQueryParameters2D.new()
-		query.position = world_center
-		query.collision_mask = static_obstacle_mask
-		query.collide_with_bodies = true
-		query.collide_with_areas = false
-		for hit in space_state.intersect_point(query, 8):
-			var collider = hit.get("collider")
-			if collider is StaticBody2D:
-				return true
 
+func _is_physics_cell_blocked(
+	cell: Vector2i,
+	space_state: PhysicsDirectSpaceState2D,
+	static_obstacle_mask: int
+) -> bool:
+	if space_state == null:
+		return false
+	var world_center := cell_to_world(cell)
+	var query := PhysicsPointQueryParameters2D.new()
+	query.position = world_center
+	query.collision_mask = static_obstacle_mask
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+	for hit in space_state.intersect_point(query, 8):
+		var collider: Variant = hit.get("collider")
+		if collider is StaticBody2D:
+			return true
 	return false
 
 

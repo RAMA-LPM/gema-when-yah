@@ -7,46 +7,74 @@
 [ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="4_light"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/interact_button.tscn" id="5_btn"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/portal_gate.tscn" id="6_gate"]
+[ext_resource type="Script" path="res://scripts/components/game_camera_2d.gd" id="7_cam"]
+[ext_resource type="PackedScene" path="res://scenes/props/facility_crate.tscn" id="8_crate"]
+[ext_resource type="PackedScene" path="res://scenes/props/facility_crate_double.tscn" id="9_crate_dbl"]
+[ext_resource type="PackedScene" path="res://scenes/props/lab_barrel.tscn" id="10_barrel"]
+[ext_resource type="PackedScene" path="res://scenes/props/lab_table.tscn" id="11_table"]
+[ext_resource type="PackedScene" path="res://scenes/props/floor_doodad.tscn" id="12_doodad"]
+[ext_resource type="PackedScene" path="res://scenes/props/robot_debris.tscn" id="13_debris"]
+
+[sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_wall"]
+polygon = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0hol4"]
 texture = ExtResource("1_0e48y")
 0:0/0 = 0
+0:0/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
 0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
 1:0/0 = 0
+1:0/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
 1:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
 2:0/0 = 0
+2:0/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
 2:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
 3:0/0 = 0
+3:0/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
 3:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
 0:1/0 = 0
+0:1/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
 0:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
 1:1/0 = 0
+1:1/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
 1:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
 2:1/0 = 0
+2:1/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
 2:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
 3:1/0 = 0
+3:1/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
 3:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
 0:2/0 = 0
+0:2/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
 0:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
 1:2/0 = 0
+1:2/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
 1:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
 2:2/0 = 0
 3:2/0 = 0
+3:2/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
 3:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
 0:3/0 = 0
+0:3/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
 0:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
 1:3/0 = 0
+1:3/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
 1:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
 2:3/0 = 0
+2:3/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
 2:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
 3:3/0 = 0
+3:3/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
 3:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
 0:4/0 = 0
+0:4/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
 0:4/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
 1:4/0 = 0
+1:4/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
 1:4/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
 
 [sub_resource type="TileSet" id="TileSet_q6r6c"]
+occlusion_layer_0/light_mask = 1
 physics_layer_0/collision_layer = 1
 sources/2 = SubResource("TileSetAtlasSource_0hol4")
 
@@ -132,6 +160,76 @@ position = Vector2(24, -13)
 
 [node name="Camera2D" type="Camera2D" parent="MC" unique_id=1119822607]
 zoom = Vector2(4.685, 4.685)
+script = ExtResource("7_cam")
 
 [node name="YellowGuard" parent="." unique_id=1143614329 instance=ExtResource("3_0hol4")]
 position = Vector2(119, 49)
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="FloorVentCenter" parent="Props" instance=ExtResource("12_doodad")]
+position = Vector2(24, 8)
+region_rect = Rect2(0, 32, 32, 16)
+
+[node name="FloorVentHall" parent="Props" instance=ExtResource("12_doodad")]
+position = Vector2(32, 56)
+region_rect = Rect2(0, 32, 32, 16)
+
+[node name="HazardButton" parent="Props" instance=ExtResource("12_doodad")]
+position = Vector2(120, 24)
+region_rect = Rect2(0, 48, 16, 16)
+
+[node name="HazardExit" parent="Props" instance=ExtResource("12_doodad")]
+position = Vector2(-72, -8)
+region_rect = Rect2(0, 48, 16, 16)
+
+[node name="WallOscilloscope" parent="Props" instance=ExtResource("12_doodad")]
+z_index = 0
+position = Vector2(56, -34)
+region_rect = Rect2(80, 16, 16, 16)
+
+[node name="WallWarnButton" parent="Props" instance=ExtResource("12_doodad")]
+z_index = 0
+position = Vector2(136, -34)
+region_rect = Rect2(64, 16, 16, 16)
+
+[node name="FireExtinguisher" parent="Props" instance=ExtResource("12_doodad")]
+z_index = 0
+position = Vector2(88, 22)
+region_rect = Rect2(32, 48, 16, 16)
+
+[node name="RobotDebrisA" parent="Props" instance=ExtResource("13_debris")]
+position = Vector2(-8, 56)
+frame = 0
+
+[node name="RobotDebrisB" parent="Props" instance=ExtResource("13_debris")]
+position = Vector2(-24, 40)
+frame = 3
+
+[node name="LabTable" parent="Props" instance=ExtResource("11_table")]
+position = Vector2(-24, -24)
+
+[node name="CrateCoverTop" parent="Props" instance=ExtResource("8_crate")]
+position = Vector2(56, -8)
+
+[node name="CrateCoverHall" parent="Props" instance=ExtResource("9_crate_dbl")]
+position = Vector2(64, 40)
+
+[node name="LabBarrelCorner" parent="Props" instance=ExtResource("10_barrel")]
+position = Vector2(-24, 56)
+
+[node name="LabBarrelExit" parent="Props" instance=ExtResource("10_barrel")]
+position = Vector2(-56, 56)
+
+[node name="AccentLightLab" parent="Props" instance=ExtResource("4_light")]
+position = Vector2(-16, -24)
+color = Color(0.784, 0.616, 0.329, 1)
+energy = 0.5
+texture_scale = 0.75
+
+[node name="AccentLightButton" parent="Props" instance=ExtResource("4_light")]
+position = Vector2(128, -24)
+color = Color(0.784, 0.616, 0.329, 1)
+energy = 0.45
+texture_scale = 0.7
+

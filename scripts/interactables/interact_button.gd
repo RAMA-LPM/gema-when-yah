@@ -41,6 +41,12 @@ func _ready() -> void:
 	_sync_visuals()
 
 
+func _physics_process(_delta: float) -> void:
+	if not require_interact_key and not stay_pressed and _pressed:
+		if _prune_invalid_actors() and _actors_inside.is_empty():
+			set_pressed(false)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not require_interact_key or _actors_inside.is_empty():
 		return
@@ -85,6 +91,7 @@ func set_pressed(value: bool, emit_echo_fx: bool = true) -> void:
 func reset_for_echo_loop() -> void:
 	if not reset_on_echo_loop:
 		return
+	_actors_inside.clear()
 	set_pressed(false, false)
 
 
@@ -135,9 +142,10 @@ func _on_body_exited(body: Node2D) -> void:
 
 func _prune_invalid_actors() -> bool:
 	var before_count := _actors_inside.size()
-	_actors_inside = _actors_inside.filter(
-		func(n: Node2D) -> bool: return is_instance_valid(n) and not n.is_queued_for_deletion()
-	)
+	for i in range(_actors_inside.size() - 1, -1, -1):
+		var actor: Variant = _actors_inside[i]
+		if not is_instance_valid(actor) or (actor as Node).is_queued_for_deletion():
+			_actors_inside.remove_at(i)
 	return _actors_inside.size() != before_count
 
 

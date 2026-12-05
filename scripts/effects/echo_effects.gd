@@ -9,6 +9,8 @@ const DEFAULT_BUTTON_SFX := preload("res://assets/audio/sfx/free_game_sfx_sample
 const DEFAULT_DEATH_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/09_SciFi_Portals_Magic/scifi_magic_teleport_01.wav")
 const DEFAULT_DEATH_HIT_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/06_Hits_Damage/hit_damage_hurt_01.wav")
 
+static var _hit_stop_token: int = 0
+
 
 static func ensure_echo_bus() -> StringName:
 	if AudioServer.get_bus_index(ECHO_BUS_NAME) != -1:
@@ -49,13 +51,33 @@ static func play_echo_sfx(
 	volume_db: float = -4.0,
 	pitch_scale: float = 1.0
 ) -> void:
+	_spawn_audio_2d(host, world_pos, stream, ensure_echo_bus(), volume_db, pitch_scale)
+
+
+static func play_world_sfx(
+	host: Node,
+	world_pos: Vector2,
+	stream: AudioStream,
+	volume_db: float = -12.0,
+	pitch_scale: float = 1.0
+) -> void:
+	_spawn_audio_2d(host, world_pos, stream, &"Master", volume_db, pitch_scale)
+
+
+static func _spawn_audio_2d(
+	host: Node,
+	world_pos: Vector2,
+	stream: AudioStream,
+	bus_name: StringName,
+	volume_db: float,
+	pitch_scale: float
+) -> void:
 	if host == null or not host.is_inside_tree() or stream == null:
 		return
 	var container := _resolve_effect_parent(host)
 	if container == null:
 		return
 
-	var bus_name := ensure_echo_bus()
 	var player := AudioStreamPlayer2D.new()
 	player.stream = stream
 	player.bus = bus_name
@@ -65,6 +87,44 @@ static func play_echo_sfx(
 	player.finished.connect(player.queue_free)
 	container.add_child(player)
 	player.play()
+
+
+static func play_ui_sfx(
+	host: Node,
+	stream: AudioStream,
+	volume_db: float = -6.0,
+	pitch_scale: float = 1.0
+) -> void:
+	if host == null or not host.is_inside_tree() or stream == null:
+		return
+	var container := _resolve_effect_parent(host)
+	if container == null:
+		return
+
+	var player := AudioStreamPlayer.new()
+	player.stream = stream
+	player.bus = &"Master"
+	player.volume_db = volume_db
+	player.pitch_scale = pitch_scale
+	player.process_mode = Node.PROCESS_MODE_ALWAYS
+	player.finished.connect(player.queue_free)
+	container.add_child(player)
+	player.play()
+
+
+static func hit_stop(host: Node, duration: float = 0.05, slow: float = 0.08) -> void:
+	if host == null or not host.is_inside_tree() or duration <= 0.0:
+		return
+	var tree := host.get_tree()
+	if tree == null:
+		return
+
+	_hit_stop_token += 1
+	var my_token := _hit_stop_token
+	Engine.time_scale = clampf(slow, 0.01, 1.0)
+	await tree.create_timer(duration, true, false, true).timeout
+	if my_token == _hit_stop_token:
+		Engine.time_scale = 1.0
 
 
 static func spawn_echo_pulse(

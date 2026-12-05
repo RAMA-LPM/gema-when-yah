@@ -1,7 +1,7 @@
 [gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/components/echo_clone.gd" id="1_script"]
-[ext_resource type="SpriteFrames" path="res://resources/sprites/guard_white_frames.tres" id="2_frames"]
+[ext_resource type="SpriteFrames" path="res://resources/sprites/inspector_frames.tres" id="2_frames"]
 [ext_resource type="Shader" path="res://addons/offlineforge_2d_shaders/shaders/03_Outlines_Glow_UI/hologram_scan_card.gdshader" id="3_holo"]
 [ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="4_light"]
 
@@ -14,13 +14,20 @@ shader_parameter/opacity = 0.65
 [sub_resource type="CircleShape2D" id="CircleShape2D_echo"]
 radius = 5.0
 
-[node name="EchoClone" type="CharacterBody2D" groups=["echo", "player"] node_paths=PackedStringArray("sprite", "echo_light")]
-collision_layer = 2
+[node name="EchoClone" type="CharacterBody2D" groups=["echo", "player"] node_paths=PackedStringArray("sprite", "echo_light", "path_trail")]
+collision_layer = 4
 collision_mask = 0
 motion_mode = 1
 script = ExtResource("1_script")
 sprite = NodePath("AnimatedSprite2D")
 echo_light = NodePath("PointLight2D")
+path_trail = NodePath("PathTrail")
+
+[node name="PathTrail" type="Line2D" parent="."]
+top_level = true
+z_index = -1
+width = 1.5
+default_color = Color(0.431373, 0.462745, 0.505882, 0.35)
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
 material = SubResource("ShaderMaterial_echo")

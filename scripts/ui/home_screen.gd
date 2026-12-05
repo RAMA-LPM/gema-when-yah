@@ -11,12 +11,18 @@ const MENU_REST_Y := 719.0
 const COLOR_TEXT_ACTIVE := Color(0.95, 0.96, 0.98, 1.0) # Putih terang saat dipilih
 const COLOR_TEXT_IDLE := Color(0.62, 0.65, 0.70, 0.85)  # Abu-abu redup saat tidak dipilih
 const FOCUS_OFFSET_X := 36.0 # Jarak horizontal titik indikator dari sisi kiri teks tombol
+const DEFAULT_HOVER_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/07_UI_Menus_Clicks/ui_click_hover_01.wav")
+const DEFAULT_CONFIRM_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/07_UI_Menus_Clicks/ui_click_select_01.wav")
 
 # Bisa diubah langsung lewat Inspector di Godot Editor
-@export_file("*.tscn") var game_scene_path: String = "res://scenes/levels/level_01.tscn"
+@export_file("*.tscn") var game_scene_path: String = "res://scenes/levels/level_03.tscn"
 @export var menu_font: Font # Opsional: pasang font .ttf/.otf kustom di Inspector
 @export var glitch_interval_min: float = 2.2
 @export var glitch_interval_max: float = 4.5
+
+@export_group("Audio")
+@export var ui_hover_sfx: AudioStream = DEFAULT_HOVER_SFX
+@export var ui_confirm_sfx: AudioStream = DEFAULT_CONFIRM_SFX
 
 # Referensi node-node UI yang ada di scene home_screen.tscn
 @onready var stage: Control = $Stage
@@ -239,6 +245,8 @@ func _select_index(index: int) -> void:
 	_selected_index = index
 	_update_button_visuals()
 	_snap_indicator_to(index, changed)
+	if changed:
+		EchoEffects.play_ui_sfx(self, ui_hover_sfx, -10.0, randf_range(0.97, 1.03))
 
 
 # Menerangkan teks tombol yang aktif dan meredupkan tombol lainnya
@@ -288,6 +296,7 @@ func _on_mulai_pressed() -> void:
 	if _is_transitioning:
 		return
 	_is_transitioning = true
+	EchoEffects.play_ui_sfx(self, ui_confirm_sfx, -6.0)
 	echo_trace_layer.trigger_burst()
 
 	transition_overlay.visible = true
@@ -295,7 +304,12 @@ func _on_mulai_pressed() -> void:
 	var fade := create_tween()
 	fade.tween_property(transition_overlay, "color:a", 1.0, 0.45).set_delay(0.1).set_ease(Tween.EASE_IN_OUT)
 	fade.finished.connect(func() -> void:
-		get_tree().change_scene_to_file(game_scene_path)
+		var target_path := game_scene_path if ResourceLoader.exists(game_scene_path) else "res://scenes/levels/level_03.tscn"
+		if ResourceLoader.exists(target_path):
+			get_tree().change_scene_to_file(target_path)
+		else:
+			_is_transitioning = false
+			transition_overlay.visible = false
 	)
 
 

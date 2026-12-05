@@ -1,0 +1,31 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/robot_lab/radioactive_barrel.png" id="1_tex"]
+[ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="2_light"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_barrel"]
+radius = 6.0
+
+[sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_barrel"]
+polygon = PackedVector2Array(-5, -5, 5, -5, 5, 6, -5, 6)
+
+[node name="LabBarrel" type="StaticBody2D"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("1_tex")
+hframes = 8
+frame = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 1)
+shape = SubResource("CircleShape2D_barrel")
+
+[node name="LightOccluder2D" type="LightOccluder2D" parent="."]
+occluder = SubResource("OccluderPolygon2D_barrel")
+
+[node name="PointLight2D" parent="." instance=ExtResource("2_light")]
+color = Color(0.45, 0.88, 1, 1)
+energy = 0.45
+texture_scale = 0.55

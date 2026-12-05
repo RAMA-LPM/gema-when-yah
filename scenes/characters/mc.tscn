@@ -1,44 +1,50 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3 uid="uid://bo8vyy86jqk31"]
 
-[ext_resource type="SpriteFrames" path="res://resources/sprites/guard_white_frames.tres" id="1_frames"]
-[ext_resource type="Script" path="res://scripts/components/mover_4dir_component.gd" id="2_mover"]
-[ext_resource type="Script" path="res://scripts/components/player_input_controller.gd" id="3_input"]
+[ext_resource type="SpriteFrames" uid="uid://bdfpfmw5hfd1i" path="res://resources/sprites/inspector_frames.tres" id="1_frames"]
+[ext_resource type="Script" uid="uid://drf0fuvuelwrk" path="res://scripts/components/mover_4dir_component.gd" id="2_mover"]
+[ext_resource type="Script" uid="uid://bgqcyj0tfxlun" path="res://scripts/components/player_input_controller.gd" id="3_input"]
 [ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="4_light"]
-[ext_resource type="Script" path="res://scripts/components/echo_recorder_component.gd" id="5_echo_rec"]
+[ext_resource type="Script" uid="uid://w04e4nesxroa" path="res://scripts/components/echo_recorder_component.gd" id="5_echo_rec"]
 [ext_resource type="PackedScene" path="res://scenes/characters/echo_clone.tscn" id="6_echo_scene"]
+[ext_resource type="AudioStream" uid="uid://brt68s348s3qi" path="res://assets/audio/sfx/free_game_sfx_sampler/10_Foley_Shields_Alarms/combat_fx_footstep_01.wav" id="7_step_sfx"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_mc"]
 radius = 5.0
 
-[node name="MC" type="CharacterBody2D" groups=["player"]]
+[node name="MC" type="CharacterBody2D" unique_id=1122710988 groups=["player"]]
+collision_layer = 2
 motion_mode = 1
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=623008875]
 sprite_frames = ExtResource("1_frames")
 animation = &"idle_down"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1759597936]
 position = Vector2(0, 4)
 shape = SubResource("CircleShape2D_mc")
 
-[node name="PlayerInputController" type="Node" parent="." node_paths=PackedStringArray("mover")]
+[node name="PlayerInputController" type="Node" parent="." unique_id=1455140683 node_paths=PackedStringArray("mover")]
 script = ExtResource("3_input")
 mover = NodePath("../Mover4DirComponent")
 
-[node name="Mover4DirComponent" type="Node" parent="." node_paths=PackedStringArray("body", "sprite")]
+[node name="Mover4DirComponent" type="Node" parent="." unique_id=1199867668 node_paths=PackedStringArray("body", "sprite")]
 script = ExtResource("2_mover")
 body = NodePath("..")
 sprite = NodePath("../AnimatedSprite2D")
 move_speed = 90.0
+footstep_sfx = ExtResource("7_step_sfx")
 
-[node name="EchoRecorderComponent" type="Node" parent="." node_paths=PackedStringArray("body", "sprite", "disable_nodes_on_death")]
+[node name="EchoRecorderComponent" type="Node" parent="." unique_id=470204591 node_paths=PackedStringArray("body", "sprite", "disable_nodes_on_death")]
 script = ExtResource("5_echo_rec")
 body = NodePath("..")
 sprite = NodePath("../AnimatedSprite2D")
 disable_nodes_on_death = [NodePath("../PlayerInputController"), NodePath("../Mover4DirComponent")]
 echo_scene = ExtResource("6_echo_scene")
 
-[node name="PointLight2D" parent="." instance=ExtResource("4_light")]
+[node name="PointLight2D" parent="." unique_id=1351768994 instance=ExtResource("4_light")]
 color = Color(0.9, 0.95, 1, 1)
 energy = 1.1
+shadow_enabled = true
+shadow_color = Color(0.035, 0.043, 0.055, 0.72)
+shadow_filter = 1
 texture_scale = 1.2

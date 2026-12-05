@@ -5,6 +5,8 @@ extends Node
 signal died(death_position: Vector2)
 signal respawned(spawn_position: Vector2)
 signal echo_spawned(echo: EchoClone)
+signal echo_count_changed(active_count: int, max_count: int)
+signal cycle_incremented(cycle_count: int)
 signal invincibility_started(duration: float)
 signal invincibility_ended
 
@@ -18,7 +20,8 @@ const DEFAULT_ECHO_SCENE := preload("res://scenes/characters/echo_clone.tscn")
 @export var self_sacrifice_action: StringName = &"sacrifice"
 @export var allow_self_sacrifice: bool = true
 @export_range(1, 10, 1) var max_echoes: int = 1
-@export var loop_echoes: bool = true
+@export var echo_replay_mode: EchoClone.ReplayMode = EchoClone.ReplayMode.HOLD_FINAL
+@export_range(0.0, 60.0, 0.5) var echo_hold_duration: float = 5.0
 @export var reset_world_on_death: bool = true
 @export var spawn_node_name: StringName = &"Spawn"
 @export_range(0.0, 2.0, 0.05) var respawn_delay: float = 0.35
@@ -30,6 +33,7 @@ var _active_echoes: Array[EchoClone] = []
 var _interact_queued: bool = false
 var _is_dead: bool = false
 var _invincible_timer: float = 0.0
+var _cycle_count: int = 0
 var _base_sprite_modulate: Color = Color.WHITE
 var _spawn_position: Vector2 = Vector2.ZERO
 
@@ -43,6 +47,7 @@ func _ready() -> void:
 		return
 
 	_spawn_position = _resolve_spawn_position()
+	call_deferred("_emit_echo_status")
 
 
 func _input(event: InputEvent) -> void:
@@ -83,6 +88,27 @@ func is_invincible() -> bool:
 	return _invincible_timer > 0.0
 
 
+func get_active_echo_count() -> int:
+	_prune_invalid_echoes()
+	return _active_echoes.size()
+
+
+func get_cycle_count() -> int:
+	return _cycle_count
+
+
+func set_spawn_position(pos: Vector2) -> void:
+	_spawn_position = pos
+
+
+func clear_echoes() -> void:
+	for echo in _active_echoes:
+		if is_instance_valid(echo):
+			echo.queue_free()
+	_active_echoes.clear()
+	_emit_echo_status()
+
+
 func die(bypass_invincibility: bool = false) -> void:
 	if _is_dead or (not bypass_invincibility and is_invincible()) or body == null or not is_inside_tree():
 		return
@@ -95,6 +121,12 @@ func die(bypass_invincibility: bool = false) -> void:
 	_interact_queued = false
 
 	_set_player_active(false)
+
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and not bypass_invincibility:
+		gm.call(&"register_player_death")
+	get_tree().call_group(&"game_camera", &"add_trauma", 0.25 if bypass_invincibility else 0.48)
+	EchoEffects.hit_stop(body, 0.05, 0.08)
 
 	var frames := sprite.sprite_frames if sprite != null else null
 	var anim := sprite.animation if sprite != null else &"idle_down"
@@ -112,6 +144,9 @@ func die(bypass_invincibility: bool = false) -> void:
 
 	_spawn_echo_from_attempt(recorded_attempt, frames)
 	_restart_all_echoes()
+	_cycle_count += 1
+	cycle_incremented.emit(_cycle_count)
+	_emit_echo_status()
 
 	body.global_position = _spawn_position
 	_set_player_active(true)
@@ -216,9 +251,27 @@ func _spawn_echo_from_attempt(attempt: Array[Dictionary], frames: SpriteFrames) 
 		return
 
 	parent_node.add_child(echo)
-	echo.setup(attempt, frames, loop_echoes)
+	echo.idle_disappear_duration = echo_hold_duration
+	echo.setup(attempt, frames, echo_replay_mode)
+	echo.expired.connect(_on_echo_expired)
 	_active_echoes.append(echo)
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null:
+		gm.call(&"register_echo_created")
 	echo_spawned.emit(echo)
+
+
+func _on_echo_expired(echo: EchoClone) -> void:
+	_active_echoes.erase(echo)
+	_emit_echo_status()
+
+
+func _emit_echo_status() -> void:
+	var count := get_active_echo_count()
+	echo_count_changed.emit(count, max_echoes)
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null:
+		gm.call(&"notify_echo_status", count, max_echoes)
 
 
 func _restart_all_echoes() -> void:
@@ -228,9 +281,10 @@ func _restart_all_echoes() -> void:
 
 
 func _prune_invalid_echoes() -> void:
-	_active_echoes = _active_echoes.filter(
-		func(e: EchoClone) -> bool: return is_instance_valid(e) and not e.is_queued_for_deletion()
-	)
+	for i in range(_active_echoes.size() - 1, -1, -1):
+		var echo: Variant = _active_echoes[i]
+		if not is_instance_valid(echo) or (echo as Node).is_queued_for_deletion():
+			_active_echoes.remove_at(i)
 
 
 func _reset_world_for_echo_loop() -> void:

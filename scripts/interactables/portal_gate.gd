@@ -10,6 +10,9 @@ signal portal_entered(body: Node2D)
 @export var start_open: bool = false
 @export var actor_group: StringName = &"player"
 @export var next_scene: PackedScene
+@export_file("*.tscn") var next_scene_path: String = ""
+@export var ending_id: StringName = &""
+@export var use_fade_transition: bool = true
 
 @export_group("Visuals")
 @export var sprite: AnimatedSprite2D
@@ -91,9 +94,21 @@ func _trigger_portal_entry(body: Node2D) -> void:
 		return
 	if not is_instance_valid(body) or body.is_queued_for_deletion() or not body.is_in_group(actor_group) or body.is_in_group(&"echo"):
 		return
-	var will_change_scene := next_scene != null
-	if will_change_scene:
+	var has_packed := next_scene != null and next_scene.can_instantiate()
+	var has_path := not next_scene_path.is_empty() and ResourceLoader.exists(next_scene_path)
+	if has_packed or has_path:
 		_transitioning = true
 	portal_entered.emit(body)
-	if will_change_scene and is_inside_tree() and next_scene.can_instantiate():
-		get_tree().call_deferred("change_scene_to_packed", next_scene)
+	if not is_inside_tree():
+		return
+	var gm := get_node_or_null("/root/GameManager")
+	if has_packed:
+		if use_fade_transition and gm != null:
+			gm.call_deferred(&"transition_to_packed", next_scene)
+		else:
+			get_tree().call_deferred("change_scene_to_packed", next_scene)
+	elif has_path:
+		if use_fade_transition and gm != null:
+			gm.call_deferred(&"transition_to_scene", next_scene_path)
+		else:
+			get_tree().call_deferred("change_scene_to_file", next_scene_path)

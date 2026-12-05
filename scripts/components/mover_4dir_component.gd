@@ -17,8 +17,14 @@ const _AXIS_HYSTERESIS := 0.01
 @export var dir_left: String = "left"
 @export var dir_right: String = "right"
 
+@export_group("Audio")
+@export var footstep_sfx: AudioStream
+@export_range(0.1, 1.0, 0.02) var step_interval: float = 0.28
+@export_range(-40.0, 0.0, 1.0) var step_volume_db: float = -16.0
+
 var _move_direction: Vector2 = Vector2.ZERO
 var _facing_dir: String = ""
+var _step_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -30,7 +36,7 @@ func _ready() -> void:
 	_update_animation(false)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if body == null:
 		return
 
@@ -41,6 +47,19 @@ func _physics_process(_delta: float) -> void:
 	body.velocity = _move_direction * move_speed
 	body.move_and_slide()
 	_update_animation(is_moving)
+	_tick_footsteps(is_moving, delta)
+
+
+func _tick_footsteps(is_moving: bool, delta: float) -> void:
+	if footstep_sfx == null:
+		return
+	if not is_moving:
+		_step_timer = 0.0
+		return
+	_step_timer -= delta
+	if _step_timer <= 0.0:
+		_step_timer = step_interval
+		EchoEffects.play_world_sfx(body, body.global_position, footstep_sfx, step_volume_db, randf_range(0.92, 1.08))
 
 
 func set_move_direction(direction: Vector2) -> void:
@@ -52,6 +71,13 @@ func set_move_direction(direction: Vector2) -> void:
 
 func get_facing_name() -> StringName:
 	return StringName(_facing_dir)
+
+
+func face_direction(dir: Vector2) -> void:
+	if dir.length_squared() < 0.0001:
+		return
+	_facing_dir = _resolve_facing(dir)
+	_update_animation(false)
 
 
 func _resolve_facing(dir: Vector2) -> String:
