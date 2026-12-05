@@ -8,15 +8,15 @@ region = Rect2(0, 0, 16, 16)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_left_0"]
 atlas = ExtResource("1_sheet")
-region = Rect2(0, 32, 16, 16)
+region = Rect2(128, 0, 16, 16)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_right_0"]
 atlas = ExtResource("1_sheet")
-region = Rect2(0, 48, 16, 16)
+region = Rect2(192, 0, 16, 16)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_up_0"]
 atlas = ExtResource("1_sheet")
-region = Rect2(0, 16, 16, 16)
+region = Rect2(64, 0, 16, 16)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_down_1"]
 atlas = ExtResource("1_sheet")
@@ -32,39 +32,39 @@ region = Rect2(48, 0, 16, 16)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_left_1"]
 atlas = ExtResource("1_sheet")
-region = Rect2(16, 32, 16, 16)
+region = Rect2(144, 0, 16, 16)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_left_2"]
 atlas = ExtResource("1_sheet")
-region = Rect2(32, 32, 16, 16)
+region = Rect2(160, 0, 16, 16)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_left_3"]
 atlas = ExtResource("1_sheet")
-region = Rect2(48, 32, 16, 16)
+region = Rect2(176, 0, 16, 16)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_right_1"]
 atlas = ExtResource("1_sheet")
-region = Rect2(16, 48, 16, 16)
+region = Rect2(208, 0, 16, 16)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_right_2"]
 atlas = ExtResource("1_sheet")
-region = Rect2(32, 48, 16, 16)
+region = Rect2(224, 0, 16, 16)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_right_3"]
 atlas = ExtResource("1_sheet")
-region = Rect2(48, 48, 16, 16)
+region = Rect2(240, 0, 16, 16)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_up_1"]
 atlas = ExtResource("1_sheet")
-region = Rect2(16, 16, 16, 16)
+region = Rect2(80, 0, 16, 16)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_up_2"]
 atlas = ExtResource("1_sheet")
-region = Rect2(32, 16, 16, 16)
+region = Rect2(96, 0, 16, 16)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_up_3"]
 atlas = ExtResource("1_sheet")
-region = Rect2(48, 16, 16, 16)
+region = Rect2(112, 0, 16, 16)
 
 [resource]
 animations = [{

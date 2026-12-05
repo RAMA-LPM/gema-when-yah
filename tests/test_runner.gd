@@ -138,6 +138,10 @@ func _test_character_collision_layers() -> void:
 		_assert_eq(mc_sprite.sprite_frames.resource_path, "res://resources/sprites/inspector_frames.tres", "MC uses inspector_frames.tres")
 		for anim_name in [&"idle_down", &"idle_up", &"idle_left", &"idle_right", &"walk_down", &"walk_up", &"walk_left", &"walk_right"]:
 			_assert_true(mc_sprite.sprite_frames.has_animation(anim_name), "MC SpriteFrames has animation " + String(anim_name))
+			var frame_tex := mc_sprite.sprite_frames.get_frame_texture(anim_name, 0) as AtlasTexture
+			_assert_true(frame_tex != null and frame_tex.atlas != null, "MC animation frame uses AtlasTexture: " + String(anim_name))
+			if frame_tex != null and frame_tex.atlas != null:
+				_assert_true(frame_tex.region.end.x <= frame_tex.atlas.get_width() and frame_tex.region.end.y <= frame_tex.atlas.get_height(), "MC frame region fits inside spritesheet: " + String(anim_name))
 	if echo_sprite.sprite_frames != null:
 		_assert_eq(echo_sprite.sprite_frames.resource_path, "res://resources/sprites/inspector_frames.tres", "EchoClone fallback uses inspector_frames.tres")
 
