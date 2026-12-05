@@ -1,0 +1,104 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/interactables/toxic_zone.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/robot_lab/radioactive_barrel.png" id="2_tex"]
+[ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="3_light"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0"]
+atlas = ExtResource("2_tex")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1"]
+atlas = ExtResource("2_tex")
+region = Rect2(16, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2"]
+atlas = ExtResource("2_tex")
+region = Rect2(32, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3"]
+atlas = ExtResource("2_tex")
+region = Rect2(48, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4"]
+atlas = ExtResource("2_tex")
+region = Rect2(64, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5"]
+atlas = ExtResource("2_tex")
+region = Rect2(80, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6"]
+atlas = ExtResource("2_tex")
+region = Rect2(96, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7"]
+atlas = ExtResource("2_tex")
+region = Rect2(112, 0, 16, 16)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_barrel"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7")
+}],
+"loop": true,
+"name": &"default",
+"speed": 6.0
+}]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_hazard"]
+radius = 24.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_solid"]
+size = Vector2(12, 12)
+
+[node name="ToxicZone" type="Area2D" node_paths=PackedStringArray("barrel_sprite", "toxic_light")]
+collision_layer = 16
+collision_mask = 2
+monitorable = false
+script = ExtResource("1_script")
+barrel_sprite = NodePath("BarrelSprite")
+toxic_light = NodePath("ToxicLight")
+
+[node name="BarrelSprite" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_barrel")
+animation = &"default"
+autoplay = "default"
+
+[node name="HazardArea" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_hazard")
+debug_color = Color(0.25, 0.9, 0.45, 0.22)
+
+[node name="SolidBody" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SolidBody"]
+shape = SubResource("RectangleShape2D_solid")
+
+[node name="ToxicLight" parent="." instance=ExtResource("3_light")]
+color = Color(0.32, 0.95, 0.58, 1)
+energy = 0.85
+texture_scale = 0.7

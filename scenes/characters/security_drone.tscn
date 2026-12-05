@@ -1,0 +1,69 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/components/security_drone.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/robot_lab/drone.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://assets/sprites/sci_fi_facility/guard_notice.png" id="3_notice"]
+[ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="4_light"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0"]
+atlas = ExtResource("2_tex")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1"]
+atlas = ExtResource("2_tex")
+region = Rect2(16, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2"]
+atlas = ExtResource("2_tex")
+region = Rect2(32, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3"]
+atlas = ExtResource("2_tex")
+region = Rect2(48, 0, 16, 16)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_drone"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3")
+}],
+"loop": true,
+"name": &"default",
+"speed": 8.0
+}]
+
+[node name="SecurityDrone" type="Node2D" node_paths=PackedStringArray("sprite", "vision_cone", "notice_sprite", "drone_light")]
+script = ExtResource("1_script")
+sprite = NodePath("AnimatedSprite2D")
+vision_cone = NodePath("VisionCone")
+notice_sprite = NodePath("NoticeIcon")
+drone_light = NodePath("DroneLight")
+
+[node name="VisionCone" type="Polygon2D" parent="."]
+z_index = -1
+color = Color(0.784, 0.616, 0.329, 0.16)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_drone")
+animation = &"default"
+autoplay = "default"
+
+[node name="NoticeIcon" type="Sprite2D" parent="."]
+visible = false
+z_index = 10
+position = Vector2(0, -14)
+texture = ExtResource("3_notice")
+
+[node name="DroneLight" parent="." instance=ExtResource("4_light")]
+color = Color(0.784, 0.616, 0.329, 1)
+energy = 0.75
+texture_scale = 0.6

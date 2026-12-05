@@ -1,0 +1,79 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/interactables/noise_trap.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/sci_fi_facility/noisemaker_small_spritesheet.png" id="2_tex"]
+[ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="3_light"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_idle_0"]
+atlas = ExtResource("2_tex")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_idle_1"]
+atlas = ExtResource("2_tex")
+region = Rect2(16, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_trig_0"]
+atlas = ExtResource("2_tex")
+region = Rect2(192, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_trig_1"]
+atlas = ExtResource("2_tex")
+region = Rect2(208, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_trig_2"]
+atlas = ExtResource("2_tex")
+region = Rect2(224, 0, 16, 16)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_noise"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_idle_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_idle_1")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 2.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_trig_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_trig_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_trig_2")
+}],
+"loop": true,
+"name": &"trigger",
+"speed": 8.0
+}]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_sensor"]
+radius = 10.0
+
+[node name="NoiseTrap" type="Area2D" node_paths=PackedStringArray("sprite", "alert_light")]
+z_index = -1
+collision_layer = 16
+collision_mask = 6
+monitorable = false
+script = ExtResource("1_script")
+sprite = NodePath("AnimatedSprite2D")
+alert_light = NodePath("AlertLight")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_noise")
+animation = &"idle"
+autoplay = "idle"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_sensor")
+debug_color = Color(0.95, 0.6, 0.2, 0.25)
+
+[node name="AlertLight" parent="." instance=ExtResource("3_light")]
+color = Color(0.784, 0.616, 0.329, 1)
+energy = 0.55
+texture_scale = 0.45

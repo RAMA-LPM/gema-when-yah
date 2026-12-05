@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/interactables/dart_turret.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/sci_fi_facility/blowdart_spritesheet.png" id="2_tex"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_turret"]
+size = Vector2(14, 14)
+
+[node name="DartTurret" type="StaticBody2D" node_paths=PackedStringArray("turret_sprite")]
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("1_script")
+turret_sprite = NodePath("Sprite2D")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_tex")
+region_enabled = true
+region_rect = Rect2(16, 0, 16, 16)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_turret")
