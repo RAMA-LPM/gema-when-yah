@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/mc.tscn" id="1_mc"]
+[ext_resource type="PackedScene" path="res://scenes/characters/yellow_guard.tscn" id="2_guard"]
+
+[node name="TestArena" type="Node2D"]
+
+[node name="MC" parent="." instance=ExtResource("1_mc")]
+
+[node name="Camera2D" type="Camera2D" parent="MC"]
+zoom = Vector2(4, 4)
+position_smoothing_enabled = true
+
+[node name="YellowGuard" parent="." instance=ExtResource("2_guard")]
+position = Vector2(80, 0)

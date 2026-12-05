@@ -1,0 +1,29 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="SpriteFrames" path="res://resources/sprites/guard_white_frames.tres" id="1_frames"]
+[ext_resource type="Script" path="res://scripts/components/mover_4dir_component.gd" id="2_mover"]
+[ext_resource type="Script" path="res://scripts/components/player_input_controller.gd" id="3_input"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_mc"]
+radius = 5.0
+
+[node name="MC" type="CharacterBody2D" groups=["player"]]
+motion_mode = 1
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = ExtResource("1_frames")
+animation = &"idle_down"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 4)
+shape = SubResource("CircleShape2D_mc")
+
+[node name="PlayerInputController" type="Node" parent="." node_paths=PackedStringArray("mover")]
+script = ExtResource("3_input")
+mover = NodePath("../Mover4DirComponent")
+
+[node name="Mover4DirComponent" type="Node" parent="." node_paths=PackedStringArray("body", "sprite")]
+script = ExtResource("2_mover")
+body = NodePath("..")
+sprite = NodePath("../AnimatedSprite2D")
+move_speed = 90.0

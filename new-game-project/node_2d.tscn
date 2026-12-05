@@ -1,0 +1,62 @@
+[gd_scene format=4 uid="uid://4pqund3nukl7"]
+
+[ext_resource type="Texture2D" uid="uid://cpasjqvsa1ldt" path="res://sci-fi-facility-asset-pack/tileset.png" id="1_0e48y"]
+[ext_resource type="PackedScene" path="res://scenes/characters/mc.tscn" id="2_epypp"]
+[ext_resource type="PackedScene" path="res://scenes/characters/yellow_guard.tscn" id="3_0hol4"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0hol4"]
+texture = ExtResource("1_0e48y")
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:0/0 = 0
+1:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:0/0 = 0
+2:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+3:0/0 = 0
+3:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:1/0 = 0
+0:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:1/0 = 0
+1:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:1/0 = 0
+2:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+3:1/0 = 0
+3:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:2/0 = 0
+0:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:2/0 = 0
+1:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:2/0 = 0
+3:2/0 = 0
+3:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:3/0 = 0
+0:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:3/0 = 0
+1:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:3/0 = 0
+2:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+3:3/0 = 0
+3:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:4/0 = 0
+0:4/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:4/0 = 0
+1:4/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+
+[sub_resource type="TileSet" id="TileSet_q6r6c"]
+physics_layer_0/collision_layer = 1
+sources/2 = SubResource("TileSetAtlasSource_0hol4")
+
+[node name="Node2D" type="Node2D" unique_id=45475010]
+
+[node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=880955505]
+tile_map_data = PackedByteArray("AAD6//3/AgACAAIAAAD6//7/AgACAAIAAAD6////AgACAAIAAAD6/wAAAgACAAIAAAD6/wEAAgACAAIAAAD6/wIAAgACAAIAAAD6/wMAAgACAAIAAAD6/wQAAgADAAAAAAD7//3/AgACAAIAAAD7//7/AgACAAIAAAD7////AgACAAIAAAD7/wAAAgACAAIAAAD7/wEAAgACAAIAAAD7/wIAAgACAAIAAAD7/wMAAgACAAIAAAD7/wQAAgADAAAAAAD8//3/AgACAAIAAAD8//7/AgACAAIAAAD8////AgACAAIAAAD8/wAAAgACAAIAAAD8/wEAAgACAAIAAAD8/wIAAgACAAIAAAD8/wMAAgACAAIAAAD8/wQAAgADAAAAAAD9//3/AgAAAAMAABD9//7/AgACAAAAAAD9////AgACAAAAAAD9/wAAAgACAAAAAAD9/wEAAgAAAAEAAAD9/wIAAgACAAIAAAD9/wMAAgACAAIAAAD9/wQAAgADAAAAAAD+//3/AgADAAAAAAD+//7/AgACAAIAAAD+////AgACAAIAAAD+/wAAAgACAAIAAAD+/wEAAgADAAAAAAD+/wIAAgACAAIAAAD+/wMAAgACAAIAAAD+/wQAAgADAAAAAAD///3/AgADAAAAAAD///7/AgACAAIAAAD/////AgACAAIAAAD//wAAAgACAAIAAAD//wEAAgADAAAAAAD//wIAAgACAAIAAAD//wMAAgACAAIAAAD//wQAAgADAAAAAAAAAP3/AgADAAAAAAAAAP7/AgACAAIAAAAAAP//AgACAAIAAAAAAAAAAgACAAIAAAAAAAEAAgAAAAAAAAAAAAIAAgACAAIAAAAAAAMAAgACAAIAAAAAAAQAAgADAAAAAAABAP3/AgADAAAAAAABAP7/AgACAAIAAAABAP//AgACAAIAAAABAAAAAgACAAIAAAABAAEAAgACAAIAAAABAAIAAgACAAIAAAABAAMAAgACAAIAAAABAAQAAgADAAAAAAACAP3/AgADAAAAAAACAP7/AgACAAIAAAACAP//AgACAAIAAAACAAAAAgACAAIAAAACAAEAAgACAAIAAAACAAIAAgACAAIAAAACAAMAAgACAAIAAAACAAQAAgADAAAAAAADAP3/AgADAAAAAAADAP7/AgACAAIAAAADAP//AgACAAIAAAADAAAAAgACAAIAAAADAAEAAgACAAMAAAADAAIAAgACAAIAAAADAAMAAgACAAIAAAADAAQAAgADAAAAAAAEAP3/AgADAAAAAAAEAP7/AgACAAIAAAAEAP//AgACAAIAAAAEAAAAAgACAAIAAAAEAAEAAgADAAAAAAAEAAIAAgACAAIAAAAEAAMAAgACAAIAAAAEAAQAAgADAAAAAAAFAP3/AgADAAAAAAAFAP7/AgACAAIAAAAFAP//AgACAAIAAAAFAAAAAgACAAIAAAAFAAEAAgADAAAAAAAFAAIAAgACAAIAAAAFAAMAAgACAAIAAAAFAAQAAgADAAAAAAAGAP3/AgAAAAMAAAAGAP7/AgACAAAAAAAGAP//AgACAAAAAAAGAAAAAgACAAAAAAAGAAEAAgABAAEAAAAGAAIAAgACAAIAAAAGAAMAAgACAAIAAAAGAAQAAgADAAAAAAAHAP3/AgACAAIAAAAHAP7/AgACAAIAAAAHAP//AgACAAIAAAAHAAAAAgACAAIAAAAHAAEAAgACAAIAAAAHAAIAAgACAAIAAAAHAAMAAgACAAIAAAAHAAQAAgADAAAAAAAIAP3/AgACAAIAAAAIAP7/AgACAAIAAAAIAP//AgACAAIAAAAIAAAAAgACAAIAAAAIAAEAAgACAAIAAAAIAAIAAgACAAIAAAAIAAMAAgACAAIAAAAIAAQAAgADAAAAAAAFAAUAAgADAAAAAAA=")
+tile_set = SubResource("TileSet_q6r6c")
+
+[node name="MC" parent="." unique_id=265447075 instance=ExtResource("2_epypp")]
+position = Vector2(-84, 14)
+
+[node name="Camera2D" type="Camera2D" parent="MC" unique_id=1119822607]
+zoom = Vector2(4.685, 4.685)
+
+[node name="YellowGuard" parent="." unique_id=1143614329 instance=ExtResource("3_0hol4")]
+position = Vector2(119, 49)
