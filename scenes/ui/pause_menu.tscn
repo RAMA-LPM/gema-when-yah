@@ -1,0 +1,180 @@
+[gd_scene format=3 uid="uid://tlyk2cnl7vn5"]
+
+[ext_resource type="Script" uid="uid://bh5h3iwcyx1cb" path="res://scripts/ui/pause_menu.gd" id="1_script"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.0431373, 0.054902, 0.0705882, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.784, 0.616, 0.329, 0.65)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_normal"]
+content_margin_left = 16.0
+content_margin_top = 9.0
+content_margin_right = 16.0
+content_margin_bottom = 9.0
+bg_color = Color(0.0705882, 0.0862745, 0.109804, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.22, 0.27, 0.34, 0.85)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_focus"]
+content_margin_left = 16.0
+content_margin_top = 9.0
+content_margin_right = 16.0
+content_margin_bottom = 9.0
+bg_color = Color(0.105882, 0.129412, 0.164706, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.784, 0.616, 0.329, 0.95)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_danger"]
+content_margin_left = 16.0
+content_margin_top = 9.0
+content_margin_right = 16.0
+content_margin_bottom = 9.0
+bg_color = Color(0.11, 0.065, 0.072, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.85, 0.34, 0.3, 0.65)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="PauseMenu" type="CanvasLayer" unique_id=1721520402]
+process_mode = 3
+layer = 95
+visible = false
+script = ExtResource("1_script")
+
+[node name="Root" type="Control" parent="." unique_id=974716559]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Backdrop" type="ColorRect" parent="Root" unique_id=1614897527]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.025, 0.035, 0.72)
+
+[node name="CenterContainer" type="CenterContainer" parent="Root" unique_id=1678340277]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Root/CenterContainer" unique_id=260924662]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="Root/CenterContainer/Panel" unique_id=520133930]
+layout_mode = 2
+theme_override_constants/margin_left = 26
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 26
+theme_override_constants/margin_bottom = 22
+
+[node name="VBox" type="VBoxContainer" parent="Root/CenterContainer/Panel/Margin" unique_id=206293247]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="Root/CenterContainer/Panel/Margin/VBox" unique_id=455786804]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 0.98, 1)
+theme_override_font_sizes/font_size = 24
+text = "PAUSE"
+horizontal_alignment = 1
+
+[node name="Divider" type="ColorRect" parent="Root/CenterContainer/Panel/Margin/VBox" unique_id=2072312452]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.784, 0.616, 0.329, 0.4)
+
+[node name="BtnResume" type="Button" parent="Root/CenterContainer/Panel/Margin/VBox" unique_id=1411885907]
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 0.98, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_focus")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_focus")
+text = "Lanjutkan"
+
+[node name="BtnRestart" type="Button" parent="Root/CenterContainer/Panel/Margin/VBox" unique_id=1485974380]
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 0.98, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_focus")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_focus")
+text = "Ulangi Level"
+
+[node name="OptionsBox" type="VBoxContainer" parent="Root/CenterContainer/Panel/Margin/VBox" unique_id=380599485]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ChkReduceShake" type="CheckButton" parent="Root/CenterContainer/Panel/Margin/VBox/OptionsBox" unique_id=446447971]
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.82, 0.85, 0.9, 1)
+theme_override_font_sizes/font_size = 13
+text = "Kurangi Guncangan Layar"
+
+[node name="ChkMuteBgm" type="CheckButton" parent="Root/CenterContainer/Panel/Margin/VBox/OptionsBox" unique_id=2114367078]
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.82, 0.85, 0.9, 1)
+theme_override_font_sizes/font_size = 13
+text = "Bisukan Musik (BGM)"
+
+[node name="BtnMainMenu" type="Button" parent="Root/CenterContainer/Panel/Margin/VBox" unique_id=1432008933]
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.96, 0.78, 0.76, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_danger")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_focus")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_focus")
+text = "Kembali ke Menu Utama"
+
+[node name="HintLabel" type="Label" parent="Root/CenterContainer/Panel/Margin/VBox" unique_id=1521753184]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.62, 0.68, 0.85)
+theme_override_font_sizes/font_size = 11
+text = "Esc: Lanjut   •   R: Reset   •   Q: Korbankan Diri"
+horizontal_alignment = 1

@@ -205,10 +205,23 @@ color = Color(0.0352941, 0.0431373, 0.054902, 1)
 [node name="MenuUI" type="VBoxContainer" parent="Stage" unique_id=1726017322]
 layout_mode = 0
 offset_left = 700.0
-offset_top = 719.0
+offset_top = 692.0
 offset_right = 900.0
-offset_bottom = 815.0
+offset_bottom = 788.0
 theme_override_constants/separation = 14
+
+[node name="BtnLanjutkan" type="Button" parent="Stage/MenuUI" unique_id=1603671670]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_btn")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_btn")
+text = "Lanjutkan"
+flat = true
 
 [node name="BtnMulai" type="Button" parent="Stage/MenuUI" unique_id=1419794411]
 layout_mode = 2

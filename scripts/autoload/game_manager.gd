@@ -10,6 +10,7 @@ signal ending_triggered(ending_id: StringName)
 const HOME_SCENE_PATH := "res://scenes/ui/home_screen.tscn"
 const ENDING_SCENE_PATH := "res://scenes/ui/ending_screen.tscn"
 const CREDITS_SCENE_PATH := "res://scenes/ui/credits_screen.tscn"
+const PAUSE_MENU_SCENE := preload("res://scenes/ui/pause_menu.tscn")
 const VOID_BLACK := Color(0.0352941, 0.0431373, 0.054902, 1.0)
 const AMBER_ACCENT := Color(0.784, 0.616, 0.329, 1.0)
 const CYAN_ACCENT := Color(0.35, 0.90, 0.95, 1.0)
@@ -19,6 +20,15 @@ const NON_GAMEPLAY_SCENES := [
 	ENDING_SCENE_PATH,
 	CREDITS_SCENE_PATH,
 ]
+
+const SAVE_FILE_PATH := "user://save.cfg"
+const LEVEL_SECTOR_ORDER := {
+	"res://scenes/levels/level_01.tscn": 1,
+	"res://scenes/levels/level_02.tscn": 2,
+	"res://scenes/levels/level_03.tscn": 3,
+	"res://scenes/levels/level_04.tscn": 4,
+	"res://scenes/levels/level5.tscn": 5,
+}
 
 const LEVEL_TITLE_CARDS := {
 	"res://scenes/levels/level_01.tscn": {
@@ -58,6 +68,10 @@ var total_deaths: int = 0
 var level_cycles: int = 0
 var reduce_screen_shake: bool = false
 var last_ending_id: StringName = &""
+var saved_level_path: String = ""
+var highest_sector: int = 1
+var unlocked_endings: Array[String] = []
+var bgm_muted: bool = false
 
 var _is_transitioning: bool = false
 var _skip_card_requested: bool = false
@@ -71,12 +85,15 @@ var _toast_layer: CanvasLayer
 var _toast_panel: PanelContainer
 var _toast_label: Label
 var _toast_tween: Tween
+var _pause_menu: PauseMenu
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	load_save_data()
 	_build_transition_overlay()
 	_build_toast_overlay()
+	_build_pause_menu()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -86,6 +103,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				_skip_card_requested = true
 				get_viewport().set_input_as_handled()
 		return
+
+	if event.is_action_pressed(&"ui_cancel") and not event.is_echo():
+		if _is_in_gameplay_scene():
+			get_viewport().set_input_as_handled()
+			toggle_pause_menu()
+			return
 
 	if event.is_action_pressed(&"reset_level") and not event.is_echo():
 		if _is_in_gameplay_scene():
@@ -107,6 +130,78 @@ func set_ending_id(ending: StringName) -> void:
 func get_ending_id() -> StringName:
 	return last_ending_id
 
+func load_save_data(file_path: String = SAVE_FILE_PATH) -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(file_path) != OK:
+		return
+
+	var loaded_level := String(cfg.get_value("progress", "last_level", ""))
+	if not loaded_level.is_empty() and ResourceLoader.exists(loaded_level):
+		saved_level_path = loaded_level
+	highest_sector = int(cfg.get_value("progress", "highest_sector", 1))
+
+	unlocked_endings.clear()
+	var raw_endings: Variant = cfg.get_value("progress", "endings_unlocked", [])
+	if raw_endings is Array:
+		for item in raw_endings:
+			var s := String(item)
+			if not s.is_empty() and not (s in unlocked_endings):
+				unlocked_endings.append(s)
+
+	reduce_screen_shake = bool(cfg.get_value("settings", "reduce_screen_shake", false))
+	bgm_muted = bool(cfg.get_value("settings", "mute_bgm", false))
+	_apply_bgm_mute_to_bus(bgm_muted)
+
+
+func save_game_data(file_path: String = SAVE_FILE_PATH) -> Error:
+	var cfg := ConfigFile.new()
+	cfg.set_value("progress", "last_level", saved_level_path)
+	cfg.set_value("progress", "highest_sector", highest_sector)
+	cfg.set_value("progress", "endings_unlocked", unlocked_endings)
+	cfg.set_value("settings", "reduce_screen_shake", reduce_screen_shake)
+	cfg.set_value("settings", "mute_bgm", bgm_muted)
+	return cfg.save(file_path)
+
+
+func has_saved_progress() -> bool:
+	if saved_level_path.is_empty() or not ResourceLoader.exists(saved_level_path):
+		return false
+	return int(LEVEL_SECTOR_ORDER.get(saved_level_path, 1)) > 1
+
+
+func get_saved_level_path() -> String:
+	return saved_level_path
+
+
+func clear_saved_progress(file_path: String = SAVE_FILE_PATH) -> void:
+	saved_level_path = ""
+	highest_sector = 1
+	save_game_data(file_path)
+
+
+func set_bgm_muted(muted: bool) -> void:
+	bgm_muted = muted
+	_apply_bgm_mute_to_bus(muted)
+	save_game_data()
+
+
+func _apply_bgm_mute_to_bus(muted: bool) -> void:
+	var bgm_idx := AudioServer.get_bus_index(&"BGM")
+	if bgm_idx != -1:
+		AudioServer.set_bus_mute(bgm_idx, muted)
+	else:
+		AudioServer.set_bus_mute(0, muted)
+
+
+func _record_level_progress(scene_path: String) -> void:
+	var resolved := _resolve_scene_path(scene_path)
+	if not LEVEL_SECTOR_ORDER.has(resolved):
+		return
+	var sector := int(LEVEL_SECTOR_ORDER[resolved])
+	saved_level_path = resolved
+	highest_sector = maxi(highest_sector, sector)
+	save_game_data()
+
 
 func start_new_campaign(first_level_path: String) -> void:
 	reset_run_stats()
@@ -115,9 +210,34 @@ func start_new_campaign(first_level_path: String) -> void:
 
 func trigger_ending(ending: StringName, target_scene_path: String = ENDING_SCENE_PATH) -> void:
 	last_ending_id = ending
+	var ending_str := String(ending)
+	if not ending_str.is_empty() and not (ending_str in unlocked_endings):
+		unlocked_endings.append(ending_str)
+	save_game_data()
 	ending_triggered.emit(ending)
 	var dest := target_scene_path if not target_scene_path.is_empty() else ENDING_SCENE_PATH
 	transition_to_scene(dest, false, 0.55)
+
+
+func is_pause_menu_open() -> bool:
+	return _pause_menu != null and _pause_menu.is_open()
+
+
+func toggle_pause_menu() -> bool:
+	if _pause_menu == null or _is_transitioning:
+		return false
+	if _pause_menu.is_open():
+		_pause_menu.close_menu(true)
+		return false
+	if not _is_in_gameplay_scene():
+		return false
+	_pause_menu.open_menu()
+	return true
+
+
+func close_pause_menu(play_sfx: bool = false) -> void:
+	if _pause_menu != null and _pause_menu.is_open():
+		_pause_menu.close_menu(play_sfx)
 
 
 func restart_current_level() -> void:
@@ -126,6 +246,7 @@ func restart_current_level() -> void:
 	var current_scene := get_tree().current_scene
 	if current_scene == null or current_scene.scene_file_path.is_empty():
 		return
+	close_pause_menu(false)
 	level_cycles = 0
 	transition_to_scene(current_scene.scene_file_path, false)
 
@@ -163,6 +284,7 @@ func transition_to_packed(packed_scene: PackedScene, show_title_card: bool = tru
 
 
 func return_to_main_menu() -> void:
+	close_pause_menu(false)
 	get_tree().paused = false
 	transition_to_scene(HOME_SCENE_PATH, false, 0.35)
 
@@ -188,7 +310,7 @@ func request_toast(message: String, duration: float = 3.2) -> void:
 func set_reduce_screen_shake(enabled: bool) -> void:
 	reduce_screen_shake = enabled
 	screen_shake_preference_changed.emit(enabled)
-
+	save_game_data()
 
 func get_level_title_card(scene_path: String) -> Dictionary:
 	return LEVEL_TITLE_CARDS.get(_resolve_scene_path(scene_path), {})
@@ -332,9 +454,21 @@ func _hide_toast_immediately() -> void:
 		_toast_panel.modulate.a = 0.0
 
 
+func _build_pause_menu() -> void:
+	if PAUSE_MENU_SCENE == null:
+		return
+	_pause_menu = PAUSE_MENU_SCENE.instantiate() as PauseMenu
+	if _pause_menu == null:
+		return
+	add_child(_pause_menu)
+	_pause_menu.restart_requested.connect(restart_current_level)
+	_pause_menu.main_menu_requested.connect(return_to_main_menu)
+
+
 func _run_fade_transition(change_call: Callable, target_scene_path: String = "", card_data: Dictionary = {}, fade_out_duration: float = 0.24) -> void:
 	_is_transitioning = true
 	_skip_card_requested = false
+	close_pause_menu(false)
 	_hide_toast_immediately()
 	get_tree().paused = false
 	_fade_rect.visible = true
@@ -347,6 +481,9 @@ func _run_fade_transition(change_call: Callable, target_scene_path: String = "",
 
 	if not is_inside_tree():
 		return
+
+	if not target_scene_path.is_empty():
+		_record_level_progress(target_scene_path)
 
 	var music_mgr := get_node_or_null("/root/MusicManager")
 	if music_mgr != null and not target_scene_path.is_empty():

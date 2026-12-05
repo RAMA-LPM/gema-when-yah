@@ -42,6 +42,7 @@ const DEFAULT_CONFIRM_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampl
 	$Stage/LogoGEMA/GlitchCut4,
 ]
 @onready var menu_ui: VBoxContainer = $Stage/MenuUI
+@onready var btn_lanjutkan: Button = $Stage/MenuUI/BtnLanjutkan
 @onready var btn_mulai: Button = $Stage/MenuUI/BtnMulai
 @onready var btn_keluar: Button = $Stage/MenuUI/BtnKeluar
 @onready var focus_indicator: Control = $Stage/MenuFocusIndicator
@@ -49,7 +50,8 @@ const DEFAULT_CONFIRM_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampl
 
 # State internal menu dan animasi
 var _buttons: Array[Button] = []
-var _selected_index: int = 0 # 0 = Mulai, 1 = Keluar
+var _selected_index: int = 0 # Index tombol aktif dalam _buttons
+var _menu_rest_y: float = MENU_REST_Y
 var _is_transitioning: bool = false # Mengunci input saat sedang pindah scene / keluar
 var _indicator_tween: Tween
 var _glitch_base_x: Array[float] = [] # Posisi X asli tiap potongan glitch
@@ -58,7 +60,16 @@ var _glitch_timer: float = 1.2 # Hitung mundur menuju kedipan glitch berikutnya
 
 # Dipanggil Godot 1 kali saat scene selesai dimuat ke Scene Tree
 func _ready() -> void:
-	_buttons = [btn_mulai, btn_keluar]
+	var gm := get_node_or_null("/root/GameManager")
+	var can_continue := gm != null and bool(gm.call(&"has_saved_progress"))
+	if btn_lanjutkan != null:
+		btn_lanjutkan.visible = can_continue
+	_buttons.clear()
+	if can_continue and btn_lanjutkan != null:
+		_buttons.append(btn_lanjutkan)
+	_buttons.append(btn_mulai)
+	_buttons.append(btn_keluar)
+	_menu_rest_y = menu_ui.position.y if can_continue else MENU_REST_Y
 
 	# Simpan posisi X awal dari keempat bar pemotong logo agar bisa kembali ke posisi semula
 	for cut in glitch_cuts:
@@ -122,19 +133,22 @@ func _setup_menu_typography() -> void:
 	var font_var := FontVariation.new()
 	font_var.base_font = menu_font if menu_font != null else ThemeDB.fallback_font
 	font_var.spacing_glyph = 3
-	for btn in _buttons:
-		btn.add_theme_font_override("font", font_var)
-		btn.add_theme_font_size_override("font_size", 24)
+	for btn in [btn_lanjutkan, btn_mulai, btn_keluar]:
+		if btn != null:
+			btn.add_theme_font_override("font", font_var)
+			btn.add_theme_font_size_override("font_size", 24)
 
 
 # Menghubungkan sinyal mouse hover, fokus keyboard, dan klik pada tombol menu
 func _setup_menu_signals() -> void:
 	for i in range(_buttons.size()):
 		var btn := _buttons[i]
-		# bind(i) meneruskan nomor index tombol (0 atau 1) ke _select_index
+		# bind(i) meneruskan nomor index tombol ke _select_index
 		btn.mouse_entered.connect(_select_index.bind(i))
 		btn.focus_entered.connect(_select_index.bind(i))
 
+	if btn_lanjutkan != null:
+		btn_lanjutkan.pressed.connect(_on_lanjutkan_pressed)
 	btn_mulai.pressed.connect(_on_mulai_pressed)
 	btn_keluar.pressed.connect(_on_keluar_pressed)
 
@@ -155,7 +169,7 @@ func _prepare_intro_state() -> void:
 	echo_trace_layer.node_reveal = 0.0
 
 	menu_ui.modulate.a = 0.0
-	menu_ui.position.y = 731.0
+	menu_ui.position.y = _menu_rest_y + 12.0
 	focus_indicator.modulate.a = 0.0
 
 	transition_overlay.color = Color(0.035, 0.043, 0.055, 1.0)
@@ -184,7 +198,7 @@ func _play_intro_sequence() -> void:
 
 	# 4. Tombol menu naik perlahan & titik fokus muncul
 	intro.tween_property(menu_ui, "modulate:a", 1.0, 0.55).set_delay(0.75).set_ease(Tween.EASE_OUT)
-	intro.tween_property(menu_ui, "position:y", 719.0, 0.55).set_delay(0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	intro.tween_property(menu_ui, "position:y", _menu_rest_y, 0.55).set_delay(0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	intro.tween_property(focus_indicator, "modulate:a", 1.0, 0.45).set_delay(0.95).set_ease(Tween.EASE_OUT)
 
 	intro.finished.connect(_on_intro_finished)
@@ -269,7 +283,7 @@ func _snap_indicator_to(index: int, animate: bool) -> void:
 	var target_btn := _buttons[index]
 	var target_pos := Vector2(
 		menu_ui.position.x + target_btn.position.x - FOCUS_OFFSET_X,
-		MENU_REST_Y + target_btn.position.y + target_btn.size.y * 0.5 - focus_indicator.size.y * 0.5
+		_menu_rest_y + target_btn.position.y + target_btn.size.y * 0.5 - focus_indicator.size.y * 0.5
 	)
 
 	# Batalkan tween indikator sebelumnya jika pemain mengganti pilihan dengan cepat
@@ -290,10 +304,33 @@ func _snap_indicator_to(index: int, animate: bool) -> void:
 
 # Menjalankan aksi tombol sesuai menu yang sedang dipilih (dipakai saat tekan Enter/Space)
 func _activate_selected() -> void:
-	if _selected_index == 0:
+	if _selected_index >= 0 and _selected_index < _buttons.size():
+		_buttons[_selected_index].emit_signal(&"pressed")
+
+
+# Aksi saat "Lanjutkan" dipilih: muat sektor terakhir yang tersimpan
+func _on_lanjutkan_pressed() -> void:
+	if _is_transitioning:
+		return
+	var gm := get_node_or_null("/root/GameManager")
+	if gm == null:
 		_on_mulai_pressed()
-	else:
-		_on_keluar_pressed()
+		return
+	var saved_path := String(gm.call(&"get_saved_level_path"))
+	if saved_path.is_empty() or not ResourceLoader.exists(saved_path):
+		_on_mulai_pressed()
+		return
+
+	_is_transitioning = true
+	EchoEffects.play_ui_sfx(self, ui_confirm_sfx, -6.0)
+	echo_trace_layer.trigger_burst()
+
+	var delay_tw := create_tween()
+	delay_tw.tween_interval(0.28)
+	delay_tw.finished.connect(func() -> void:
+		gm.call(&"reset_run_stats")
+		gm.call(&"transition_to_scene", saved_path, true)
+	)
 
 
 # Aksi saat "Mulai" dipilih: picu gelombang gema, fade-out, lalu pindah ke scene game

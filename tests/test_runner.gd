@@ -29,6 +29,8 @@ func _run_all() -> void:
 	await _test_traps_and_acoustic_alerts()
 	await _test_checkpoint_and_level05()
 	await _test_music_transitions_ending_and_credits()
+	await _test_pause_menu()
+	await _test_save_system()
 	await _test_existing_scenes_load_cleanly()
 	await _cleanup_root_effects()
 
@@ -1129,9 +1131,107 @@ func _test_guard_disengages_when_gate_locks() -> void:
 	await process_frame
 
 
+func _test_pause_menu() -> void:
+	var pause_packed := load("res://scenes/ui/pause_menu.tscn") as PackedScene
+	_assert_true(pause_packed != null, "PauseMenu scene loads cleanly")
+	if pause_packed != null:
+		var pm := pause_packed.instantiate() as PauseMenu
+		root.add_child(pm)
+		await process_frame
+		_assert_eq(pm.is_open(), false, "PauseMenu starts closed")
+		pm.open_menu()
+		_assert_eq(pm.is_open(), true, "PauseMenu opens on open_menu")
+		_assert_eq(paused, true, "PauseMenu pauses SceneTree while open")
+		pm._on_reduce_shake_toggled(true)
+		var gm := root.get_node_or_null("GameManager")
+		if gm != null:
+			_assert_eq(bool(gm.get(&"reduce_screen_shake")), true, "PauseMenu toggles GameManager.reduce_screen_shake")
+			gm.call(&"set_reduce_screen_shake", false)
+		pm.close_menu(false)
+		_assert_eq(pm.is_open(), false, "PauseMenu closes cleanly")
+		_assert_eq(paused, false, "PauseMenu unpauses SceneTree on close")
+		pm.queue_free()
+		await process_frame
+
+
+func _test_save_system() -> void:
+	var gm := root.get_node_or_null("GameManager")
+	_assert_true(gm != null, "GameManager exists for save system test")
+	if gm == null:
+		return
+
+	var prev_level: String = String(gm.get(&"saved_level_path"))
+	var prev_sector: int = int(gm.get(&"highest_sector"))
+	var prev_endings: Array = (gm.get(&"unlocked_endings") as Array).duplicate()
+	var prev_shake: bool = bool(gm.get(&"reduce_screen_shake"))
+	var prev_mute: bool = bool(gm.get(&"bgm_muted"))
+
+	var tmp_save := "user://test_save_tmp.cfg"
+	gm.set(&"saved_level_path", "res://scenes/levels/level_04.tscn")
+	gm.set(&"highest_sector", 4)
+	var endings_arr: Array[String] = ["escape"]
+	gm.set(&"unlocked_endings", endings_arr)
+	gm.set(&"reduce_screen_shake", true)
+	gm.set(&"bgm_muted", true)
+	var err: int = int(gm.call(&"save_game_data", tmp_save))
+	_assert_eq(err, OK, "GameManager.save_game_data writes temp ConfigFile cleanly")
+
+	# Clear in-memory state, then reload from temp file
+	gm.set(&"saved_level_path", "")
+	gm.set(&"highest_sector", 1)
+	var empty_endings: Array[String] = []
+	gm.set(&"unlocked_endings", empty_endings)
+	gm.set(&"reduce_screen_shake", false)
+	gm.set(&"bgm_muted", false)
+	gm.call(&"load_save_data", tmp_save)
+
+	_assert_eq(String(gm.call(&"get_saved_level_path")), "res://scenes/levels/level_04.tscn", "load_save_data restores saved_level_path")
+	_assert_eq(int(gm.get(&"highest_sector")), 4, "load_save_data restores highest_sector")
+	_assert_eq(bool(gm.call(&"has_saved_progress")), true, "has_saved_progress is true when sector > 1")
+	_assert_eq(bool(gm.get(&"reduce_screen_shake")), true, "load_save_data restores reduce_screen_shake")
+	_assert_eq(bool(gm.get(&"bgm_muted")), true, "load_save_data restores bgm_muted")
+	_assert_true("escape" in (gm.get(&"unlocked_endings") as Array), "load_save_data restores unlocked_endings")
+
+	# Verify HomeScreen shows BtnLanjutkan when save exists
+	var home_packed := load("res://scenes/ui/home_screen.tscn") as PackedScene
+	if home_packed != null:
+		var home := home_packed.instantiate() as HomeScreen
+		root.add_child(home)
+		await process_frame
+		_assert_true(home.btn_lanjutkan != null and home.btn_lanjutkan.visible, "HomeScreen shows BtnLanjutkan when saved progress exists")
+		home.queue_free()
+		await process_frame
+
+		# Now clear saved progress and verify HomeScreen hides BtnLanjutkan
+		gm.call(&"clear_saved_progress", tmp_save)
+		_assert_eq(bool(gm.call(&"has_saved_progress")), false, "has_saved_progress is false after clear_saved_progress")
+		var home2 := home_packed.instantiate() as HomeScreen
+		root.add_child(home2)
+		await process_frame
+		_assert_true(home2.btn_lanjutkan != null and not home2.btn_lanjutkan.visible, "HomeScreen hides BtnLanjutkan when no save exists")
+		home2.queue_free()
+		await process_frame
+
+	# Clean up temp file and restore previous GameManager state
+	var abs_tmp := ProjectSettings.globalize_path(tmp_save)
+	if FileAccess.file_exists(tmp_save):
+		DirAccess.remove_absolute(abs_tmp)
+
+	gm.set(&"saved_level_path", prev_level)
+	gm.set(&"highest_sector", prev_sector)
+	var restored_endings: Array[String] = []
+	for e in prev_endings:
+		restored_endings.append(String(e))
+	gm.set(&"unlocked_endings", restored_endings)
+	gm.set(&"reduce_screen_shake", prev_shake)
+	gm.set(&"bgm_muted", prev_mute)
+	gm.call(&"_apply_bgm_mute_to_bus", prev_mute)
+
+
 func _test_existing_scenes_load_cleanly() -> void:
 	for path in [
 		"res://scenes/ui/home_screen.tscn",
+		"res://scenes/ui/pause_menu.tscn",
 		"res://scenes/ui/ending_screen.tscn",
 		"res://scenes/ui/credits_screen.tscn",
 		"res://scenes/levels/level_02.tscn",
