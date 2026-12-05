@@ -31,6 +31,7 @@ const DEFAULT_BLOCKED_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampl
 @export var spawn_node_name: StringName = &"Spawn"
 @export_range(0.0, 2.0, 0.05) var respawn_delay: float = 0.35
 @export_range(0.0, 10.0, 0.1) var respawn_invincibility_duration: float = 2.0
+@export var play_hazard_death_effects: bool = false
 @export var death_sfx: AudioStream
 
 @export_group("Echo Cooldown")
@@ -42,6 +43,7 @@ const DEFAULT_BLOCKED_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampl
 @export var suicide_anim_prefix: String = "shoot_"
 @export_range(0, 32, 1) var suicide_shot_frame: int = 3
 @export var idle_anim_prefix: String = "idle_"
+@export var suicide_flesh_explosion_sfx: AudioStream = EchoEffects.DEFAULT_SUICIDE_FLESH_SFX
 
 var _recording: Array[Dictionary] = []
 var _active_echoes: Array[EchoClone] = []
@@ -211,9 +213,9 @@ func die(bypass_invincibility: bool = false) -> void:
 		_restore_idle_pose(facing)
 	else:
 		_set_player_active(false)
-		get_tree().call_group(&"game_camera", &"add_trauma", 0.36 if bypass_invincibility else 0.48)
-		EchoEffects.hit_stop(body, 0.06 if bypass_invincibility else 0.05, 0.06 if bypass_invincibility else 0.08)
 		if bypass_invincibility:
+			get_tree().call_group(&"game_camera", &"add_trauma", 0.36)
+			EchoEffects.hit_stop(body, 0.06, 0.06)
 			EchoEffects.spawn_suicide_echo_burst(
 				body,
 				death_pos,
@@ -222,9 +224,12 @@ func die(bypass_invincibility: bool = false) -> void:
 				frame_idx,
 				death_sfx,
 				suicide_anim_prefix,
-				suicide_shot_frame
+				suicide_shot_frame,
+				suicide_flesh_explosion_sfx
 			)
-		else:
+		elif play_hazard_death_effects:
+			get_tree().call_group(&"game_camera", &"add_trauma", 0.48)
+			EchoEffects.hit_stop(body, 0.05, 0.08)
 			EchoEffects.spawn_death_echo_burst(body, death_pos, frames, anim, frame_idx, death_sfx)
 		died.emit(death_pos)
 
@@ -391,7 +396,7 @@ func _play_suicide_shoot_sequence(death_pos: Vector2, frames: SpriteFrames, shoo
 			return
 		get_tree().call_group(&"game_camera", &"add_trauma", 0.36)
 		EchoEffects.hit_stop(body, 0.06, 0.06)
-		EchoEffects.spawn_suicide_shot_impact(body, death_pos, death_sfx)
+		EchoEffects.spawn_suicide_shot_impact(body, death_pos, death_sfx, suicide_flesh_explosion_sfx)
 
 	var on_frame_changed := func() -> void:
 		if is_instance_valid(sprite) and sprite.animation == shoot_anim and sprite.frame >= trigger_frame:

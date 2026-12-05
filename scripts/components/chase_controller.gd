@@ -8,6 +8,12 @@ extends Node
 @export_range(0.0, 256.0, 1.0) var stop_distance: float = 14.0
 @export var chase_always: bool = false
 
+@export_group("Laser Avoidance")
+@export var avoid_active_lasers: bool = true
+@export var avoid_warning_lasers: bool = true
+@export_range(8.0, 64.0, 2.0) var laser_avoid_distance: float = 18.0
+@export_range(12.0, 80.0, 2.0) var laser_retreat_distance: float = 26.0
+
 @export_group("A* Navigation")
 @export var use_astar: bool = true
 @export var allow_diagonal: bool = true
@@ -27,6 +33,7 @@ var _body_foot_offset: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
+	add_to_group(&"navigation_agents")
 	if mover == null:
 		push_warning("ChaseController: 'mover' is not assigned in Inspector.")
 	elif mover.body != null:
@@ -44,12 +51,27 @@ func refresh_navigation_grid() -> void:
 	_clear_path()
 
 
+func refresh_dynamic_obstacles() -> void:
+	if not use_astar or not _grid_initialized:
+		return
+	_navigator.refresh_dynamic_obstacles(self, 2.0, true)
+	_clear_path()
+
+
 func _physics_process(delta: float) -> void:
 	if mover == null or mover.body == null:
 		return
 
 	if use_astar and not _grid_initialized:
 		refresh_navigation_grid()
+
+	var foot_pos := mover.body.global_position + _body_foot_offset
+	if avoid_active_lasers:
+		var threat := LaserTrap.find_closest_active_laser(self, foot_pos, mover.body.global_position, laser_avoid_distance, avoid_warning_lasers)
+		if threat != null:
+			_clear_path()
+			mover.set_move_direction(threat.get_push_away_direction(foot_pos))
+			return
 
 	var previous_target := _target
 	var target := _resolve_target()
@@ -64,7 +86,8 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if not use_astar or not _navigator.has_grid():
-		mover.set_move_direction(to_target.normalized())
+		var direct := LaserTrap.filter_direction_away_from_lasers(self, foot_pos, to_target.normalized(), laser_retreat_distance, avoid_warning_lasers) if avoid_active_lasers else to_target.normalized()
+		mover.set_move_direction(direct)
 		return
 
 	_repath_timer -= delta
@@ -72,6 +95,8 @@ func _physics_process(delta: float) -> void:
 		_recompute_path(target)
 
 	var move_dir := _compute_astar_move_direction(target)
+	if avoid_active_lasers:
+		move_dir = LaserTrap.filter_direction_away_from_lasers(self, foot_pos, move_dir, laser_retreat_distance, avoid_warning_lasers)
 	mover.set_move_direction(move_dir)
 
 
@@ -86,6 +111,8 @@ func _recompute_path(target: Node2D) -> void:
 
 func _compute_astar_move_direction(target: Node2D) -> Vector2:
 	if _path_points.is_empty():
+		if use_astar and _navigator.has_grid() and not _path_reached_goal:
+			return Vector2.ZERO
 		return (target.global_position - mover.body.global_position).normalized()
 
 	var foot_pos := mover.body.global_position + _body_foot_offset

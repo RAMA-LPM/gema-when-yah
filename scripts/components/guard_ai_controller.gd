@@ -40,6 +40,12 @@ const CHASE_STALL_GIVE_UP_TIME := 0.45
 @export_range(1.0, 16.0, 0.5) var waypoint_reach_distance: float = 5.0
 @export_flags_2d_physics var static_obstacle_mask: int = 1
 
+@export_group("Laser Avoidance")
+@export var avoid_active_lasers: bool = true
+@export var avoid_warning_lasers: bool = true
+@export_range(8.0, 64.0, 2.0) var laser_avoid_distance: float = 18.0
+@export_range(12.0, 80.0, 2.0) var laser_retreat_distance: float = 26.0
+
 @export_group("Visuals & Audio")
 @export var vision_cone: Polygon2D
 @export var notice_sprite: Sprite2D
@@ -69,6 +75,7 @@ var _repath_timer: float = 0.0
 var _body_foot_offset: Vector2 = Vector2.ZERO
 var _chase_last_pos: Vector2 = Vector2.ZERO
 var _chase_stall_timer: float = 0.0
+var _retreating_from_laser: bool = false
 
 
 func _ready() -> void:
@@ -133,6 +140,13 @@ func refresh_navigation_grid() -> void:
 	_clear_path()
 
 
+func refresh_dynamic_obstacles() -> void:
+	if not use_astar or not _grid_initialized:
+		return
+	_navigator.refresh_dynamic_obstacles(self, 2.0, avoid_warning_lasers)
+	_clear_path()
+
+
 func reset_for_echo_loop() -> void:
 	_reset_chase_tracking()
 	if not reset_position_on_echo:
@@ -169,6 +183,10 @@ func _physics_process(delta: float) -> void:
 
 	if use_astar and not _grid_initialized:
 		refresh_navigation_grid()
+
+	if _handle_laser_avoidance():
+		_update_vision_cone()
+		return
 
 	_scan_vision(delta)
 
@@ -277,6 +295,10 @@ func _process_alert(delta: float) -> void:
 			_look_dir = dir
 			mover.face_direction(_look_dir)
 
+	if avoid_active_lasers and _is_point_blocked_by_laser(_last_known_pos):
+		_disengage_from_laser()
+		return
+
 	_state_timer -= delta
 	if _state_timer <= 0.0:
 		_clear_path()
@@ -293,6 +315,10 @@ func _process_chase(delta: float) -> void:
 		_chase_last_pos = mover.body.global_position
 	elif mover.body.global_position.distance_to(_last_known_pos) <= stop_distance + 4.0:
 		_enter_search_state(target_alive, false)
+		return
+
+	if avoid_active_lasers and _is_point_blocked_by_laser(_last_known_pos):
+		_disengage_from_laser()
 		return
 
 	_move_toward_point(_last_known_pos, delta)
@@ -339,6 +365,7 @@ func _is_chase_blocked_at_dead_end() -> bool:
 func _reset_chase_tracking() -> void:
 	_chase_stall_timer = 0.0
 	_chase_last_pos = mover.body.global_position if (mover != null and mover.body != null) else Vector2.ZERO
+	_retreating_from_laser = false
 
 
 func _process_search(delta: float) -> void:
@@ -364,6 +391,9 @@ func _process_return(delta: float) -> void:
 			mover.face_direction(_look_dir)
 		_set_state(State.PATROL)
 		return
+	if avoid_active_lasers and _is_point_blocked_by_laser(return_pt):
+		mover.set_move_direction(Vector2.ZERO)
+		return
 	_move_toward_point(return_pt, delta, 0.0)
 
 
@@ -374,8 +404,9 @@ func _move_toward_point(target_world: Vector2, delta: float, custom_stop_distanc
 		return
 
 	if not use_astar or not _navigator.has_grid():
-		var direct := to_target.normalized()
-		_look_dir = direct
+		var direct := _filter_move_dir_for_lasers(to_target.normalized())
+		if direct != Vector2.ZERO:
+			_look_dir = direct
 		mover.set_move_direction(direct)
 		return
 
@@ -383,7 +414,7 @@ func _move_toward_point(target_world: Vector2, delta: float, custom_stop_distanc
 	if _repath_timer <= 0.0 or _path_points.is_empty():
 		_recompute_path(target_world)
 
-	var move_dir := _compute_astar_move_direction(target_world)
+	var move_dir := _filter_move_dir_for_lasers(_compute_astar_move_direction(target_world))
 	if move_dir != Vector2.ZERO:
 		_look_dir = move_dir
 	mover.set_move_direction(move_dir)
@@ -400,6 +431,8 @@ func _recompute_path(target_world: Vector2) -> void:
 
 func _compute_astar_move_direction(target_world: Vector2) -> Vector2:
 	if _path_points.is_empty():
+		if use_astar and _navigator.has_grid() and not _path_reached_goal:
+			return Vector2.ZERO
 		return (target_world - mover.body.global_position).normalized()
 
 	var foot_pos := mover.body.global_position + _body_foot_offset
@@ -432,7 +465,61 @@ func _can_see_target(target: Node2D) -> bool:
 		var cos_limit := cos(deg_to_rad(vision_half_angle_deg))
 		if _look_dir.normalized().dot(to_target / dist) < cos_limit:
 			return false
-	return _has_line_of_sight(target)
+	if not _has_line_of_sight(target):
+		return false
+	if avoid_active_lasers and _is_point_blocked_by_laser(target_pos):
+		return false
+	return true
+
+
+func _handle_laser_avoidance() -> bool:
+	if not avoid_active_lasers or not mover.body.is_inside_tree():
+		_retreating_from_laser = false
+		return false
+	var check_radius := laser_retreat_distance if _retreating_from_laser else laser_avoid_distance
+	var foot_pos := mover.body.global_position + _body_foot_offset
+	var threat := LaserTrap.find_closest_active_laser(self, foot_pos, mover.body.global_position, check_radius, avoid_warning_lasers)
+	if threat == null:
+		_retreating_from_laser = false
+		return false
+
+	_retreating_from_laser = true
+	if _state == State.ALERT or _state == State.CHASE:
+		_disengage_from_laser()
+
+	var away := threat.get_push_away_direction(foot_pos)
+	mover.move_speed = patrol_speed
+	_look_dir = away
+	mover.set_move_direction(away)
+	return true
+
+
+func _disengage_from_laser() -> void:
+	_set_target(null)
+	_clear_path()
+	_chase_stall_timer = 0.0
+	if notice_sprite != null:
+		notice_sprite.visible = false
+	_set_state(State.RETURN)
+
+
+func _is_point_blocked_by_laser(target_world: Vector2) -> bool:
+	if not is_inside_tree() or mover == null or mover.body == null:
+		return false
+	var foot_pos := mover.body.global_position + _body_foot_offset
+	var target_foot := target_world + _body_foot_offset
+	if not LaserTrap.segment_hits_active_laser(self, foot_pos, target_foot, 5.0, avoid_warning_lasers):
+		return false
+	if use_astar and _navigator.has_grid():
+		_navigator.find_world_path(foot_pos, target_foot, true)
+		return not _navigator.did_last_path_reach_goal()
+	return true
+
+
+func _filter_move_dir_for_lasers(move_dir: Vector2) -> Vector2:
+	if not avoid_active_lasers:
+		return move_dir
+	return LaserTrap.filter_direction_away_from_lasers(self, mover.body.global_position + _body_foot_offset, move_dir, laser_retreat_distance, avoid_warning_lasers)
 
 
 func _has_line_of_sight(target: Node2D) -> bool:

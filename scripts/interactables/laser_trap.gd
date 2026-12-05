@@ -46,6 +46,7 @@ var _base_light_energy: float = 1.0
 
 
 func _ready() -> void:
+	add_to_group(&"laser_traps")
 	if reset_on_echo_loop:
 		add_to_group(&"echo_resettable")
 	if laser_light != null:
@@ -84,8 +85,138 @@ func is_active() -> bool:
 	return _state == State.ON
 
 
+func is_hazard_active(include_warning: bool = true) -> bool:
+	return _state == State.ON or (include_warning and _state == State.WARNING)
+
+
 func get_state() -> State:
 	return _state
+
+
+func get_beam_world_rect(padding: float = 0.0) -> Rect2:
+	var half := _get_beam_half_extents()
+	var xf := _get_beam_transform()
+	var corners: Array[Vector2] = [
+		xf * Vector2(-half.x, -half.y),
+		xf * Vector2(half.x, -half.y),
+		xf * Vector2(half.x, half.y),
+		xf * Vector2(-half.x, half.y),
+	]
+	var rect := Rect2(corners[0], Vector2.ZERO)
+	for i in range(1, corners.size()):
+		rect = rect.expand(corners[i])
+	return rect.grow(padding)
+
+
+static func find_closest_active_laser(
+	context: Node,
+	foot_pos: Vector2,
+	body_pos: Vector2,
+	max_dist: float,
+	include_warning: bool = true
+) -> LaserTrap:
+	if context == null or not context.is_inside_tree():
+		return null
+	var best_trap: LaserTrap = null
+	var best_dist := max_dist
+	for node in context.get_tree().get_nodes_in_group(&"laser_traps"):
+		if not (node is LaserTrap) or not is_instance_valid(node) or node.is_queued_for_deletion():
+			continue
+		var trap := node as LaserTrap
+		if not trap.is_hazard_active(include_warning):
+			continue
+		var d := minf(trap.distance_to_point(foot_pos), trap.distance_to_point(body_pos))
+		if d <= best_dist:
+			best_dist = d
+			best_trap = trap
+	return best_trap
+
+
+static func segment_hits_active_laser(
+	context: Node,
+	from_world: Vector2,
+	to_world: Vector2,
+	margin: float = 5.0,
+	include_warning: bool = true
+) -> bool:
+	if context == null or not context.is_inside_tree():
+		return false
+	for node in context.get_tree().get_nodes_in_group(&"laser_traps"):
+		if not (node is LaserTrap) or not is_instance_valid(node) or node.is_queued_for_deletion():
+			continue
+		var trap := node as LaserTrap
+		if trap.is_hazard_active(include_warning) and trap.intersects_segment(from_world, to_world, margin):
+			return true
+	return false
+
+
+static func filter_direction_away_from_lasers(
+	context: Node,
+	pos: Vector2,
+	move_dir: Vector2,
+	safe_dist: float,
+	include_warning: bool = true
+) -> Vector2:
+	if context == null or not context.is_inside_tree() or move_dir == Vector2.ZERO:
+		return move_dir
+	var filtered := move_dir
+	for node in context.get_tree().get_nodes_in_group(&"laser_traps"):
+		if not (node is LaserTrap) or not is_instance_valid(node) or node.is_queued_for_deletion():
+			continue
+		var trap := node as LaserTrap
+		if not trap.is_hazard_active(include_warning) or trap.distance_to_point(pos) > safe_dist:
+			continue
+		var away := trap.get_push_away_direction(pos)
+		var toward_dot := filtered.dot(away)
+		if toward_dot < 0.0:
+			filtered -= away * toward_dot
+	return filtered.normalized() if filtered.length_squared() > 0.0001 else Vector2.ZERO
+
+
+func distance_to_point(world_pos: Vector2) -> float:
+	var xf := _get_beam_transform()
+	var half := _get_beam_half_extents()
+	var local_pt := xf.affine_inverse() * world_pos
+	var clamped_local := Vector2(
+		clampf(local_pt.x, -half.x, half.x),
+		clampf(local_pt.y, -half.y, half.y)
+	)
+	var closest_world := xf * clamped_local
+	return world_pos.distance_to(closest_world)
+
+
+func get_push_away_direction(world_pos: Vector2) -> Vector2:
+	var xf := _get_beam_transform()
+	var half := _get_beam_half_extents()
+	var inv_xf := xf.affine_inverse()
+	var local_pt := inv_xf * world_pos
+	var clamped_local := Vector2(
+		clampf(local_pt.x, -half.x, half.x),
+		clampf(local_pt.y, -half.y, half.y)
+	)
+	var delta_world := world_pos - (xf * clamped_local)
+	if delta_world.length_squared() > 0.0001:
+		return delta_world.normalized()
+
+	var local_push := Vector2.ZERO
+	if half.x >= half.y:
+		local_push = Vector2(0.0, 1.0 if local_pt.y >= 0.0 else -1.0)
+	else:
+		local_push = Vector2(1.0 if local_pt.x >= 0.0 else -1.0, 0.0)
+	var world_push := xf.basis_xform(local_push)
+	return world_push.normalized() if world_push.length_squared() > 0.0001 else Vector2.RIGHT
+
+
+func intersects_segment(from_world: Vector2, to_world: Vector2, margin: float = 4.0) -> bool:
+	var xf := _get_beam_transform()
+	var inv_xf := xf.affine_inverse()
+	var half := _get_beam_half_extents() + Vector2(margin, margin)
+	var local_rect := Rect2(-half, half * 2.0)
+	var local_a := inv_xf * from_world
+	var local_b := inv_xf * to_world
+	if local_rect.has_point(local_a) or local_rect.has_point(local_b):
+		return true
+	return _segment_intersects_local_rect(local_a, local_b, local_rect)
 
 
 func reset_for_echo_loop() -> void:
@@ -186,8 +317,10 @@ func _evaluate_switch_active() -> bool:
 
 func _set_state(new_state: State, with_sfx: bool) -> void:
 	var changed := _state != new_state
+	var was_hazardous := (_state == State.ON or _state == State.WARNING)
 	_state = new_state
 	_blink_elapsed = 0.0
+	var is_hazardous := (_state == State.ON or _state == State.WARNING)
 
 	var is_deadly := (_state == State.ON)
 	if kill_zone != null:
@@ -224,6 +357,9 @@ func _set_state(new_state: State, with_sfx: bool) -> void:
 	if not changed:
 		return
 
+	if was_hazardous != is_hazardous and is_inside_tree():
+		get_tree().call_group(&"navigation_agents", &"refresh_dynamic_obstacles")
+
 	match _state:
 		State.ON:
 			activated.emit()
@@ -233,3 +369,59 @@ func _set_state(new_state: State, with_sfx: bool) -> void:
 			warning_started.emit()
 		State.OFF:
 			deactivated.emit()
+
+
+func _get_beam_collider() -> CollisionShape2D:
+	if kill_zone == null:
+		return null
+	for child in kill_zone.get_children():
+		if child is CollisionShape2D:
+			return child as CollisionShape2D
+	return null
+
+
+func _get_beam_transform() -> Transform2D:
+	var col := _get_beam_collider()
+	if col != null:
+		return col.global_transform
+	if kill_zone != null:
+		return kill_zone.global_transform
+	return global_transform
+
+
+func _get_beam_half_extents() -> Vector2:
+	var col := _get_beam_collider()
+	if col != null and col.shape != null:
+		if col.shape is RectangleShape2D:
+			return (col.shape as RectangleShape2D).size * 0.5
+		if col.shape is CircleShape2D:
+			var r := (col.shape as CircleShape2D).radius
+			return Vector2(r, r)
+	return Vector2(7.0, 3.0)
+
+
+func _segment_intersects_local_rect(a: Vector2, b: Vector2, rect: Rect2) -> bool:
+	var t_min := 0.0
+	var t_max := 1.0
+	var d := b - a
+	for axis in 2:
+		var origin := a.x if axis == 0 else a.y
+		var delta := d.x if axis == 0 else d.y
+		var min_bound := rect.position.x if axis == 0 else rect.position.y
+		var max_bound := rect.end.x if axis == 0 else rect.end.y
+		if is_zero_approx(delta):
+			if origin < min_bound or origin > max_bound:
+				return false
+		else:
+			var inv := 1.0 / delta
+			var t1 := (min_bound - origin) * inv
+			var t2 := (max_bound - origin) * inv
+			if t1 > t2:
+				var tmp := t1
+				t1 = t2
+				t2 = tmp
+			t_min = maxf(t_min, t1)
+			t_max = minf(t_max, t2)
+			if t_min > t_max:
+				return false
+	return true

@@ -58,24 +58,50 @@ func build_from_scene(
 	var space_state: PhysicsDirectSpaceState2D = null
 	if static_obstacle_mask != 0 and _reference_layer.is_inside_tree():
 		space_state = _reference_layer.get_world_2d().direct_space_state
-	var gates: Array[Node2D] = []
-	if context != null and context.is_inside_tree():
-		for gate_node in context.get_tree().get_nodes_in_group(&"bulkhead_gates"):
-			if gate_node is Node2D:
-				gates.append(gate_node as Node2D)
-
 	for x in range(union_rect.position.x, union_rect.end.x):
 		for y in range(union_rect.position.y, union_rect.end.y):
 			var cell := Vector2i(x, y)
 			var tile_blocked := _is_tile_cell_blocked(cell, physics_layer_index)
-			if tile_blocked:
+			if tile_blocked or _has_static_body_at_cell(cell, space_state, static_obstacle_mask):
 				_base_solid_cells[cell] = true
-				_astar.set_point_solid(cell, true)
-			elif _is_physics_cell_blocked(cell, space_state, static_obstacle_mask, gates):
 				_astar.set_point_solid(cell, true)
 
 	_has_grid = true
+	refresh_dynamic_obstacles(context)
 	return true
+
+
+func refresh_dynamic_obstacles(
+	context: Node,
+	laser_padding: float = 2.0,
+	include_warning_lasers: bool = true
+) -> void:
+	if not has_grid():
+		return
+	var region := _astar.region
+	for x in range(region.position.x, region.end.x):
+		for y in range(region.position.y, region.end.y):
+			var cell := Vector2i(x, y)
+			_astar.set_point_solid(cell, _base_solid_cells.has(cell))
+
+	if context == null or not context.is_inside_tree():
+		return
+	var tree := context.get_tree()
+	for gate_node in tree.get_nodes_in_group(&"bulkhead_gates"):
+		if not is_instance_valid(gate_node) or gate_node.is_queued_for_deletion():
+			continue
+		if gate_node is BulkheadGate:
+			var gate := gate_node as BulkheadGate
+			if not gate.is_open():
+				_mark_gate_cells(gate)
+
+	for laser_node in tree.get_nodes_in_group(&"laser_traps"):
+		if not is_instance_valid(laser_node) or laser_node.is_queued_for_deletion():
+			continue
+		if laser_node is LaserTrap:
+			var trap := laser_node as LaserTrap
+			if trap.is_hazard_active(include_warning_lasers):
+				set_world_rect_blocked(trap.get_beam_world_rect(laser_padding), true)
 
 
 func set_world_rect_blocked(world_rect: Rect2, blocked: bool) -> void:
@@ -209,38 +235,36 @@ func _is_tile_cell_blocked(cell: Vector2i, physics_layer_index: int) -> bool:
 	return not has_floor_tile
 
 
-func _is_physics_cell_blocked(
+func _has_static_body_at_cell(
 	cell: Vector2i,
 	space_state: PhysicsDirectSpaceState2D,
-	static_obstacle_mask: int,
-	gates: Array[Node2D] = []
+	static_obstacle_mask: int
 ) -> bool:
-	var world_center := cell_to_world(cell)
-	for gate_node in gates:
-		if not is_instance_valid(gate_node) or gate_node.is_queued_for_deletion():
-			continue
-		if gate_node is BulkheadGate:
-			var gate := gate_node as BulkheadGate
-			if not gate.is_open() and gate.contains_world_point(world_center):
-				return true
-
 	if space_state == null:
 		return false
 	var query := PhysicsPointQueryParameters2D.new()
-	query.position = world_center
+	query.position = cell_to_world(cell)
 	query.collision_mask = static_obstacle_mask
 	query.collide_with_bodies = true
 	query.collide_with_areas = false
 	for hit in space_state.intersect_point(query, 8):
 		var collider: Variant = hit.get("collider")
 		if collider is BulkheadGate:
-			# Trust logical open/closed state since deferred collider changes flush after this frame.
-			if (collider as BulkheadGate).is_open():
-				continue
-			return true
+			continue
 		if collider is StaticBody2D:
 			return true
 	return false
+
+
+func _mark_gate_cells(gate: BulkheadGate) -> void:
+	var search_rect := Rect2(gate.global_position - Vector2(16.0, 16.0), Vector2(32.0, 32.0))
+	var min_cell := world_to_cell(search_rect.position)
+	var max_cell := world_to_cell(search_rect.end)
+	for x in range(min_cell.x, max_cell.x + 1):
+		for y in range(min_cell.y, max_cell.y + 1):
+			var cell := Vector2i(x, y)
+			if _astar.is_in_boundsv(cell) and gate.contains_world_point(cell_to_world(cell)):
+				_astar.set_point_solid(cell, true)
 
 
 func _resolve_walkable_cell(cell: Vector2i) -> Vector2i:

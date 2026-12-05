@@ -16,9 +16,12 @@ func _run_all() -> void:
 	await _test_player_sprint_and_stamina_hud()
 	await _test_echo_recorder_spawns_hold_echo()
 	await _test_suicide_shoot_animation_and_shot_frame()
+	await _test_suicide_blood_vfx_and_flesh_sfx()
+	await _test_hazard_death_has_no_death_effect()
 	await _test_echo_recorder_cooldown_and_death_during_cd()
 	await _test_guard_ai_anti_gocek_and_lure()
 	await _test_guard_disengages_when_gate_locks()
+	await _test_guard_avoids_and_retreats_from_active_laser()
 	await _test_pressure_plate_and_bulkhead_gate()
 	await _test_wires_terminals_and_portals()
 	await _test_game_feel_camera_and_hit_stop()
@@ -243,6 +246,119 @@ func _test_suicide_shoot_animation_and_shot_frame() -> void:
 	rec.clear_echoes()
 	container.queue_free()
 	await process_frame
+
+
+func _test_suicide_blood_vfx_and_flesh_sfx() -> void:
+	var blood_res_path := "res://resources/sprites/blood_burst_frames.tres"
+	var blood_frames := load(blood_res_path) as SpriteFrames if ResourceLoader.exists(blood_res_path) else null
+	_assert_true(blood_frames != null, "Blood burst SpriteFrames resource loads cleanly")
+	if blood_frames != null:
+		for anim_name in [&"burst_1", &"burst_2", &"burst_3"]:
+			_assert_true(blood_frames.has_animation(anim_name), "Blood SpriteFrames has animation " + String(anim_name))
+			if blood_frames.has_animation(anim_name):
+				_assert_eq(blood_frames.get_animation_loop(anim_name), false, "Blood animation does not loop: " + String(anim_name))
+				for idx in range(blood_frames.get_frame_count(anim_name)):
+					var tex := blood_frames.get_frame_texture(anim_name, idx) as AtlasTexture
+					_assert_true(tex != null and tex.region != Rect2(500, 400, 100, 100), "Blood animation excludes stray frame 29: %s[%d]" % [String(anim_name), idx])
+
+	var mc_scene := load("res://scenes/characters/mc.tscn") as PackedScene
+	var mc := mc_scene.instantiate() as CharacterBody2D
+	var rec := mc.get_node("EchoRecorderComponent") as EchoRecorderComponent
+	var flesh_sfx: Variant = rec.get(&"suicide_flesh_explosion_sfx")
+	_assert_true(flesh_sfx is AudioStream and (flesh_sfx as AudioStream).resource_path == "res://assets/sprites/ledakan_dagaing.mp3", "EchoRecorderComponent defaults suicide_flesh_explosion_sfx to ledakan_dagaing.mp3")
+	_assert_eq(rec.get(&"play_hazard_death_effects"), false, "EchoRecorderComponent defaults play_hazard_death_effects to false")
+	mc.queue_free()
+
+	await _cleanup_root_effects()
+	var container := Node2D.new()
+	root.add_child(container)
+	var teleport_sfx := load("res://assets/audio/sfx/free_game_sfx_sampler/09_SciFi_Portals_Magic/scifi_magic_teleport_01.wav") as AudioStream
+	EchoEffects.spawn_suicide_shot_impact(container, Vector2(40, 40), teleport_sfx)
+	await process_frame
+
+	var found_blood_sprite := false
+	var found_blood_particles := false
+	var found_teleport_audio := false
+	for child in root.get_children():
+		if child.name == &"GameManager" or child == container:
+			continue
+		if child is AudioStreamPlayer2D and (child as AudioStreamPlayer2D).stream == teleport_sfx:
+			found_teleport_audio = true
+		if child is AnimatedSprite2D and (child as AnimatedSprite2D).sprite_frames == blood_frames and blood_frames != null:
+			found_blood_sprite = true
+		if child is CPUParticles2D:
+			found_blood_particles = true
+		for sub in child.get_children():
+			if sub is AnimatedSprite2D and (sub as AnimatedSprite2D).sprite_frames == blood_frames and blood_frames != null:
+				found_blood_sprite = true
+			if sub is CPUParticles2D:
+				found_blood_particles = true
+
+	_assert_true(found_blood_sprite, "Shoot impact spawns animated blood burst from NEw pack blood")
+	_assert_true(found_blood_particles, "Shoot impact spawns CPUParticles2D blood droplets")
+	_assert_eq(found_teleport_audio, false, "Shoot impact does not play scifi_magic_teleport_01.wav")
+
+	await create_timer(0.14).timeout
+	var found_flesh_audio := false
+	for child in root.get_children():
+		if child is AudioStreamPlayer2D:
+			var stream := (child as AudioStreamPlayer2D).stream
+			if stream != null and stream.resource_path == "res://assets/sprites/ledakan_dagaing.mp3":
+				found_flesh_audio = true
+	_assert_true(found_flesh_audio, "Shoot impact plays ledakan_dagaing.mp3 after shot sound")
+
+	container.queue_free()
+	await _cleanup_root_effects()
+
+
+func _test_hazard_death_has_no_death_effect() -> void:
+	await _cleanup_root_effects()
+	var mc_scene := load("res://scenes/characters/mc.tscn") as PackedScene
+	var laser_scene := load("res://scenes/interactables/laser_trap.tscn") as PackedScene
+	var container := Node2D.new()
+	root.add_child(container)
+
+	var mc := mc_scene.instantiate() as CharacterBody2D
+	mc.position = Vector2(10, 10)
+	container.add_child(mc)
+	var rec := mc.get_node("EchoRecorderComponent") as EchoRecorderComponent
+	rec.respawn_delay = 0.08
+	rec.set_spawn_position(Vector2(10, 10))
+	mc.global_position = Vector2(52, 24)
+	rec._physics_process(0.016)
+
+	var laser := laser_scene.instantiate() as LaserTrap
+	laser.position = Vector2(52, 24)
+	laser.play_sfx = false
+	container.add_child(laser)
+
+	var respawn_state := {"done": false}
+	rec.respawned.connect(func(_pos: Vector2) -> void: respawn_state["done"] = true, CONNECT_ONE_SHOT)
+	laser.kill_zone._try_kill_body(mc)
+	await process_frame
+
+	var death_fx_count := 0
+	for child in root.get_children():
+		if child.name == &"GameManager" or child == container:
+			continue
+		if child is EchoPulseVfx or child is AnimatedSprite2D or child is CPUParticles2D or child is AudioStreamPlayer2D:
+			death_fx_count += 1
+		elif child is Node2D:
+			death_fx_count += 1
+
+	_assert_eq(death_fx_count, 0, "Laser/enemy death spawns no blood, burst, dissolve, or death SFX")
+
+	var safety := 0
+	while not respawn_state["done"] and safety < 60:
+		await process_frame
+		safety += 1
+	_assert_true(bool(respawn_state["done"]), "MC still respawns cleanly after laser death")
+	_assert_eq(mc.global_position, Vector2(10, 10), "MC returns to spawn after laser death")
+	_assert_eq(rec.get_active_echo_count(), 1, "Echo still spawns after laser death")
+
+	rec.clear_echoes()
+	container.queue_free()
+	await _cleanup_root_effects()
 
 
 func _test_echo_recorder_cooldown_and_death_during_cd() -> void:
@@ -1124,6 +1240,112 @@ func _test_guard_disengages_when_gate_locks() -> void:
 		await physics_frame
 	_assert_true(ai._target_node == null, "Guard clears target lock after gate closes and blocks chase")
 	_assert_true(ai.get_state() != GuardAIController.State.CHASE and ai.get_state() != GuardAIController.State.ALERT, "Guard leaves CHASE/ALERT instead of staying locked on player at closed gate")
+
+	lvl2.queue_free()
+	await process_frame
+
+
+func _test_guard_avoids_and_retreats_from_active_laser() -> void:
+	var lvl2_packed := load("res://scenes/levels/level_02.tscn") as PackedScene
+	var laser_scene := load("res://scenes/interactables/laser_trap.tscn") as PackedScene
+	if lvl2_packed == null or laser_scene == null:
+		_assert_true(false, "level_02.tscn and laser_trap.tscn load for laser avoidance test")
+		return
+
+	var lvl2 := lvl2_packed.instantiate()
+	root.add_child(lvl2)
+	await physics_frame
+
+	var plate_a := lvl2.get_node("PlateA") as InteractButton
+	var gate_top := lvl2.get_node("ExitGateTop") as BulkheadGate
+	var mc := lvl2.get_node("MC") as CharacterBody2D
+	var guard := lvl2.get_node("YellowGuard") as CharacterBody2D
+	var ai := guard.get_node("GuardAIController") as GuardAIController
+	var input_ctrl := mc.get_node("PlayerInputController")
+	input_ctrl.set_physics_process(false)
+
+	# Open ExitGateTop so the 1-tile doorway at (88, 104) is open, then place a vertical LaserTrap inside it.
+	plate_a.set_pressed(true, false)
+	await physics_frame
+	await physics_frame
+	_assert_eq(gate_top.is_open(), true, "ExitGateTop opens for laser corridor test")
+
+	var door_laser := laser_scene.instantiate() as LaserTrap
+	door_laser.position = Vector2(88, 104)
+	door_laser.mode = LaserTrap.Mode.SWITCH_CONTROLLED
+	door_laser.start_active = false
+	door_laser.play_sfx = false
+	lvl2.add_child(door_laser)
+	await physics_frame
+
+	# 1. With laser OFF, Guard spots MC across (88, 104) and begins ALERT -> CHASE.
+	guard.global_position = Vector2(114, 104)
+	mc.global_position = Vector2(58, 104)
+	ai._look_dir = Vector2.LEFT
+	ai.refresh_navigation_grid()
+	ai._navigator.find_world_path(Vector2(114, 104), Vector2(58, 104), true)
+	_assert_eq(ai._navigator.did_last_path_reach_goal(), true, "A* reaches across doorway while LaserTrap is OFF")
+
+	ai._scan_vision(0.016)
+	_assert_eq(ai.get_state(), GuardAIController.State.ALERT, "Guard alerts on MC while LaserTrap is OFF")
+	for _i in range(28):
+		await physics_frame
+	_assert_eq(ai.get_state(), GuardAIController.State.CHASE, "Guard enters CHASE while LaserTrap is OFF")
+
+	# 2. Activate LaserTrap (State.ON): A* blocks, Guard disengages from chase, and never crosses x <= 88.
+	door_laser._set_state(LaserTrap.State.ON, false)
+	ai._navigator.find_world_path(guard.global_position, Vector2(58, 104), true)
+	_assert_eq(ai._navigator.did_last_path_reach_goal(), false, "A* blocks doorway when LaserTrap turns ON")
+
+	var min_guard_x := guard.global_position.x
+	for _j in range(36):
+		await physics_frame
+		min_guard_x = minf(min_guard_x, guard.global_position.x)
+
+	_assert_true(min_guard_x > 92.0, "Guard stops before active LaserTrap instead of walking through; min_x=" + str(min_guard_x))
+	_assert_true(ai.get_state() != GuardAIController.State.CHASE and ai.get_state() != GuardAIController.State.ALERT, "Guard cancels CHASE/ALERT when blocked by active LaserTrap")
+	_assert_true(ai._target_node == null, "Guard clears target lock when active LaserTrap blocks chase")
+
+	# 3. Place Guard right beside active LaserTrap -> Guard actively retreats away from the beam.
+	guard.global_position = Vector2(96, 104)
+	ai._look_dir = Vector2.LEFT
+	var start_dist := guard.global_position.distance_to(door_laser.global_position)
+	for _k in range(25):
+		await physics_frame
+	var end_dist := guard.global_position.distance_to(door_laser.global_position)
+	_assert_true(end_dist > start_dist + 8.0, "Guard retreats away from active LaserTrap (start_dist=%.1f, end_dist=%.1f)" % [start_dist, end_dist])
+
+	# 4. Guard does not re-aggro on MC across an already active LaserTrap.
+	guard.global_position = Vector2(106, 104)
+	mc.global_position = Vector2(68, 104)
+	ai._set_target(null)
+	ai._set_state(GuardAIController.State.PATROL)
+	ai._look_dir = Vector2.LEFT
+	ai._scan_vision(0.016)
+	_assert_eq(ai.get_state(), GuardAIController.State.PATROL, "Guard stays in PATROL and ignores unreachable MC behind active LaserTrap")
+
+	# 5. WARNING state also blocks A* path and deters Guard before beam fires.
+	door_laser._set_state(LaserTrap.State.WARNING, false)
+	ai._navigator.find_world_path(Vector2(114, 104), Vector2(58, 104), true)
+	_assert_eq(ai._navigator.did_last_path_reach_goal(), false, "A* blocks doorway during LaserTrap WARNING state")
+
+	# 6. Geometric fallback works even when use_astar is disabled.
+	ai.use_astar = false
+	door_laser._set_state(LaserTrap.State.ON, false)
+	guard.global_position = Vector2(96, 104)
+	ai._set_target(mc)
+	ai._last_known_pos = mc.global_position
+	ai._set_state(GuardAIController.State.CHASE)
+	for _m in range(15):
+		await physics_frame
+	_assert_true(guard.global_position.x > 100.0, "Guard still backs off from active LaserTrap when use_astar is false")
+	_assert_true(ai.get_state() != GuardAIController.State.CHASE, "Guard cancels CHASE across LaserTrap even when use_astar is false")
+	ai.use_astar = true
+
+	# 7. Turn LaserTrap OFF again -> A* path opens immediately.
+	door_laser._set_state(LaserTrap.State.OFF, false)
+	ai._navigator.find_world_path(Vector2(114, 104), Vector2(58, 104), true)
+	_assert_eq(ai._navigator.did_last_path_reach_goal(), true, "A* reopens doorway once LaserTrap turns OFF")
 
 	lvl2.queue_free()
 	await process_frame
