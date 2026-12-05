@@ -109,6 +109,19 @@ func is_invincible() -> bool:
 	return _invincible_timer > 0.0
 
 
+func get_spawn_position() -> Vector2:
+	return _spawn_position
+
+
+func set_spawn_position(new_pos: Vector2, reset_recording: bool = true, clear_existing_echoes: bool = true) -> void:
+	_spawn_position = new_pos
+	if reset_recording:
+		_recording.clear()
+		_interact_queued = false
+	if clear_existing_echoes:
+		clear_echoes()
+
+
 func is_on_cooldown() -> bool:
 	return _cooldown_timer > 0.0
 
