@@ -181,6 +181,11 @@ func _trigger_portal_entry(body: Node2D) -> void:
 	if not is_inside_tree():
 		return
 	var gm := get_node_or_null("/root/GameManager")
+	if ending_id != &"" and gm != null and gm.has_method(&"trigger_ending"):
+		_transitioning = true
+		var target_ending_scene := next_scene_path if has_path else ""
+		gm.call_deferred(&"trigger_ending", ending_id, target_ending_scene)
+		return
 	if has_packed:
 		if use_fade_transition and gm != null:
 			gm.call_deferred(&"transition_to_packed", next_scene)

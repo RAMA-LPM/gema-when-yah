@@ -7,7 +7,6 @@
 [ext_resource type="Texture2D" uid="uid://ddje3vbgylm4d" path="res://assets/ui/homescreen/logo_gema.svg" id="4_logo_svg"]
 [ext_resource type="Shader" uid="uid://ojhsau8v3x83" path="res://shaders/ui/logo_glitch.gdshader" id="5_shader_glitch"]
 [ext_resource type="Script" uid="uid://c4f04y8e1hm4t" path="res://scripts/ui/menu_focus_indicator.gd" id="6_script_focus"]
-[ext_resource type="AudioStream" uid="uid://bokpa1vmx84mh" path="res://assets/audio/bgm/bgm_homescreen.mp3" id="7_ewig4"]
 
 [sub_resource type="Gradient" id="Gradient_spotlight"]
 offsets = PackedFloat32Array(0, 0.55, 1)
@@ -255,8 +254,3 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(0.0352941, 0.0431373, 0.054902, 0)
-
-[node name="BGMPlayer" type="AudioStreamPlayer" parent="." unique_id=801963829]
-stream = ExtResource("7_ewig4")
-volume_db = -6.0
-autoplay = true

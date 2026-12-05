@@ -232,13 +232,13 @@ press_sfx = ExtResource("23_btn_sfx")
 [node name="Out" parent="Interactables" node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("4_portal")]
 position = Vector2(9, 497)
 trigger_buttons = [NodePath("../InteractButton2")]
-next_scene_path = "res://scenes/ui/home_screen.tscn"
+next_scene_path = "res://scenes/ui/ending_screen.tscn"
 ending_id = &"escape"
 
 [node name="EchoCore" parent="Interactables" node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("5_core")]
 position = Vector2(96, 497)
 trigger_buttons = [NodePath("../InteractButton2")]
-next_scene_path = "res://scenes/ui/home_screen.tscn"
+next_scene_path = "res://scenes/ui/ending_screen.tscn"
 ending_id = &"reboot"
 
 [node name="Gates" type="Node2D" parent="."]

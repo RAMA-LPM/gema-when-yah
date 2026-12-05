@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://ovs3hd8hypqy"]
+
+[ext_resource type="Script" uid="uid://bdalywaul272w" path="res://scripts/autoload/music_manager.gd" id="1_6lml3"]
+
+[node name="MusicManager" type="Node" unique_id=1049486484]
+process_mode = 3
+script = ExtResource("1_6lml3")
+
+[node name="DeckA" type="AudioStreamPlayer" parent="." unique_id=52411551]
+volume_db = -48.0
+bus = &"BGM"
+
+[node name="DeckB" type="AudioStreamPlayer" parent="." unique_id=707041121]
+volume_db = -48.0
+bus = &"BGM"

@@ -160,6 +160,7 @@ reset_on_echo_loop = false
 [node name="Out" parent="." unique_id=787430340 node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("6_gate")]
 position = Vector2(-71, 167)
 trigger_buttons = [NodePath("../PortalButton")]
+next_scene_path = "res://scenes/levels/level_04.tscn"
 
 [node name="MC" parent="." unique_id=265447075 instance=ExtResource("2_epypp")]
 position = Vector2(24, -13)

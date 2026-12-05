@@ -156,6 +156,7 @@ script = ExtResource("7_mf6hd")
 [node name="Out" parent="." unique_id=1626362545 instance=ExtResource("9_eqf4o")]
 position = Vector2(192, 7)
 start_open = true
+next_scene_path = "res://scenes/levels/level5.tscn"
 
 [node name="YellowGuard" type="CharacterBody2D" parent="." unique_id=304625007 groups=["enemy"]]
 position = Vector2(120, -9)

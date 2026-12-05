@@ -304,12 +304,21 @@ func _on_mulai_pressed() -> void:
 	EchoEffects.play_ui_sfx(self, ui_confirm_sfx, -6.0)
 	echo_trace_layer.trigger_burst()
 
+	var target_path := game_scene_path if ResourceLoader.exists(game_scene_path) else "res://scenes/levels/level_01.tscn"
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and ResourceLoader.exists(target_path):
+		var delay_tw := create_tween()
+		delay_tw.tween_interval(0.28)
+		delay_tw.finished.connect(func() -> void:
+			gm.call(&"start_new_campaign", target_path)
+		)
+		return
+
 	transition_overlay.visible = true
 	transition_overlay.color = Color(0.035, 0.043, 0.055, 0.0)
 	var fade := create_tween()
 	fade.tween_property(transition_overlay, "color:a", 1.0, 0.45).set_delay(0.1).set_ease(Tween.EASE_IN_OUT)
 	fade.finished.connect(func() -> void:
-		var target_path := game_scene_path if ResourceLoader.exists(game_scene_path) else "res://scenes/levels/level_03.tscn"
 		if ResourceLoader.exists(target_path):
 			get_tree().change_scene_to_file(target_path)
 		else:

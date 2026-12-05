@@ -27,6 +27,7 @@ func _run_all() -> void:
 	await _test_level03_real_physics_door_passthrough()
 	await _test_traps_and_acoustic_alerts()
 	await _test_checkpoint_and_level05()
+	await _test_music_transitions_ending_and_credits()
 	await _test_existing_scenes_load_cleanly()
 	await _cleanup_root_effects()
 
@@ -1028,9 +1029,54 @@ func _test_checkpoint_and_level05() -> void:
 		await process_frame
 
 
+func _test_music_transitions_ending_and_credits() -> void:
+	var music_mgr := root.get_node_or_null("MusicManager")
+	_assert_true(music_mgr != null, "MusicManager autoload is registered")
+	if music_mgr != null:
+		var home_track: Dictionary = music_mgr.call(&"resolve_track_for_scene", "res://scenes/ui/home_screen.tscn")
+		_assert_eq(String(home_track.get("path", "")), "res://assets/audio/bgm/bgm_homescreen.mp3", "MusicManager resolves bgm_homescreen.mp3 for HomeScreen")
+		var lvl1_track: Dictionary = music_mgr.call(&"resolve_track_for_scene", "res://scenes/levels/level_01.tscn")
+		_assert_true(not String(lvl1_track.get("path", "")).is_empty(), "MusicManager resolves valid BGM track for Level 1")
+
+	var gm := root.get_node_or_null("GameManager")
+	if gm != null:
+		var card1: Dictionary = gm.call(&"get_level_title_card", "res://scenes/levels/level_01.tscn")
+		_assert_true(not String(card1.get("title", "")).is_empty(), "GameManager defines Sector 01 title card")
+		var card5: Dictionary = gm.call(&"get_level_title_card", "res://scenes/levels/level5.tscn")
+		_assert_true(not String(card5.get("title", "")).is_empty(), "GameManager defines Sector 05 title card")
+
+		gm.call(&"set_ending_id", &"reboot")
+		_assert_eq(gm.call(&"get_ending_id"), &"reboot", "GameManager stores pending ending_id")
+
+		var ending_packed := load("res://scenes/ui/ending_screen.tscn") as PackedScene
+		_assert_true(ending_packed != null, "EndingScreen scene loads cleanly")
+		if ending_packed != null:
+			var ending := ending_packed.instantiate() as EndingScreen
+			root.add_child(ending)
+			_assert_eq(ending.get_active_ending_id(), &"reboot", "EndingScreen displays reboot ending when set in GameManager")
+			ending.queue_free()
+			await process_frame
+
+		gm.call(&"reset_run_stats")
+		_assert_eq(gm.call(&"get_ending_id"), &"", "GameManager clears ending_id on reset_run_stats")
+
+	var credits_packed := load("res://scenes/ui/credits_screen.tscn") as PackedScene
+	_assert_true(credits_packed != null, "CreditsScreen scene loads cleanly")
+	if credits_packed != null:
+		var credits := credits_packed.instantiate() as CreditsScreen
+		root.add_child(credits)
+		await process_frame
+		_assert_true(credits.get_node_or_null("ScrollViewport/ScrollContent/Member1") != null, "CreditsScreen contains team member entries")
+		_assert_true(credits.get_node_or_null("ScrollViewport/ScrollContent/AssetSprites") != null, "CreditsScreen contains original asset credit entries")
+		credits.queue_free()
+		await process_frame
+
+
 func _test_existing_scenes_load_cleanly() -> void:
 	for path in [
 		"res://scenes/ui/home_screen.tscn",
+		"res://scenes/ui/ending_screen.tscn",
+		"res://scenes/ui/credits_screen.tscn",
 		"res://scenes/levels/level_03.tscn",
 		"res://scenes/levels/level5.tscn",
 		"res://scenes/levels/test_arena.tscn",
@@ -1047,7 +1093,7 @@ func _test_existing_scenes_load_cleanly() -> void:
 func _cleanup_root_effects() -> void:
 	await process_frame
 	for child in root.get_children():
-		if child.name != &"GameManager":
+		if child.name != &"GameManager" and child.name != &"MusicManager":
 			child.queue_free()
 	await process_frame
 	await process_frame

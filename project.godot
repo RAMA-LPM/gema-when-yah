@@ -15,9 +15,14 @@ run/main_scene="res://scenes/ui/home_screen.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
 config/icon="res://icon.svg"
 
+[audio]
+
+buses/default_bus_layout="uid://evvlwf6bqg0j"
+
 [autoload]
 
 GameManager="*res://scripts/autoload/game_manager.gd"
+MusicManager="*uid://ovs3hd8hypqy"
 
 [input]
 

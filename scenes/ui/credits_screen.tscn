@@ -1,0 +1,313 @@
+[gd_scene format=3 uid="uid://cmos5x5j4in8a"]
+
+[ext_resource type="Script" uid="uid://b1l4yqymvubbr" path="res://scripts/ui/credits_screen.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://b3gknt7kqj3i4" path="res://scripts/ui/echo_trace_layer.gd" id="2_trace"]
+[ext_resource type="Texture2D" uid="uid://ddje3vbgylm4d" path="res://assets/ui/homescreen/logo_gema.svg" id="3_logo"]
+
+[sub_resource type="Gradient" id="Gradient_bg"]
+offsets = PackedFloat32Array(0, 0.65, 1)
+colors = PackedColorArray(0.082, 0.102, 0.133, 0.38, 0.047, 0.058, 0.074, 0.16, 0.035, 0.043, 0.055, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_bg"]
+gradient = SubResource("Gradient_bg")
+width = 512
+height = 512
+fill = 1
+fill_from = Vector2(0.5, 0.45)
+fill_to = Vector2(0.5, 0.02)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn"]
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+bg_color = Color(0.06, 0.075, 0.095, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.784, 0.616, 0.329, 0.65)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="CreditsScreen" type="Control" unique_id=16580792]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="BgBase" type="ColorRect" parent="." unique_id=594232686]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0352941, 0.0431373, 0.054902, 1)
+
+[node name="BgGlow" type="TextureRect" parent="." unique_id=344941599]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_bg")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EchoTraceLayer" type="Control" parent="." unique_id=174182910]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_trace")
+
+[node name="ScrollViewport" type="Control" parent="." unique_id=861124060]
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -64.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ScrollContent" type="VBoxContainer" parent="ScrollViewport" unique_id=2044996226]
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 0
+offset_right = 760.0
+offset_bottom = 1180.0
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="LogoHolder" type="CenterContainer" parent="ScrollViewport/ScrollContent" unique_id=558397420]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="LogoTexture" type="TextureRect" parent="ScrollViewport/ScrollContent/LogoHolder" unique_id=476117519]
+custom_minimum_size = Vector2(280, 96)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TaglineLabel" type="Label" parent="ScrollViewport/ScrollContent" unique_id=1928269751]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.784, 0.616, 0.329, 0.92)
+theme_override_font_sizes/font_size = 15
+text = "\"Kematian meninggalkan jejak.\""
+horizontal_alignment = 1
+
+[node name="Spacer1" type="Control" parent="ScrollViewport/ScrollContent" unique_id=78991186]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TeamHeader" type="Label" parent="ScrollViewport/ScrollContent" unique_id=1546582811]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.784, 0.616, 0.329, 1)
+theme_override_font_sizes/font_size = 16
+text = "—  TIM PENGEMBANG GEMA  —"
+horizontal_alignment = 1
+
+[node name="TeamDivider" type="CenterContainer" parent="ScrollViewport/ScrollContent" unique_id=2106174729]
+layout_mode = 2
+
+[node name="Line" type="ColorRect" parent="ScrollViewport/ScrollContent/TeamDivider" unique_id=1784606136]
+custom_minimum_size = Vector2(240, 2)
+layout_mode = 2
+color = Color(0.784, 0.616, 0.329, 0.55)
+
+[node name="Member1" type="Label" parent="ScrollViewport/ScrollContent" unique_id=1813701074]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.96, 0.98, 1)
+theme_override_font_sizes/font_size = 20
+text = "Amirul Nur Cahyo"
+horizontal_alignment = 1
+
+[node name="Role1" type="Label" parent="ScrollViewport/ScrollContent" unique_id=1700162572]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.7, 0.76, 1)
+theme_override_font_sizes/font_size = 14
+text = "Game Director • HomeScreen UI • Traps & Systems • Level 1"
+horizontal_alignment = 1
+
+[node name="Member2" type="Label" parent="ScrollViewport/ScrollContent" unique_id=1391514856]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.96, 0.98, 1)
+theme_override_font_sizes/font_size = 20
+text = "Anugerah Prima Alam Dwi Putra H"
+horizontal_alignment = 1
+
+[node name="Role2" type="Label" parent="ScrollViewport/ScrollContent" unique_id=929525289]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.7, 0.76, 1)
+theme_override_font_sizes/font_size = 14
+text = "Lead Gameplay Programmer • Echo & Sprint VFX/HUD • Level 4"
+horizontal_alignment = 1
+
+[node name="Member3" type="Label" parent="ScrollViewport/ScrollContent" unique_id=1519470668]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.96, 0.98, 1)
+theme_override_font_sizes/font_size = 20
+text = "Azizul Manal Gaumalanga"
+horizontal_alignment = 1
+
+[node name="Role3" type="Label" parent="ScrollViewport/ScrollContent" unique_id=970599242]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.7, 0.76, 1)
+theme_override_font_sizes/font_size = 14
+text = "Guard AI • Puzzle Physics & Lighting • Level 3"
+horizontal_alignment = 1
+
+[node name="Member4" type="Label" parent="ScrollViewport/ScrollContent" unique_id=961880006]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.96, 0.98, 1)
+theme_override_font_sizes/font_size = 20
+text = "Rama \"Aporla\" Alfira"
+horizontal_alignment = 1
+
+[node name="Role4" type="Label" parent="ScrollViewport/ScrollContent" unique_id=313219894]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.7, 0.76, 1)
+theme_override_font_sizes/font_size = 14
+text = "Project Setup • Narrative Design • Level 2"
+horizontal_alignment = 1
+
+[node name="Member5" type="Label" parent="ScrollViewport/ScrollContent" unique_id=132123007]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.96, 0.98, 1)
+theme_override_font_sizes/font_size = 20
+text = "Fathir Alif"
+horizontal_alignment = 1
+
+[node name="Role5" type="Label" parent="ScrollViewport/ScrollContent" unique_id=1991174102]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.7, 0.76, 1)
+theme_override_font_sizes/font_size = 14
+text = "Environment & Facility Decor • Game Tester • Level 5"
+horizontal_alignment = 1
+
+[node name="Spacer2" type="Control" parent="ScrollViewport/ScrollContent" unique_id=1725936425]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="AssetsHeader" type="Label" parent="ScrollViewport/ScrollContent" unique_id=263543637]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.9, 0.95, 1)
+theme_override_font_sizes/font_size = 16
+text = "—  KREDIT ASET & AUDIO ASLI  —"
+horizontal_alignment = 1
+
+[node name="AssetsDivider" type="CenterContainer" parent="ScrollViewport/ScrollContent" unique_id=615749349]
+layout_mode = 2
+
+[node name="Line" type="ColorRect" parent="ScrollViewport/ScrollContent/AssetsDivider" unique_id=325939647]
+custom_minimum_size = Vector2(240, 2)
+layout_mode = 2
+color = Color(0.35, 0.9, 0.95, 0.55)
+
+[node name="AssetSprites" type="Label" parent="ScrollViewport/ScrollContent" unique_id=1637040236]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.89, 0.93, 1)
+theme_override_font_sizes/font_size = 16
+text = "Sci-Fi Facility & Robot Lab Sprites (CC0)
+Murphy's Dad — murphysdad.itch.io"
+horizontal_alignment = 1
+
+[node name="AssetSfx" type="Label" parent="ScrollViewport/ScrollContent" unique_id=1979951870]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.89, 0.93, 1)
+theme_override_font_sizes/font_size = 16
+text = "50 Free Game SFX Sampler (Retro & Sci-Fi)
+OfflineForge — offlineforge.itch.io"
+horizontal_alignment = 1
+
+[node name="AssetBgm" type="Label" parent="ScrollViewport/ScrollContent" unique_id=172198913]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.89, 0.93, 1)
+theme_override_font_sizes/font_size = 16
+text = "HomeScreen BGM
+Music by everything_is_dead from Pixabay"
+horizontal_alignment = 1
+
+[node name="AssetExtraAudio" type="Label" parent="ScrollViewport/ScrollContent" unique_id=1319692776]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.89, 0.93, 1)
+theme_override_font_sizes/font_size = 16
+text = "Logo Glitch SFX & Additional Ambience
+Pixabay & Freesound Community"
+horizontal_alignment = 1
+
+[node name="AssetEngine" type="Label" parent="ScrollViewport/ScrollContent" unique_id=726543221]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.89, 0.93, 1)
+theme_override_font_sizes/font_size = 16
+text = "Game Engine
+Godot Engine 4.6"
+horizontal_alignment = 1
+
+[node name="Spacer3" type="Control" parent="ScrollViewport/ScrollContent" unique_id=693331757]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ClosingTitle" type="Label" parent="ScrollViewport/ScrollContent" unique_id=965875783]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 0.98, 1)
+theme_override_font_sizes/font_size = 24
+text = "Terima kasih telah bermain GEMA."
+horizontal_alignment = 1
+
+[node name="ClosingSub" type="Label" parent="ScrollViewport/ScrollContent" unique_id=2014710892]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.66, 0.72, 0.9)
+theme_override_font_sizes/font_size = 14
+text = "Dibuat dalam Game Jam 48 Jam"
+horizontal_alignment = 1
+
+[node name="FooterBar" type="HBoxContainer" parent="." unique_id=1471051692]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -54.0
+offset_right = -24.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="HintLabel" type="Label" parent="FooterBar" unique_id=372923712]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.58, 0.62, 0.68, 0.85)
+theme_override_font_sizes/font_size = 13
+text = "[ Tahan Spasi / S untuk percepat   •   Esc untuk kembali ke Menu ]"
+vertical_alignment = 1
+
+[node name="BtnMenu" type="Button" parent="FooterBar" unique_id=1185299589]
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 0.98, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn")
+text = "Kembali ke Menu"
