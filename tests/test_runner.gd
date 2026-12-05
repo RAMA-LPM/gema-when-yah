@@ -25,6 +25,7 @@ func _run_all() -> void:
 	await _test_props_and_level03_dressing()
 	await _test_level03_real_physics_door_passthrough()
 	await _test_traps_and_acoustic_alerts()
+	await _test_checkpoint_and_level05()
 	await _test_existing_scenes_load_cleanly()
 	await _cleanup_root_effects()
 
@@ -128,7 +129,7 @@ func _test_character_collision_layers() -> void:
 	_assert_eq(mc.collision_layer, 2, "MC collision_layer is Player (2)")
 	_assert_eq(mc.collision_mask, 1, "MC collision_mask is World (1)")
 	_assert_eq(echo.collision_layer, 4, "EchoClone collision_layer is Echo (4)")
-	_assert_eq(echo.collision_mask, 0, "EchoClone collision_mask is 0 (non-blocking)")
+	_assert_eq(echo.collision_mask, 1, "EchoClone collision_mask collides with World walls/gates only (1)")
 
 	var mc_sprite := mc.get_node("AnimatedSprite2D") as AnimatedSprite2D
 	var echo_sprite := echo.get_node("AnimatedSprite2D") as AnimatedSprite2D
@@ -249,7 +250,7 @@ func _test_guard_ai_anti_gocek_and_lure() -> void:
 		_assert_eq(ai.proximity_sense_radius, 36.0, "YellowGuard proximity_sense_radius is 36.0")
 		_assert_eq(ai.alert_telegraph_duration, 0.36, "YellowGuard alert_telegraph_duration is 0.36")
 		_assert_eq(ai.get_state(), GuardAIController.State.PATROL, "Guard starts in PATROL state")
-		_assert_true(not ai.is_in_group(&"sound_listeners"), "Guard relies on own detection, not remote Echo radar")
+		_assert_true(ai.is_in_group(&"sound_listeners") and ai.has_method(&"on_acoustic_pulse"), "Guard listens to acoustic NoiseTrap alarms cleanly")
 		guard.global_position = Vector2(180, 100)
 		ai.reset_for_echo_loop()
 		_assert_eq(ai.reset_position_on_echo, false, "Guard reset_position_on_echo defaults to false")
@@ -292,7 +293,7 @@ func _test_pressure_plate_and_bulkhead_gate() -> void:
 	_assert_true(plate_a.sprite != null and plate_a.indicator_light != null, "PressurePlate uses sprite and indicator light")
 	var pad_mat := plate_a.sprite.material as ShaderMaterial
 	var pad_mat_b := plate_b.sprite.material as ShaderMaterial
-	_assert_true(pad_mat != null, "PressurePlate uses button_pad_state ShaderMaterial")
+	_assert_true(pad_mat != null and pad_mat_b != null and pad_mat != pad_mat_b, "Each PressurePlate uses its own local ShaderMaterial")
 	if pad_mat != null:
 		_assert_eq(float(pad_mat.get_shader_parameter(&"is_active")), 0.0, "PressurePlate shader starts idle (0.0)")
 	_assert_eq(gate.collision_layer, 1, "BulkheadGate is on World layer (1)")
@@ -311,6 +312,8 @@ func _test_pressure_plate_and_bulkhead_gate() -> void:
 	_assert_eq(plate_a.sprite.frame, 1, "PressurePlate switches to pressed frame")
 	if pad_mat != null:
 		_assert_eq(float(pad_mat.get_shader_parameter(&"is_active")), 1.0, "PressurePlate shader activates (1.0) while pressed")
+	if pad_mat_b != null:
+		_assert_eq(float(pad_mat_b.get_shader_parameter(&"is_active")), 0.0, "Activating Plate A does not turn Plate B green")
 	_assert_eq(gate.is_open(), false, "Gate stays closed when only 1 of 2 plates is held")
 
 	plate_b._on_body_entered(mc_actor)
@@ -618,6 +621,19 @@ func _test_props_and_level03_dressing() -> void:
 			_assert_true(exit_right.sprite.global_position.x > exit_right.global_position.x + 10.0, "ExitRight slides outward to the right when open")
 			if gate_wire2 != null:
 				_assert_true(gate_wire2.default_color.is_equal_approx(gate_wire2.on_color), "GateWire2 turns green when GatePlate2 pressed")
+		var portal_btn := lvl3.get_node_or_null("PortalButton") as InteractButton
+		var out_portal := lvl3.get_node_or_null("Out") as PortalGate
+		_assert_true(portal_btn != null and out_portal != null, "Level 3 has PortalButton and Out PortalGate")
+		if portal_btn != null and out_portal != null:
+			_assert_eq(portal_btn.reset_on_echo_loop, false, "Level 3 PortalButton persists across echo loops")
+			_assert_eq(portal_btn.is_in_group(&"echo_resettable"), false, "Level 3 PortalButton is not in echo_resettable group")
+			portal_btn.set_pressed(true, false)
+			_assert_eq(out_portal.is_open(), true, "Out PortalGate opens when PortalButton pressed")
+			call_group(&"echo_resettable", &"reset_for_echo_loop")
+			_assert_eq(portal_btn.is_pressed(), true, "PortalButton stays pressed after echo loop reset")
+			_assert_eq(out_portal.is_open(), true, "Out PortalGate stays open after echo loop reset")
+			if gate_plate != null:
+				_assert_eq(gate_plate.is_pressed(), false, "GatePlate still resets on echo loop reset")
 		lvl3.queue_free()
 		await process_frame
 
@@ -654,6 +670,8 @@ func _test_level03_real_physics_door_passthrough() -> void:
 	await process_frame
 
 	_assert_eq(gate_plate.is_pressed(), true, "Real physics triggers GatePlate when Echo stands on it")
+	var gate_plate2 := lvl3.get_node("GatePlate2") as InteractButton
+	_assert_eq(float((gate_plate2.sprite.material as ShaderMaterial).get_shader_parameter(&"is_active")), 0.0, "Level 3 GatePlate2 shader stays off when only GatePlate is pressed")
 	_assert_eq(gate_top.is_open(), true, "ExitGateTop opens on real physics overlap")
 	_assert_eq(gate_bot.is_open(), true, "ExitGateBottom opens on real physics overlap")
 	_assert_eq(gate_top.collision_layer, 0, "ExitGateTop collision_layer clears after physics flush")
@@ -676,6 +694,27 @@ func _test_level03_real_physics_door_passthrough() -> void:
 		await physics_frame
 	mover.set_move_direction(Vector2.ZERO)
 	_assert_true(mc.global_position.x > -37.0, "MC walks cleanly through opened ExitGateBottom past x=-37; got x=" + str(mc.global_position.x))
+
+	# Release GatePlate so ExitGateTop closes again, then verify EchoClone is blocked by closed gate
+	echo.queue_free()
+	await physics_frame
+	await physics_frame
+	await process_frame
+	await physics_frame
+	_assert_eq(gate_top.is_open(), false, "ExitGateTop closes when Echo leaves GatePlate")
+
+	var blocked_echo := echo_scene.instantiate() as EchoClone
+	lvl3.add_child(blocked_echo)
+	blocked_echo.setup([
+		{"pos": Vector2(-20, 40), "anim": &"walk_left", "frame": 0, "interact": false},
+		{"pos": Vector2(-28, 40), "anim": &"walk_left", "frame": 1, "interact": false},
+		{"pos": Vector2(-36, 40), "anim": &"walk_left", "frame": 2, "interact": false},
+		{"pos": Vector2(-48, 40), "anim": &"walk_left", "frame": 3, "interact": false},
+		{"pos": Vector2(-60, 40), "anim": &"walk_left", "frame": 0, "interact": false},
+	], null, EchoClone.ReplayMode.HOLD_FINAL)
+	for _j in range(6):
+		await physics_frame
+	_assert_true(blocked_echo.global_position.x > -39.0, "EchoClone is stopped by closed ExitGateTop instead of clipping through; got x=" + str(blocked_echo.global_position.x))
 
 	lvl3.queue_free()
 	await process_frame
@@ -797,10 +836,113 @@ func _test_player_sprint_and_stamina_hud() -> void:
 	await process_frame
 
 
+func _test_checkpoint_and_level05() -> void:
+	var cp_scene := load("res://scenes/interactables/checkpoint.tscn") as PackedScene
+	_assert_true(cp_scene != null, "Checkpoint scene loads: res://scenes/interactables/checkpoint.tscn")
+	if cp_scene != null:
+		var container := Node2D.new()
+		root.add_child(container)
+
+		var mc_scene := load("res://scenes/characters/mc.tscn") as PackedScene
+		var mc := mc_scene.instantiate() as CharacterBody2D
+		mc.position = Vector2(10, 10)
+		container.add_child(mc)
+		var recorder := mc.get_node("EchoRecorderComponent") as EchoRecorderComponent
+		var initial_spawn := recorder.get_spawn_position()
+
+		var cp := cp_scene.instantiate() as Checkpoint
+		cp.position = Vector2(120, 80)
+		cp.save_sfx = null
+		container.add_child(cp)
+		_assert_eq(cp.collision_mask, 2, "Checkpoint collision_mask targets Player only (2)")
+
+		var echo_dummy := CharacterBody2D.new()
+		echo_dummy.add_to_group(&"player")
+		echo_dummy.add_to_group(&"echo")
+		container.add_child(echo_dummy)
+		cp._on_body_entered(echo_dummy)
+		_assert_eq(cp.is_activated(), false, "Checkpoint ignores EchoClone")
+		_assert_eq(recorder.get_spawn_position(), initial_spawn, "Checkpoint does not update spawn for EchoClone")
+
+		var signal_count := {"count": 0}
+		cp.activated.connect(func(_pos: Vector2) -> void: signal_count["count"] += 1)
+		cp._on_body_entered(mc)
+		_assert_eq(cp.is_activated(), true, "Checkpoint activates when living MC enters")
+		_assert_eq(recorder.get_spawn_position(), cp.global_position, "Checkpoint updates EchoRecorderComponent spawn position")
+		_assert_eq(signal_count["count"], 1, "Checkpoint emits activated once")
+
+		cp._on_body_entered(mc)
+		_assert_eq(signal_count["count"], 1, "One-shot Checkpoint does not re-trigger")
+
+		container.queue_free()
+		await process_frame
+
+	var lvl5_packed := load("res://scenes/levels/level5.tscn") as PackedScene
+	_assert_true(lvl5_packed != null, "Level 5 scene loads: res://scenes/levels/level5.tscn")
+	if lvl5_packed != null:
+		var lvl5 := lvl5_packed.instantiate()
+		root.add_child(lvl5)
+
+		var tile_layer := lvl5.get_node_or_null("TileMapLayer") as TileMapLayer
+		_assert_true(tile_layer != null and tile_layer.z_index < 0, "Level 5 TileMapLayer renders below floor interactables")
+
+		var rec := lvl5.get_node_or_null("MC/EchoRecorderComponent") as EchoRecorderComponent
+		_assert_true(rec != null, "Level 5 MC has EchoRecorderComponent")
+		if rec != null:
+			_assert_eq(rec.max_echoes, 2, "Level 5 sets max_echoes = 2")
+			_assert_eq(rec.echo_hold_duration, 16.0, "Level 5 sets echo_hold_duration = 16.0")
+
+		var cp_hall := lvl5.get_node_or_null("Interactables/CheckpointHall") as Checkpoint
+		var btn1 := lvl5.get_node_or_null("Interactables/InteractButton") as InteractButton
+		var btn2 := lvl5.get_node_or_null("Interactables/InteractButton2") as InteractButton
+		var plate_a := lvl5.get_node_or_null("Interactables/PlateA") as InteractButton
+		var out_portal := lvl5.get_node_or_null("Interactables/Out") as PortalGate
+		var echo_core := lvl5.get_node_or_null("Interactables/EchoCore") as PortalGate
+		var gate_cl := lvl5.get_node_or_null("Gates/GateCorridorLeft") as BulkheadGate
+		var gate_cr := lvl5.get_node_or_null("Gates/GateCorridorRight") as BulkheadGate
+		var gate_rt := lvl5.get_node_or_null("Gates/GateRightTop") as BulkheadGate
+		var gate_lt := lvl5.get_node_or_null("Gates/GateLeftTop") as BulkheadGate
+		var laser_core_l := lvl5.get_node_or_null("Traps/LaserCoreLeft") as LaserTrap
+		var laser_core_r := lvl5.get_node_or_null("Traps/LaserCoreRight") as LaserTrap
+
+		_assert_true(cp_hall != null, "Level 5 includes CheckpointHall")
+		_assert_true(btn1 != null and btn2 != null and plate_a != null, "Level 5 includes InteractButton, InteractButton2, and PlateA")
+		_assert_true(out_portal != null and out_portal.ending_id == &"escape", "Level 5 Out portal configured for escape ending")
+		_assert_true(echo_core != null and echo_core.ending_id == &"reboot", "Level 5 EchoCore configured for reboot ending")
+		_assert_true(gate_cl != null and gate_cl.trigger_buttons.size() == 1 and gate_cl.trigger_buttons[0] == btn1, "GateCorridorLeft wired to InteractButton")
+		_assert_true(gate_cr != null and gate_cr.trigger_buttons.size() == 1 and gate_cr.trigger_buttons[0] == btn1, "GateCorridorRight wired to InteractButton")
+		_assert_true(gate_rt != null and gate_rt.trigger_buttons.size() == 1 and gate_rt.trigger_buttons[0] == plate_a, "GateRightTop wired to PlateA")
+		_assert_true(gate_lt != null and gate_lt.trigger_buttons.size() == 1 and gate_lt.trigger_buttons[0] == btn2, "GateLeftTop wired to InteractButton2")
+		_assert_true(laser_core_l != null and laser_core_r != null, "Level 5 includes switch-controlled core lasers")
+
+		if btn1 != null and gate_cl != null and gate_cr != null:
+			gate_cl.slide_duration = 0.02
+			gate_cr.slide_duration = 0.02
+			btn1.set_pressed(true, false)
+			_assert_eq(gate_cl.is_open(), true, "Level 5 GateCorridorLeft opens on InteractButton")
+			_assert_eq(gate_cr.is_open(), true, "Level 5 GateCorridorRight opens on InteractButton")
+			await create_timer(0.12).timeout
+			_assert_true(gate_cl.sprite.global_position.x < gate_cl.global_position.x - 10.0, "Level 5 GateCorridorLeft slides outward left")
+			_assert_true(gate_cr.sprite.global_position.x > gate_cr.global_position.x + 10.0, "Level 5 GateCorridorRight slides outward right")
+
+		if btn2 != null and gate_lt != null and out_portal != null and echo_core != null and laser_core_l != null and laser_core_r != null:
+			_assert_eq(laser_core_l.is_active(), true, "Level 5 LaserCoreLeft starts active before InteractButton2")
+			btn2.set_pressed(true, false)
+			_assert_eq(gate_lt.is_open(), true, "Level 5 GateLeftTop opens on InteractButton2")
+			_assert_eq(out_portal.is_open(), true, "Level 5 Out portal opens on InteractButton2")
+			_assert_eq(echo_core.is_open(), true, "Level 5 EchoCore opens on InteractButton2")
+			_assert_eq(laser_core_l.is_active(), false, "Level 5 LaserCoreLeft turns off on InteractButton2")
+			_assert_eq(laser_core_r.is_active(), false, "Level 5 LaserCoreRight turns off on InteractButton2")
+
+		lvl5.queue_free()
+		await process_frame
+
+
 func _test_existing_scenes_load_cleanly() -> void:
 	for path in [
 		"res://scenes/ui/home_screen.tscn",
 		"res://scenes/levels/level_03.tscn",
+		"res://scenes/levels/level5.tscn",
 		"res://scenes/levels/test_arena.tscn",
 	]:
 		var packed := load(path) as PackedScene

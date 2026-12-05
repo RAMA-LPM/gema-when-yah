@@ -6,6 +6,7 @@
 [ext_resource type="Shader" uid="uid://4m16tvns725e" path="res://shaders/effects/button_pad_state.gdshader" id="4_shader"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_pad"]
+resource_local_to_scene = true
 shader = ExtResource("4_shader")
 shader_parameter/is_active = 0.0
 shader_parameter/idle_pad_color = Color(0.95, 0.36, 0.2, 1)

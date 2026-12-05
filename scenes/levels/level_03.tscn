@@ -154,6 +154,7 @@ texture_scale = 0.85
 
 [node name="PortalButton" parent="." unique_id=1011321972 instance=ExtResource("5_btn")]
 position = Vector2(124, -22)
+reset_on_echo_loop = false
 
 [node name="Out" parent="." unique_id=787430340 node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("6_gate")]
 position = Vector2(-71, 167)

@@ -10,6 +10,7 @@ signal expired(echo: EchoClone)
 @export var echo_light: PointLight2D
 @export var path_trail: Line2D
 @export var replay_mode: ReplayMode = ReplayMode.HOLD_FINAL
+@export var collide_with_world: bool = true
 
 @export_group("Lifetime & Idle Decay")
 @export_range(0.0, 60.0, 0.5) var idle_disappear_duration: float = 5.0
@@ -56,7 +57,7 @@ func setup(
 	_rebuild_path_trail()
 
 	if not _recording.is_empty():
-		_apply_sample(_recording[0], false)
+		_apply_sample(_recording[0], false, false)
 
 
 func restart_replay() -> void:
@@ -68,7 +69,7 @@ func restart_replay() -> void:
 	if sprite != null:
 		sprite.modulate = _base_sprite_modulate
 	if not _recording.is_empty():
-		_apply_sample(_recording[0], false)
+		_apply_sample(_recording[0], false, false)
 
 
 func is_holding() -> bool:
@@ -94,7 +95,7 @@ func _physics_process(delta: float) -> void:
 			EchoEffects.spawn_echo_pulse(self, global_position, Color(0.42, 0.85, 1.0, 0.45), 26.0, 0.35, 0.4)
 		_replay_index = 0
 
-	_apply_sample(_recording[_replay_index], true)
+	_apply_sample(_recording[_replay_index], true, true)
 	_replay_index += 1
 
 
@@ -103,7 +104,7 @@ func _enter_hold_state() -> void:
 	_pulse_timer = visual_pulse_interval * 0.5
 	_idle_hold_timer = idle_disappear_duration
 	var last_sample: Dictionary = _recording[_recording.size() - 1]
-	_apply_sample(last_sample, false)
+	_apply_sample(last_sample, false, true)
 	if sprite != null and sprite.sprite_frames != null:
 		var anim_str := String(last_sample.get("anim", &"idle_down"))
 		if anim_str.begins_with("walk_"):
@@ -151,8 +152,12 @@ func _tick_visual_pulse(delta: float) -> void:
 		EchoEffects.spawn_echo_pulse(self, global_position, Color(0.42, 0.85, 1.0, 0.42), 24.0, 0.4, 0.4)
 
 
-func _apply_sample(sample: Dictionary, allow_interact: bool = true) -> void:
-	global_position = sample.get("pos", global_position)
+func _apply_sample(sample: Dictionary, allow_interact: bool = true, use_physics_move: bool = true) -> void:
+	var target_pos: Vector2 = sample.get("pos", global_position)
+	if use_physics_move and collide_with_world and collision_mask != 0 and is_inside_tree():
+		_move_respecting_world(target_pos)
+	else:
+		global_position = target_pos
 
 	if sprite != null and sprite.sprite_frames != null:
 		var anim_name: StringName = sample.get("anim", &"idle_down")
@@ -163,6 +168,20 @@ func _apply_sample(sample: Dictionary, allow_interact: bool = true) -> void:
 
 	if allow_interact and bool(sample.get("interact", false)):
 		_trigger_overlapping_buttons()
+
+
+func _move_respecting_world(target_pos: Vector2) -> void:
+	var motion := target_pos - global_position
+	if motion.is_zero_approx():
+		global_position = target_pos
+		return
+	var collision := move_and_collide(motion)
+	if collision == null:
+		global_position = target_pos
+		return
+	var slide_motion := collision.get_remainder().slide(collision.get_normal())
+	if not slide_motion.is_zero_approx():
+		move_and_collide(slide_motion)
 
 
 func _trigger_overlapping_buttons() -> void:
