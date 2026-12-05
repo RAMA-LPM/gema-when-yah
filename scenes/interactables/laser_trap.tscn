@@ -1,0 +1,69 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/interactables/laser_trap.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/sci_fi_facility/lasers_spritesheet.png" id="2_tex"]
+[ext_resource type="Script" path="res://scripts/components/kill_zone_component.gd" id="3_kill"]
+[ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="4_light"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_off"]
+atlas = ExtResource("2_tex")
+region = Rect2(0, 96, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_on_0"]
+atlas = ExtResource("2_tex")
+region = Rect2(0, 32, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_on_1"]
+atlas = ExtResource("2_tex")
+region = Rect2(16, 32, 16, 16)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_laser"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_off")
+}],
+"loop": false,
+"name": &"off",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_on_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_on_1")
+}],
+"loop": true,
+"name": &"on",
+"speed": 10.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_beam"]
+size = Vector2(14, 6)
+
+[node name="LaserTrap" type="Node2D" node_paths=PackedStringArray("beam_sprite", "kill_zone", "laser_light")]
+script = ExtResource("1_script")
+beam_sprite = NodePath("BeamSprite")
+kill_zone = NodePath("KillZone")
+laser_light = NodePath("LaserLight")
+
+[node name="BeamSprite" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_laser")
+animation = &"on"
+autoplay = "on"
+
+[node name="KillZone" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("3_kill")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="KillZone"]
+shape = SubResource("RectangleShape2D_beam")
+debug_color = Color(1, 0.25, 0.2, 0.35)
+
+[node name="LaserLight" parent="." instance=ExtResource("4_light")]
+color = Color(1, 0.35, 0.3, 1)
+energy = 0.95
+texture_scale = 0.55

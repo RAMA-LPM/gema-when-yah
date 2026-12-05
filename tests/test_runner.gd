@@ -229,9 +229,10 @@ func _test_pressure_plate_and_bulkhead_gate() -> void:
 	_assert_eq(plate_a.require_interact_key, false, "PressurePlate does not require interact key")
 	_assert_eq(plate_a.stay_pressed, false, "PressurePlate does not stay pressed when vacated")
 	_assert_eq(plate_a.collision_mask, 6, "PressurePlate detects Player and Echo (mask 6)")
-	_assert_true(plate_a.get_node_or_null("PromptLabel") == null, "PressurePlate uses sprite indicator instead of text Label")
-	_assert_true(plate_a.step_hint_sprite != null and plate_a.step_hint_sprite.visible, "PressurePlate shows step hint sprite when unpressed")
+	_assert_true(plate_a.get_node_or_null("PromptLabel") == null, "PressurePlate has no text PromptLabel")
+	_assert_true(plate_a.sprite != null and plate_a.indicator_light != null, "PressurePlate uses sprite and indicator light")
 	var pad_mat := plate_a.sprite.material as ShaderMaterial
+	var pad_mat_b := plate_b.sprite.material as ShaderMaterial
 	_assert_true(pad_mat != null, "PressurePlate uses button_pad_state ShaderMaterial")
 	if pad_mat != null:
 		_assert_eq(float(pad_mat.get_shader_parameter(&"is_active")), 0.0, "PressurePlate shader starts idle (0.0)")
@@ -248,7 +249,7 @@ func _test_pressure_plate_and_bulkhead_gate() -> void:
 
 	plate_a._on_body_entered(echo_actor)
 	_assert_eq(plate_a.is_pressed(), true, "Echo activates PressurePlate A")
-	_assert_eq(plate_a.step_hint_sprite.visible, false, "PressurePlate hides step hint sprite while pressed")
+	_assert_eq(plate_a.sprite.frame, 1, "PressurePlate switches to pressed frame")
 	if pad_mat != null:
 		_assert_eq(float(pad_mat.get_shader_parameter(&"is_active")), 1.0, "PressurePlate shader activates (1.0) while pressed")
 	_assert_eq(gate.is_open(), false, "Gate stays closed when only 1 of 2 plates is held")
@@ -262,7 +263,9 @@ func _test_pressure_plate_and_bulkhead_gate() -> void:
 	plate_b._on_body_exited(mc_actor)
 	await process_frame
 	_assert_eq(plate_b.is_pressed(), false, "PressurePlate B releases when stepped off")
-	_assert_eq(plate_b.step_hint_sprite.visible, true, "PressurePlate restores step hint sprite on release")
+	_assert_eq(plate_b.sprite.frame, 0, "PressurePlate restores idle frame on release")
+	if pad_mat_b != null:
+		_assert_eq(float(pad_mat_b.get_shader_parameter(&"is_active")), 0.0, "PressurePlate shader restores idle (0.0) on release")
 	_assert_eq(gate.is_open(), false, "Gate closes immediately when plate is released")
 	_assert_eq(col.disabled, false, "BulkheadGate re-enables collider when closed")
 

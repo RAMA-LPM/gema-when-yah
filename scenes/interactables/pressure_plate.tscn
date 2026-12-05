@@ -1,13 +1,9 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3 uid="uid://6pinvhyv4gk5"]
 
-[ext_resource type="Script" path="res://scripts/interactables/interact_button.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/sprites/sci_fi_facility/button_large_spritesheet.png" id="2_tex"]
+[ext_resource type="Script" uid="uid://bwro44iairp2p" path="res://scripts/interactables/interact_button.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://cupd4br2icx04" path="res://assets/sprites/sci_fi_facility/button_large_spritesheet.png" id="2_tex"]
 [ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="3_light"]
-[ext_resource type="Shader" path="res://shaders/effects/button_pad_state.gdshader" id="4_shader"]
-[ext_resource type="Texture2D" path="res://assets/sprites/sci_fi_facility/plate_step_arrow.png" id="5_arrow"]
-
-[sub_resource type="CircleShape2D" id="CircleShape2D_plate"]
-radius = 9.0
+[ext_resource type="Shader" uid="uid://4m16tvns725e" path="res://shaders/effects/button_pad_state.gdshader" id="4_shader"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_pad"]
 shader = ExtResource("4_shader")
@@ -16,7 +12,10 @@ shader_parameter/idle_pad_color = Color(0.95, 0.36, 0.2, 1)
 shader_parameter/active_pad_color = Color(0.24, 0.94, 0.52, 1)
 shader_parameter/pulse_speed = 3.2
 
-[node name="PressurePlate" type="Area2D" node_paths=PackedStringArray("sprite", "step_hint_sprite", "indicator_light")]
+[sub_resource type="CircleShape2D" id="CircleShape2D_plate"]
+radius = 9.0
+
+[node name="PressurePlate" type="Area2D" unique_id=444837404 node_paths=PackedStringArray("sprite", "step_hint_sprite", "indicator_light")]
 z_index = -1
 collision_layer = 16
 collision_mask = 6
@@ -24,27 +23,21 @@ monitorable = false
 script = ExtResource("1_script")
 require_interact_key = false
 stay_pressed = false
-reset_on_echo_loop = true
 sprite = NodePath("Sprite2D")
-step_hint_sprite = NodePath("HintSprite")
+step_hint_sprite = NodePath("")
 indicator_light = NodePath("IndicatorLight")
 unpressed_light_color = Color(0.95, 0.58, 0.22, 1)
 pressed_light_color = Color(0.25, 0.95, 0.55, 1)
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=920109357]
 material = SubResource("ShaderMaterial_pad")
 texture = ExtResource("2_tex")
 hframes = 2
 
-[node name="HintSprite" type="Sprite2D" parent="."]
-z_index = 11
-position = Vector2(0, -13)
-texture = ExtResource("5_arrow")
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=617843499]
 shape = SubResource("CircleShape2D_plate")
 
-[node name="IndicatorLight" parent="." instance=ExtResource("3_light")]
+[node name="IndicatorLight" parent="." unique_id=1961323090 instance=ExtResource("3_light")]
 color = Color(0.95, 0.58, 0.22, 1)
 energy = 0.85
 texture_scale = 0.55
