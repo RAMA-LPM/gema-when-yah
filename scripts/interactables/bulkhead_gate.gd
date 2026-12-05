@@ -111,8 +111,8 @@ func _apply_visuals_and_collision(animate: bool, immediate_physics: bool = false
 	if occluder != null:
 		occluder.visible = not _is_open
 	if gate_light != null:
-		gate_light.color = Color(0.28, 0.92, 0.55, 1.0) if _is_open else Color(0.95, 0.30, 0.24, 1.0)
-		gate_light.energy = 0.55 if _is_open else 0.85
+		gate_light.color = Color(0.28, 0.92, 0.55, 1.0) if _is_open else Color(0.95, 0.22, 0.28, 1.0)
+		gate_light.energy = 0.45 if _is_open else 0.38
 
 	if sprite == null:
 		return
@@ -139,7 +139,8 @@ func _nudge_overlapping_players_out() -> void:
 		var body := node as CharacterBody2D
 		var delta := body.global_position - global_position
 		if absf(delta.x) < 12.0 and absf(delta.y) < 12.0:
+			var world_slide := global_transform.basis_xform(slide_offset)
 			var push_dir := Vector2.RIGHT if delta.x >= 0.0 else Vector2.LEFT
-			if absf(slide_offset.x) > absf(slide_offset.y):
+			if absf(world_slide.x) > absf(world_slide.y):
 				push_dir = Vector2.DOWN if delta.y >= 0.0 else Vector2.UP
 			body.global_position += push_dir * 12.0
