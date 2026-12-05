@@ -1,16 +1,22 @@
 class_name HomeScreen
 extends Control
-## Controller for the GEMA homescreen: responsive 1600x900 stage scaling, intro/idle animations, and menu navigation.
+## Pengontrol utama halaman HomeScreen GEMA:
+## - Mengatur skala layout Figma (1600x900) agar responsif di semua ukuran jendela
+## - Menjalankan animasi intro (pembuka) dan animasi idle (looping)
+## - Menangani navigasi menu ("Mulai" dan "Keluar") via keyboard & mouse
 
+# Konstanta ukuran desain asli di Figma dan warna teks menu
 const DESIGN_SIZE := Vector2(1600.0, 900.0)
 const MENU_REST_Y := 719.0
-const COLOR_TEXT_ACTIVE := Color(0.95, 0.96, 0.98, 1.0)
-const COLOR_TEXT_IDLE := Color(0.62, 0.65, 0.70, 0.85)
-const FOCUS_OFFSET_X := 36.0
+const COLOR_TEXT_ACTIVE := Color(0.95, 0.96, 0.98, 1.0) # Putih terang saat dipilih
+const COLOR_TEXT_IDLE := Color(0.62, 0.65, 0.70, 0.85)  # Abu-abu redup saat tidak dipilih
+const FOCUS_OFFSET_X := 36.0 # Jarak horizontal titik indikator dari sisi kiri teks tombol
 
+# Bisa diubah langsung lewat Inspector di Godot Editor
 @export_file("*.tscn") var game_scene_path: String = "res://scenes/test_arena.tscn"
-@export var menu_font: Font
+@export var menu_font: Font # Opsional: pasang font .ttf/.otf kustom di Inspector
 
+# Referensi node-node UI yang ada di scene home_screen.tscn
 @onready var stage: Control = $Stage
 @onready var bg_spotlight_glow: TextureRect = $BgSpotlightGlow
 @onready var bg_floor_grid: ColorRect = $Stage/BgFloorGrid
@@ -31,54 +37,68 @@ const FOCUS_OFFSET_X := 36.0
 @onready var focus_indicator: Control = $Stage/MenuFocusIndicator
 @onready var transition_overlay: ColorRect = $TransitionOverlay
 
+# State internal menu dan animasi
 var _buttons: Array[Button] = []
-var _selected_index: int = 0
-var _is_transitioning: bool = false
+var _selected_index: int = 0 # 0 = Mulai, 1 = Keluar
+var _is_transitioning: bool = false # Mengunci input saat sedang pindah scene / keluar
 var _indicator_tween: Tween
-var _glitch_base_x: Array[float] = []
-var _glitch_timer: float = 2.6
+var _glitch_base_x: Array[float] = [] # Posisi X asli tiap potongan glitch
+var _glitch_timer: float = 2.6 # Hitung mundur menuju kedipan glitch berikutnya
 
 
+# Dipanggil Godot 1 kali saat scene selesai dimuat ke Scene Tree
 func _ready() -> void:
 	_buttons = [btn_mulai, btn_keluar]
+
+	# Simpan posisi X awal dari keempat bar pemotong logo agar bisa kembali ke posisi semula
 	for cut in glitch_cuts:
 		_glitch_base_x.append(cut.position.x)
 
+	# Skala ulang Stage setiap ukuran jendela berubah
 	resized.connect(_update_stage_scale)
 	_update_stage_scale()
 
 	_setup_menu_typography()
 	_setup_menu_signals()
 	_prepare_intro_state()
+
+	# call_deferred menunggu layout VBoxContainer selesai dihitung sebelum menaruh titik indikator
 	call_deferred("_snap_indicator_to", _selected_index, false)
 	_play_intro_sequence()
 
 
+# Dipanggil setiap frame; delta = durasi antar-frame dalam detik
 func _process(delta: float) -> void:
 	if _is_transitioning:
 		return
 
+	# Kurangi timer; jika habis, picu kedipan glitch kecil pada logo GEMA lalu acak timer lagi
 	_glitch_timer -= delta
 	if _glitch_timer <= 0.0:
 		_glitch_timer = randf_range(3.2, 6.0)
 		_play_subtle_glitch_pulse()
 
 
+# Menangkap input keyboard yang belum ditangani UI lain
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_transitioning:
 		return
 
+	# Navigasi ke atas (Panah Atas / W), pakai modulo (%) agar berputar dari atas ke bawah
 	if event.is_action_pressed(&"ui_up") or event.is_action_pressed(&"move_up"):
 		_select_index((_selected_index - 1 + _buttons.size()) % _buttons.size())
 		get_viewport().set_input_as_handled()
+	# Navigasi ke bawah (Panah Bawah / S)
 	elif event.is_action_pressed(&"ui_down") or event.is_action_pressed(&"move_down"):
 		_select_index((_selected_index + 1) % _buttons.size())
 		get_viewport().set_input_as_handled()
+	# Tekan Enter / Space untuk memilih tombol yang aktif
 	elif event.is_action_pressed(&"ui_accept"):
 		_activate_selected()
 		get_viewport().set_input_as_handled()
 
 
+# Menskalakan container Stage (1600x900) agar pas dan tetap di tengah layar apa pun resolusinya
 func _update_stage_scale() -> void:
 	if stage == null:
 		return
@@ -87,6 +107,7 @@ func _update_stage_scale() -> void:
 	stage.position = (size - DESIGN_SIZE * scale_factor) * 0.5
 
 
+# Mengatur font tombol menu (spacing antar-huruf 3 px dan ukuran 24 px)
 func _setup_menu_typography() -> void:
 	var font_var := FontVariation.new()
 	font_var.base_font = menu_font if menu_font != null else ThemeDB.fallback_font
@@ -96,9 +117,11 @@ func _setup_menu_typography() -> void:
 		btn.add_theme_font_size_override("font_size", 24)
 
 
+# Menghubungkan sinyal mouse hover, fokus keyboard, dan klik pada tombol menu
 func _setup_menu_signals() -> void:
 	for i in range(_buttons.size()):
 		var btn := _buttons[i]
+		# bind(i) meneruskan nomor index tombol (0 atau 1) ke _select_index
 		btn.mouse_entered.connect(_select_index.bind(i))
 		btn.focus_entered.connect(_select_index.bind(i))
 
@@ -106,6 +129,7 @@ func _setup_menu_signals() -> void:
 	btn_keluar.pressed.connect(_on_keluar_pressed)
 
 
+# Menyiapkan kondisi awal (tersembunyi & bergeser sedikit) sebelum animasi intro dimulai
 func _prepare_intro_state() -> void:
 	bg_spotlight_glow.modulate.a = 0.0
 	_set_grid_intro_alpha(0.0)
@@ -127,26 +151,27 @@ func _prepare_intro_state() -> void:
 	transition_overlay.visible = true
 
 
+# Menjalankan rangkaian animasi pembuka menggunakan Tween secara paralel
 func _play_intro_sequence() -> void:
 	var intro := create_tween().set_parallel(true)
 
-	# Fade screen in & bring up ambient glow + perspective grid
+	# 1. Layar fade-in dari gelap, lalu spotlight dan grid lantai muncul perlahan
 	intro.tween_property(transition_overlay, "color:a", 0.0, 0.55).set_ease(Tween.EASE_OUT)
 	intro.tween_property(bg_spotlight_glow, "modulate:a", 1.0, 1.1).set_ease(Tween.EASE_OUT)
 	intro.tween_method(_set_grid_intro_alpha, 0.0, 1.0, 1.1).set_ease(Tween.EASE_OUT)
 
-	# Logo main title fades in, then echoes cascade downward
+	# 2. Logo utama muncul, disusul dua bayangan gema yang turun ke posisinya
 	intro.tween_property(logo_main, "modulate:a", 1.0, 0.65).set_delay(0.15).set_ease(Tween.EASE_OUT)
 	intro.tween_property(logo_echo_1, "modulate:a", 0.35, 0.7).set_delay(0.32).set_ease(Tween.EASE_OUT)
 	intro.tween_property(logo_echo_1, "position:y", 75.0, 0.75).set_delay(0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	intro.tween_property(logo_echo_2, "modulate:a", 0.12, 0.75).set_delay(0.46).set_ease(Tween.EASE_OUT)
 	intro.tween_property(logo_echo_2, "position:y", 127.0, 0.8).set_delay(0.46).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
-	# Echo trace draws across the floor, then illuminates the amber cube
+	# 3. Garis putus-putus digambar dari kiri ke kanan, lalu kotak amber menyala
 	intro.tween_property(echo_trace_layer, "trace_progress", 1.0, 1.05).set_delay(0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	intro.tween_property(echo_trace_layer, "node_reveal", 1.0, 0.45).set_delay(1.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-	# Menu items & focus indicator slide in softly
+	# 4. Tombol menu naik perlahan & titik fokus muncul
 	intro.tween_property(menu_ui, "modulate:a", 1.0, 0.55).set_delay(0.75).set_ease(Tween.EASE_OUT)
 	intro.tween_property(menu_ui, "position:y", 719.0, 0.55).set_delay(0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	intro.tween_property(focus_indicator, "modulate:a", 1.0, 0.45).set_delay(0.95).set_ease(Tween.EASE_OUT)
@@ -154,6 +179,7 @@ func _play_intro_sequence() -> void:
 	intro.finished.connect(_on_intro_finished)
 
 
+# Dipanggil otomatis saat seluruh animasi intro selesai
 func _on_intro_finished() -> void:
 	transition_overlay.visible = false
 	echo_trace_layer.spawn_echo_ring(1.0)
@@ -161,22 +187,25 @@ func _on_intro_finished() -> void:
 	_start_idle_echo_loops()
 
 
+# Menyalakan animasi looping (bernapas pelan) untuk bayangan logo dan cahaya latar
 func _start_idle_echo_loops() -> void:
-	# Subtle breathing on the two echo reflections of GEMA
+	# Bayangan gema 1 berkedip lembut (alpha 0.22 <-> 0.38)
 	var echo1_loop := create_tween().set_loops()
 	echo1_loop.tween_property(logo_echo_1, "modulate:a", 0.22, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	echo1_loop.tween_property(logo_echo_1, "modulate:a", 0.38, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
+	# Bayangan gema 2 naik-turun tipis (posisi Y 131 <-> 125)
 	var echo2_loop := create_tween().set_loops()
 	echo2_loop.tween_property(logo_echo_2, "position:y", 131.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	echo2_loop.tween_property(logo_echo_2, "position:y", 125.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
-	# Gentle spotlight breathing
+	# Cahaya spotlight di lantai berdenyut perlahan
 	var glow_loop := create_tween().set_loops()
 	glow_loop.tween_property(bg_spotlight_glow, "modulate:a", 0.82, 3.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	glow_loop.tween_property(bg_spotlight_glow, "modulate:a", 1.0, 3.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
+# Menggeser salah satu potongan glitch logo secara acak lalu mengembalikannya dengan cepat
 func _play_subtle_glitch_pulse() -> void:
 	var idx := randi() % glitch_cuts.size()
 	var cut := glitch_cuts[idx]
@@ -189,6 +218,7 @@ func _play_subtle_glitch_pulse() -> void:
 	t.tween_property(cut, "position:x", base_x, 0.05)
 
 
+# Memilih tombol menu berdasarkan index dan memperbarui tampilan
 func _select_index(index: int) -> void:
 	if _is_transitioning:
 		return
@@ -198,6 +228,7 @@ func _select_index(index: int) -> void:
 	_snap_indicator_to(index, changed)
 
 
+# Menerangkan teks tombol yang aktif dan meredupkan tombol lainnya
 func _update_button_visuals() -> void:
 	for i in range(_buttons.size()):
 		var is_active := (i == _selected_index)
@@ -207,6 +238,7 @@ func _update_button_visuals() -> void:
 		_buttons[i].add_theme_color_override("font_focus_color", col)
 
 
+# Memindahkan titik indikator amber ke samping tombol target (langsung atau pakai animasi Tween)
 func _snap_indicator_to(index: int, animate: bool) -> void:
 	var target_btn := _buttons[index]
 	var target_pos := Vector2(
@@ -214,6 +246,7 @@ func _snap_indicator_to(index: int, animate: bool) -> void:
 		MENU_REST_Y + target_btn.position.y + target_btn.size.y * 0.5 - focus_indicator.size.y * 0.5
 	)
 
+	# Batalkan tween indikator sebelumnya jika pemain mengganti pilihan dengan cepat
 	if _indicator_tween and _indicator_tween.is_valid():
 		_indicator_tween.kill()
 
@@ -222,12 +255,14 @@ func _snap_indicator_to(index: int, animate: bool) -> void:
 		_update_button_visuals()
 		return
 
+	# Geser halus titik indikator + efek membesar sesaat (scale bounce)
 	_indicator_tween = create_tween().set_parallel(true)
 	_indicator_tween.tween_property(focus_indicator, "position", target_pos, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_indicator_tween.tween_property(focus_indicator, "scale", Vector2(1.22, 1.22), 0.09).set_ease(Tween.EASE_OUT)
 	_indicator_tween.tween_property(focus_indicator, "scale", Vector2.ONE, 0.12).set_delay(0.09).set_ease(Tween.EASE_OUT)
 
 
+# Menjalankan aksi tombol sesuai menu yang sedang dipilih (dipakai saat tekan Enter/Space)
 func _activate_selected() -> void:
 	if _selected_index == 0:
 		_on_mulai_pressed()
@@ -235,6 +270,7 @@ func _activate_selected() -> void:
 		_on_keluar_pressed()
 
 
+# Aksi saat "Mulai" dipilih: picu gelombang gema, fade-out, lalu pindah ke scene game
 func _on_mulai_pressed() -> void:
 	if _is_transitioning:
 		return
@@ -250,6 +286,7 @@ func _on_mulai_pressed() -> void:
 	)
 
 
+# Aksi saat "Keluar" dipilih: fade-out singkat lalu tutup game
 func _on_keluar_pressed() -> void:
 	if _is_transitioning:
 		return
@@ -264,6 +301,7 @@ func _on_keluar_pressed() -> void:
 	)
 
 
+# Helper untuk mengubah parameter uniform 'intro_alpha' pada shader floor grid
 func _set_grid_intro_alpha(value: float) -> void:
 	var mat := bg_floor_grid.material as ShaderMaterial
 	if mat:
