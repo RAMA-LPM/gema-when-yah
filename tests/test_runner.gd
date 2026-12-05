@@ -15,6 +15,7 @@ func _run_all() -> void:
 	_test_character_collision_layers()
 	await _test_player_sprint_and_stamina_hud()
 	await _test_echo_recorder_spawns_hold_echo()
+	await _test_suicide_shoot_animation_and_shot_frame()
 	await _test_echo_recorder_cooldown_and_death_during_cd()
 	await _test_guard_ai_anti_gocek_and_lure()
 	await _test_pressure_plate_and_bulkhead_gate()
@@ -142,6 +143,15 @@ func _test_character_collision_layers() -> void:
 			_assert_true(frame_tex != null and frame_tex.atlas != null, "MC animation frame uses AtlasTexture: " + String(anim_name))
 			if frame_tex != null and frame_tex.atlas != null:
 				_assert_true(frame_tex.region.end.x <= frame_tex.atlas.get_width() and frame_tex.region.end.y <= frame_tex.atlas.get_height(), "MC frame region fits inside spritesheet: " + String(anim_name))
+		for shoot_anim in [&"shoot_down", &"shoot_up", &"shoot_left", &"shoot_right"]:
+			_assert_true(mc_sprite.sprite_frames.has_animation(shoot_anim), "MC SpriteFrames has shooting animation " + String(shoot_anim))
+			_assert_eq(mc_sprite.sprite_frames.get_frame_count(shoot_anim), 8, "Shooting animation has 8 frames: " + String(shoot_anim))
+			_assert_eq(mc_sprite.sprite_frames.get_animation_loop(shoot_anim), false, "Shooting animation does not loop: " + String(shoot_anim))
+			for f_idx in range(mc_sprite.sprite_frames.get_frame_count(shoot_anim)):
+				var s_tex := mc_sprite.sprite_frames.get_frame_texture(shoot_anim, f_idx) as AtlasTexture
+				_assert_true(s_tex != null and s_tex.atlas != null, "Shooting frame uses AtlasTexture: %s[%d]" % [String(shoot_anim), f_idx])
+				if s_tex != null and s_tex.atlas != null:
+					_assert_true(s_tex.region.end.x <= s_tex.atlas.get_width() and s_tex.region.end.y <= s_tex.atlas.get_height(), "Shooting frame fits inside spritesheet: %s[%d]" % [String(shoot_anim), f_idx])
 	if echo_sprite.sprite_frames != null:
 		_assert_eq(echo_sprite.sprite_frames.resource_path, "res://resources/sprites/inspector_frames.tres", "EchoClone fallback uses inspector_frames.tres")
 
@@ -167,6 +177,66 @@ func _test_echo_recorder_spawns_hold_echo() -> void:
 	_assert_eq(rec.get_active_echo_count(), 1, "EchoRecorderComponent spawns 1 echo after sacrifice")
 	_assert_eq(rec.get_cycle_count(), 1, "EchoRecorderComponent increments cycle count")
 	_assert_eq(mc.global_position, Vector2(10, 10), "MC respawns at spawn position")
+
+	rec.clear_echoes()
+	container.queue_free()
+	await process_frame
+
+
+func _test_suicide_shoot_animation_and_shot_frame() -> void:
+	var mc_scene := load("res://scenes/characters/mc.tscn") as PackedScene
+	var container := Node2D.new()
+	root.add_child(container)
+	var mc := mc_scene.instantiate() as CharacterBody2D
+	mc.position = Vector2(10, 10)
+	container.add_child(mc)
+
+	var mover := mc.get_node("Mover4DirComponent") as Mover4DirComponent
+	var mc_sprite := mc.get_node("AnimatedSprite2D") as AnimatedSprite2D
+	var rec := mc.get_node("EchoRecorderComponent") as EchoRecorderComponent
+	rec.respawn_delay = 0.1
+	rec.death_sfx = null
+	rec.set_spawn_position(Vector2(10, 10))
+	mover.face_direction(Vector2.LEFT)
+	mc.global_position = Vector2(50, 10)
+	rec._physics_process(0.016)
+
+	_assert_eq(rec.suicide_shot_frame, 3, "EchoRecorderComponent defaults suicide_shot_frame to muzzle-flash frame 3")
+	_assert_eq(mc_sprite.animation, &"idle_left", "MC faces left before self-sacrifice")
+
+	var respawn_state := {"done": false}
+	rec.respawned.connect(func(_pos: Vector2) -> void: respawn_state["done"] = true, CONNECT_ONE_SHOT)
+	rec.die(true)
+
+	_assert_eq(mc.visible, true, "MC stays visible during AnimatedSprite2D shooting animation")
+	_assert_eq(mc_sprite.animation, &"shoot_left", "MC AnimatedSprite2D plays directional shoot_left animation")
+	_assert_eq(mc_sprite.is_playing(), true, "MC AnimatedSprite2D actively plays shoot_left")
+	_assert_eq(mc.is_in_group(&"player"), false, "MC leaves player group while dying")
+
+	var safety := 0
+	while not respawn_state["done"] and safety < 180:
+		await process_frame
+		safety += 1
+
+	_assert_true(bool(respawn_state["done"]), "MC completes shoot animation and respawns")
+	_assert_eq(mc.global_position, Vector2(10, 10), "MC respawns at spawn after shoot animation")
+	_assert_eq(mc_sprite.animation, &"idle_left", "MC restores directional idle animation after respawn")
+	_assert_eq(mc.is_in_group(&"player"), true, "MC rejoins player group after respawn")
+	_assert_eq(rec.get_active_echo_count(), 1, "Echo spawns cleanly after shoot animation")
+
+	var burst_corpse := EchoEffects.spawn_suicide_echo_burst(
+		container,
+		Vector2(30, 30),
+		mc_sprite.sprite_frames,
+		&"walk_right",
+		1,
+		null
+	)
+	_assert_true(burst_corpse != null, "EchoEffects spawns AnimatedSprite2D corpse for shoot animation")
+	if burst_corpse != null:
+		_assert_eq(burst_corpse.animation, &"shoot_right", "EchoEffects selects directional shoot_right animation")
+		_assert_eq(burst_corpse.is_playing(), true, "EchoEffects corpse plays shoot_right animation")
+		_assert_true(is_zero_approx(burst_corpse.rotation), "EchoEffects does not hardcode fake corpse rotation")
 
 	rec.clear_echoes()
 	container.queue_free()

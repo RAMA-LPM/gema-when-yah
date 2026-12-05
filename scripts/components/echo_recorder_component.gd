@@ -38,6 +38,11 @@ const DEFAULT_BLOCKED_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampl
 @export var clear_existing_echoes_on_cooldown_death: bool = true
 @export var cooldown_blocked_sfx: AudioStream = DEFAULT_BLOCKED_SFX
 
+@export_group("Suicide Animation")
+@export var suicide_anim_prefix: String = "shoot_"
+@export_range(0, 32, 1) var suicide_shot_frame: int = 3
+@export var idle_anim_prefix: String = "idle_"
+
 var _recording: Array[Dictionary] = []
 var _active_echoes: Array[EchoClone] = []
 var _interact_queued: bool = false
@@ -176,24 +181,57 @@ func die(bypass_invincibility: bool = false) -> void:
 	_recording.clear()
 	_interact_queued = false
 
-	_set_player_active(false)
+	var frames: SpriteFrames = sprite.sprite_frames if sprite != null else null
+	var anim := sprite.animation if sprite != null else &"idle_down"
+	var frame_idx := sprite.frame if sprite != null else 0
+	var facing := _resolve_facing_suffix(anim)
+	var shoot_anim := StringName(suicide_anim_prefix + facing) if not suicide_anim_prefix.is_empty() else &""
+	var has_shoot_anim := (
+		bypass_invincibility
+		and sprite != null
+		and frames != null
+		and shoot_anim != &""
+		and frames.has_animation(shoot_anim)
+	)
 
 	var gm := get_node_or_null("/root/GameManager")
 	if gm != null and not bypass_invincibility:
 		gm.call(&"register_player_death")
-	get_tree().call_group(&"game_camera", &"add_trauma", 0.25 if bypass_invincibility else 0.48)
-	EchoEffects.hit_stop(body, 0.05, 0.08)
 
-	var frames := sprite.sprite_frames if sprite != null else null
-	var anim := sprite.animation if sprite != null else &"idle_down"
-	var frame_idx := sprite.frame if sprite != null else 0
-	EchoEffects.spawn_death_echo_burst(body, death_pos, frames, anim, frame_idx, death_sfx)
-	died.emit(death_pos)
+	if has_shoot_anim and respawn_delay > 0.0:
+		_set_player_active(false, true)
+		died.emit(death_pos)
+		var played_ok: bool = await _play_suicide_shoot_sequence(death_pos, frames, shoot_anim)
+		if not is_instance_valid(self) or not is_inside_tree() or not is_instance_valid(body):
+			return
+		if played_ok:
+			var last_frame := maxi(0, frames.get_frame_count(shoot_anim) - 1)
+			EchoEffects.spawn_suicide_corpse_dissolve(body, death_pos, frames, shoot_anim, last_frame)
+		body.visible = false
+		_restore_idle_pose(facing)
+	else:
+		_set_player_active(false)
+		get_tree().call_group(&"game_camera", &"add_trauma", 0.36 if bypass_invincibility else 0.48)
+		EchoEffects.hit_stop(body, 0.06 if bypass_invincibility else 0.05, 0.06 if bypass_invincibility else 0.08)
+		if bypass_invincibility:
+			EchoEffects.spawn_suicide_echo_burst(
+				body,
+				death_pos,
+				frames,
+				anim,
+				frame_idx,
+				death_sfx,
+				suicide_anim_prefix,
+				suicide_shot_frame
+			)
+		else:
+			EchoEffects.spawn_death_echo_burst(body, death_pos, frames, anim, frame_idx, death_sfx)
+		died.emit(death_pos)
 
-	if respawn_delay > 0.0:
-		await get_tree().create_timer(respawn_delay).timeout
-	if not is_instance_valid(self) or not is_inside_tree() or not is_instance_valid(body):
-		return
+		if respawn_delay > 0.0:
+			await get_tree().create_timer(respawn_delay).timeout
+		if not is_instance_valid(self) or not is_inside_tree() or not is_instance_valid(body):
+			return
 
 	if reset_world_on_death:
 		_reset_world_for_echo_loop()
@@ -295,8 +333,8 @@ func _resolve_spawn_position() -> Vector2:
 	return body.global_position
 
 
-func _set_player_active(active: bool) -> void:
-	body.visible = active
+func _set_player_active(active: bool, keep_visible: bool = false) -> void:
+	body.visible = active or keep_visible
 	body.velocity = Vector2.ZERO
 	if active:
 		if not body.is_in_group(&"player"):
@@ -308,6 +346,101 @@ func _set_player_active(active: bool) -> void:
 	for node in disable_nodes_on_death:
 		if is_instance_valid(node):
 			node.set_physics_process(active)
+
+
+func _resolve_facing_suffix(anim_name: StringName) -> String:
+	var suffix := EchoEffects.resolve_facing_suffix(anim_name, "")
+	if not suffix.is_empty():
+		return suffix
+	if body != null:
+		for child in body.get_children():
+			if child is Mover4DirComponent:
+				var mover_dir := String((child as Mover4DirComponent).get_facing_name())
+				if not mover_dir.is_empty():
+					return mover_dir
+	return "down"
+
+
+func _restore_idle_pose(facing: String) -> void:
+	if sprite == null or not is_instance_valid(sprite) or sprite.sprite_frames == null:
+		return
+	sprite.speed_scale = 1.0
+	var idle_anim := StringName(idle_anim_prefix + facing)
+	if sprite.sprite_frames.has_animation(idle_anim):
+		sprite.play(idle_anim)
+
+
+func _play_suicide_shoot_sequence(death_pos: Vector2, frames: SpriteFrames, shoot_anim: StringName) -> bool:
+	if sprite == null or not is_instance_valid(sprite) or frames == null:
+		return false
+	var frame_count := frames.get_frame_count(shoot_anim)
+	if frame_count <= 0:
+		return false
+
+	var trigger_frame := clampi(suicide_shot_frame, 0, frame_count - 1)
+	var is_looping := frames.get_animation_loop(shoot_anim)
+	var max_duration := maxf(2.0, float(frame_count) / maxf(frames.get_animation_speed(shoot_anim), 1.0) * 2.5)
+	var start_ms := Time.get_ticks_msec()
+	var state := {"shot_fired": false, "anim_done": false}
+
+	var fire_shot := func() -> void:
+		if state["shot_fired"]:
+			return
+		state["shot_fired"] = true
+		if not is_instance_valid(self) or not is_inside_tree() or not is_instance_valid(body):
+			return
+		get_tree().call_group(&"game_camera", &"add_trauma", 0.36)
+		EchoEffects.hit_stop(body, 0.06, 0.06)
+		EchoEffects.spawn_suicide_shot_impact(body, death_pos, death_sfx)
+
+	var on_frame_changed := func() -> void:
+		if is_instance_valid(sprite) and sprite.animation == shoot_anim and sprite.frame >= trigger_frame:
+			fire_shot.call()
+
+	var on_anim_finished := func() -> void:
+		state["anim_done"] = true
+
+	sprite.speed_scale = 1.0
+	sprite.stop()
+	sprite.frame = 0
+	sprite.frame_changed.connect(on_frame_changed)
+	sprite.animation_finished.connect(on_anim_finished, CONNECT_ONE_SHOT)
+	sprite.play(shoot_anim)
+
+	if sprite.frame >= trigger_frame:
+		fire_shot.call()
+
+	var prev_frame := sprite.frame
+	while not state["anim_done"]:
+		if not is_instance_valid(self) or not is_inside_tree() or not is_instance_valid(body) or not is_instance_valid(sprite):
+			return false
+		if sprite.animation != shoot_anim or not sprite.is_playing():
+			break
+		if is_looping and sprite.frame < prev_frame:
+			break
+		if float(Time.get_ticks_msec() - start_ms) / 1000.0 > max_duration:
+			break
+		if sprite.frame >= trigger_frame:
+			fire_shot.call()
+		prev_frame = sprite.frame
+		await get_tree().process_frame
+
+	if is_instance_valid(sprite):
+		if sprite.frame_changed.is_connected(on_frame_changed):
+			sprite.frame_changed.disconnect(on_frame_changed)
+		if sprite.animation_finished.is_connected(on_anim_finished):
+			sprite.animation_finished.disconnect(on_anim_finished)
+		if sprite.animation == shoot_anim:
+			sprite.pause()
+			sprite.frame = frame_count - 1
+
+	fire_shot.call()
+
+	var elapsed_sec := float(Time.get_ticks_msec() - start_ms) / 1000.0
+	var remaining_delay := respawn_delay - elapsed_sec
+	if remaining_delay > 0.0:
+		await get_tree().create_timer(remaining_delay).timeout
+	return true
 
 
 func _is_sacrifice_pressed(event: InputEvent) -> bool:

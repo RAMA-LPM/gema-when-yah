@@ -5,9 +5,12 @@ extends RefCounted
 const ECHO_BUS_NAME := &"Echo"
 const PULSE_VFX_SCENE := preload("res://scenes/effects/echo_pulse_vfx.tscn")
 const DISSOLVE_SHADER := preload("res://addons/offlineforge_2d_shaders/shaders/01_Combat_HitFX/dissolve_burn_edge.gdshader")
+const GIBLET_TEXTURE := preload("res://assets/sprites/sci_fi_facility/giblet_variations.png")
 const DEFAULT_BUTTON_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/08_UI_Chimes_Confirm/ui_chime_confirm_01.wav")
 const DEFAULT_DEATH_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/09_SciFi_Portals_Magic/scifi_magic_teleport_01.wav")
 const DEFAULT_DEATH_HIT_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/06_Hits_Damage/hit_damage_hurt_01.wav")
+const DEFAULT_SUICIDE_SLASH_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/06_Hits_Damage/hit_damage_slash_01.wav")
+const DEFAULT_SUICIDE_CRIT_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/06_Hits_Damage/hit_damage_crit_01.wav")
 
 static var _hit_stop_token: int = 0
 
@@ -209,6 +212,158 @@ static func spawn_death_echo_burst(
 		0.48
 	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_callback(ghost.queue_free)
+
+
+static func resolve_facing_suffix(anim_name: StringName, fallback_dir: String = "down") -> String:
+	var anim_str := String(anim_name)
+	for suffix in ["down", "up", "left", "right"]:
+		if anim_str == suffix or anim_str.ends_with("_" + suffix):
+			return suffix
+	return fallback_dir
+
+
+static func spawn_suicide_shot_impact(
+	host: Node,
+	world_pos: Vector2,
+	death_sfx: AudioStream = null
+) -> void:
+	# Crimson self-sacrifice ring + pale-blue Echo shockwave
+	spawn_echo_pulse(host, world_pos, Color(0.95, 0.20, 0.16, 0.95), 54.0, 0.44, 1.75)
+	spawn_echo_pulse(host, world_pos, Color(0.42, 0.86, 1.0, 0.92), 78.0, 0.78, 1.55)
+
+	play_world_sfx(host, world_pos, DEFAULT_SUICIDE_SLASH_SFX, -5.0, 0.94)
+	play_echo_sfx(host, world_pos, DEFAULT_SUICIDE_CRIT_SFX, -4.0, 0.86)
+	var warp_clip := death_sfx if death_sfx != null else DEFAULT_DEATH_SFX
+	play_echo_sfx(host, world_pos, warp_clip, -5.0, 0.92)
+
+	if host == null or not host.is_inside_tree():
+		return
+	var container := _resolve_effect_parent(host)
+	if container == null:
+		return
+
+	# Floor blood/debris splatter mark beneath collapsed body
+	var splatter := Sprite2D.new()
+	splatter.texture = GIBLET_TEXTURE
+	splatter.hframes = 4
+	splatter.frame = randi() % 4
+	splatter.global_position = world_pos + Vector2(0.0, 4.0)
+	splatter.z_index = -2
+	splatter.scale = Vector2(0.4, 0.4)
+	container.add_child(splatter)
+
+	var splatter_tw := splatter.create_tween()
+	splatter_tw.tween_property(splatter, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	splatter_tw.tween_interval(4.5)
+	splatter_tw.tween_property(splatter, "modulate:a", 0.0, 1.2).set_ease(Tween.EASE_IN)
+	splatter_tw.tween_callback(splatter.queue_free)
+
+
+static func spawn_suicide_corpse_dissolve(
+	host: Node,
+	world_pos: Vector2,
+	sprite_frames: SpriteFrames,
+	anim_name: StringName = &"shoot_down",
+	frame_idx: int = 0
+) -> AnimatedSprite2D:
+	if sprite_frames == null or host == null or not host.is_inside_tree():
+		return null
+	var container := _resolve_effect_parent(host)
+	if container == null:
+		return null
+
+	var corpse := AnimatedSprite2D.new()
+	corpse.sprite_frames = sprite_frames
+	if sprite_frames.has_animation(anim_name):
+		corpse.animation = anim_name
+	var frame_count := sprite_frames.get_frame_count(corpse.animation) if sprite_frames.has_animation(corpse.animation) else 1
+	corpse.frame = clampi(frame_idx, 0, maxi(0, frame_count - 1))
+	corpse.pause()
+	corpse.global_position = world_pos
+	corpse.z_index = 15
+	container.add_child(corpse)
+	_attach_suicide_dissolve(corpse)
+	return corpse
+
+
+static func _attach_suicide_dissolve(corpse: AnimatedSprite2D) -> void:
+	if corpse == null or not is_instance_valid(corpse):
+		return
+	var dissolve_mat := ShaderMaterial.new()
+	dissolve_mat.shader = DISSOLVE_SHADER
+	dissolve_mat.set_shader_parameter(&"progress", 0.0)
+	dissolve_mat.set_shader_parameter(&"edge_width", 0.16)
+	dissolve_mat.set_shader_parameter(&"pixel_scale", 24.0)
+	dissolve_mat.set_shader_parameter(&"burn_color", Color(0.95, 0.24, 0.16, 1.0))
+	dissolve_mat.set_shader_parameter(&"core_color", Color(0.55, 0.92, 1.0, 1.0))
+	corpse.material = dissolve_mat
+
+	var corpse_tw := corpse.create_tween()
+	corpse_tw.tween_method(
+		func(p: float) -> void: dissolve_mat.set_shader_parameter(&"progress", p),
+		0.0,
+		1.0,
+		0.38
+	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	corpse_tw.tween_callback(corpse.queue_free)
+
+
+static func spawn_suicide_echo_burst(
+	host: Node,
+	world_pos: Vector2,
+	sprite_frames: SpriteFrames = null,
+	anim_name: StringName = &"idle_down",
+	frame_idx: int = 0,
+	death_sfx: AudioStream = null,
+	shoot_anim_prefix: String = "shoot_",
+	shot_frame: int = 3
+) -> AnimatedSprite2D:
+	if host == null or not host.is_inside_tree():
+		return null
+	var container := _resolve_effect_parent(host)
+	if container == null:
+		return null
+
+	var shoot_anim := StringName(shoot_anim_prefix + resolve_facing_suffix(anim_name)) if not shoot_anim_prefix.is_empty() else &""
+	if sprite_frames != null and shoot_anim != &"" and sprite_frames.has_animation(shoot_anim):
+		var frame_count := sprite_frames.get_frame_count(shoot_anim)
+		var trigger_frame := clampi(shot_frame, 0, maxi(0, frame_count - 1))
+		var corpse := AnimatedSprite2D.new()
+		corpse.sprite_frames = sprite_frames
+		corpse.global_position = world_pos
+		corpse.z_index = 15
+		container.add_child(corpse)
+
+		var state := {"impact_fired": false}
+		var host_ref: WeakRef = weakref(host)
+		var fire_impact := func() -> void:
+			if state["impact_fired"]:
+				return
+			state["impact_fired"] = true
+			var host_obj: Variant = host_ref.get_ref()
+			if host_obj is Node and (host_obj as Node).is_inside_tree():
+				spawn_suicide_shot_impact(host_obj as Node, world_pos, death_sfx)
+
+		corpse.frame_changed.connect(func() -> void:
+			if is_instance_valid(corpse) and corpse.animation == shoot_anim and corpse.frame >= trigger_frame:
+				fire_impact.call()
+		)
+		corpse.animation_finished.connect(func() -> void:
+			if not is_instance_valid(corpse) or not corpse.is_inside_tree():
+				return
+			fire_impact.call()
+			corpse.pause()
+			corpse.frame = maxi(0, frame_count - 1)
+			_attach_suicide_dissolve(corpse)
+		, CONNECT_ONE_SHOT)
+
+		corpse.play(shoot_anim)
+		if corpse.frame >= trigger_frame:
+			fire_impact.call()
+		return corpse
+
+	spawn_suicide_shot_impact(host, world_pos, death_sfx)
+	return spawn_suicide_corpse_dissolve(host, world_pos, sprite_frames, anim_name, frame_idx)
 
 
 static func _resolve_effect_parent(host: Node) -> Node:
