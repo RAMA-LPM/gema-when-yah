@@ -17,6 +17,7 @@
 [ext_resource type="AudioStream" uid="uid://dkbxljkosdnxp" path="res://assets/audio/sfx/free_game_sfx_sampler/10_Foley_Shields_Alarms/combat_fx_alert_01.wav" id="14_iu1m7"]
 [ext_resource type="Script" uid="uid://drf0fuvuelwrk" path="res://scripts/components/mover_4dir_component.gd" id="15_cywot"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/terminal.tscn" id="16_cwffn"]
+[ext_resource type="PackedScene" path="res://scenes/props/facility_crate.tscn" id="17_3g50r"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/laser_trap.tscn" id="18_3g50r"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_sgnmg"]
@@ -131,7 +132,7 @@ press_sfx = ExtResource("3_t0hvh")
 color = Color(0.38039216, 0.41960785, 0.52156866, 1)
 
 [node name="Spawn" type="AnimatedSprite2D" parent="." unique_id=1279305705]
-position = Vector2(40, 120)
+position = Vector2(24, 136)
 sprite_frames = SubResource("SpriteFrames_gi8m4")
 autoplay = "default"
 frame_progress = 0.20109326
@@ -142,7 +143,7 @@ energy = 1.2
 texture_scale = 0.85
 
 [node name="MC" parent="." unique_id=1122710988 instance=ExtResource("4_1ey3t")]
-position = Vector2(41, 118)
+position = Vector2(24, 131)
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1735544872]
 position = Vector2(121, 86)
@@ -196,7 +197,7 @@ debug_color = Color(1, 0.25, 0.2, 0.25)
 script = ExtResource("13_3g50r")
 mover = NodePath("../Mover4DirComponent")
 patrol_speed = 45.0
-patrol_waypoints = Array[NodePath]([NodePath(""), NodePath(""), NodePath(""), NodePath(""), NodePath(""), NodePath(""), NodePath("")])
+patrol_waypoints = Array[NodePath]([NodePath("../../PatrolPoints/WP1"), NodePath("../../PatrolPoints/WP2"), NodePath("../../PatrolPoints/WP3")])
 look_switch_interval = 5.0
 stop_distance = 3.0
 vision_cone = NodePath("../VisionCone")
@@ -229,3 +230,28 @@ position = Vector2(72, 40)
 
 [node name="LaserTrap2" parent="Traps" unique_id=494376726 instance=ExtResource("18_3g50r")]
 position = Vector2(168, 103)
+
+[node name="PatrolPoints" type="Node2D" parent="." unique_id=871768248]
+
+[node name="WP1" type="Marker2D" parent="PatrolPoints" unique_id=5262641]
+position = Vector2(104, 39)
+
+[node name="WP2" type="Marker2D" parent="PatrolPoints" unique_id=1748609126]
+position = Vector2(104, 137)
+
+[node name="WP3" type="Marker2D" parent="PatrolPoints" unique_id=726932538]
+position = Vector2(136, 137)
+
+[node name="Props" type="Node2D" parent="." unique_id=66423046]
+
+[node name="Crate1" parent="Props" unique_id=715698031 instance=ExtResource("17_3g50r")]
+position = Vector2(41, 87)
+
+[node name="Crate2" parent="Props" unique_id=1821731568 instance=ExtResource("17_3g50r")]
+position = Vector2(120, 37)
+
+[node name="Crate3" parent="Props" unique_id=2040906952 instance=ExtResource("17_3g50r")]
+position = Vector2(120, 101)
+
+[node name="Crate4" parent="Props" unique_id=506607652 instance=ExtResource("17_3g50r")]
+position = Vector2(104, 152)
