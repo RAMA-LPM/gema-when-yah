@@ -1,0 +1,137 @@
+[gd_scene format=4 uid="uid://4pqund3nukl7"]
+
+[ext_resource type="Texture2D" uid="uid://cpasjqvsa1ldt" path="res://assets/sprites/sci_fi_facility/tileset.png" id="1_0e48y"]
+[ext_resource type="Texture2D" uid="uid://d0sxyaf8o4xmj" path="res://assets/sprites/sci_fi_facility/portal_spritesheet.png" id="2_0hol4"]
+[ext_resource type="PackedScene" path="res://scenes/characters/mc.tscn" id="2_epypp"]
+[ext_resource type="PackedScene" path="res://scenes/characters/yellow_guard.tscn" id="3_0hol4"]
+[ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="4_light"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/interact_button.tscn" id="5_btn"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/portal_gate.tscn" id="6_gate"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0hol4"]
+texture = ExtResource("1_0e48y")
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:0/0 = 0
+1:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:0/0 = 0
+2:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+3:0/0 = 0
+3:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:1/0 = 0
+0:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:1/0 = 0
+1:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:1/0 = 0
+2:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+3:1/0 = 0
+3:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:2/0 = 0
+0:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:2/0 = 0
+1:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:2/0 = 0
+3:2/0 = 0
+3:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:3/0 = 0
+0:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:3/0 = 0
+1:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:3/0 = 0
+2:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+3:3/0 = 0
+3:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:4/0 = 0
+0:4/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:4/0 = 0
+1:4/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+
+[sub_resource type="TileSet" id="TileSet_q6r6c"]
+physics_layer_0/collision_layer = 1
+sources/2 = SubResource("TileSetAtlasSource_0hol4")
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_q6r6c"]
+atlas = ExtResource("2_0hol4")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kdubu"]
+atlas = ExtResource("2_0hol4")
+region = Rect2(16, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_d21ai"]
+atlas = ExtResource("2_0hol4")
+region = Rect2(32, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rj586"]
+atlas = ExtResource("2_0hol4")
+region = Rect2(48, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4d7sh"]
+atlas = ExtResource("2_0hol4")
+region = Rect2(64, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ir8iy"]
+atlas = ExtResource("2_0hol4")
+region = Rect2(80, 0, 16, 16)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_hqns4"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_q6r6c")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kdubu")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_d21ai")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rj586")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4d7sh")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ir8iy")
+}],
+"loop": true,
+"name": &"default",
+"speed": 5.0
+}]
+
+[node name="Level01" type="Node2D" unique_id=45475010]
+
+[node name="CanvasModulate" type="CanvasModulate" parent="." unique_id=1756904774]
+color = Color(0.38, 0.42, 0.52, 1)
+
+[node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=880955505]
+tile_map_data = PackedByteArray("AAD6//3/AgAAAAMAABD6//7/AgACAAAAAAD6////AgACAAAAAAD6/wAAAgACAAAAAAD6/wEAAgACAAAAAAD6/wIAAgACAAAAAAD6/wMAAgACAAAAAAD6/wQAAgAAAAEAAAD7//3/AgADAAAAAAD7//7/AgACAAIAAAD7////AgACAAIAAAD7/wAAAgACAAIAAAD7/wEAAgACAAIAAAD7/wIAAgACAAIAAAD7/wMAAgACAAIAAAD7/wQAAgADAAAAAAD8//3/AgADAAAAAAD8//7/AgACAAIAAAD8////AgACAAIAAAD8/wAAAgACAAIAAAD8/wEAAgACAAIAAAD8/wIAAgACAAIAAAD8/wMAAgACAAIAAAD8/wQAAgADAAAAAAD9//3/AgAAAAIAAAD9//7/AgACAAAAAAD9////AgACAAAAAAD9/wAAAgACAAAAAAD9/wEAAgAAAAEAAAD9/wIAAgACAAIAAAD9/wMAAgACAAIAAAD9/wQAAgADAAAAAAD+//3/AgADAAAAAAD+//7/AgACAAIAAAD+////AgACAAIAAAD+/wAAAgACAAIAAAD+/wEAAgADAAAAAAD+/wIAAgACAAIAAAD+/wMAAgACAAIAAAD+/wQAAgADAAAAAAD///3/AgADAAAAAAD///7/AgACAAIAAAD/////AgACAAIAAAD//wAAAgACAAIAAAD//wEAAgADAAAAAAD//wIAAgACAAIAAAD//wMAAgACAAIAAAD//wQAAgADAAAAAAAAAP3/AgADAAAAAAAAAP7/AgACAAIAAAAAAP//AgACAAIAAAAAAAAAAgACAAIAAAAAAAEAAgAAAAAAAAAAAAIAAgACAAIAAAAAAAMAAgACAAIAAAAAAAQAAgADAAAAAAABAP3/AgADAAAAAAABAP7/AgACAAIAAAABAP//AgACAAIAAAABAAAAAgACAAIAAAABAAEAAgACAAIAAAABAAIAAgACAAIAAAABAAMAAgACAAIAAAABAAQAAgADAAAAAAACAP3/AgADAAAAAAACAP7/AgACAAIAAAACAP//AgACAAIAAAACAAAAAgACAAIAAAACAAEAAgACAAIAAAACAAIAAgACAAIAAAACAAMAAgACAAIAAAACAAQAAgADAAAAAAADAP3/AgADAAAAAAADAP7/AgACAAIAAAADAP//AgACAAIAAAADAAAAAgACAAIAAAADAAEAAgACAAMAAAADAAIAAgACAAIAAAADAAMAAgACAAIAAAADAAQAAgADAAAAAAAEAP3/AgADAAAAAAAEAP7/AgACAAIAAAAEAP//AgACAAIAAAAEAAAAAgACAAIAAAAEAAEAAgADAAAAAAAEAAIAAgACAAIAAAAEAAMAAgACAAIAAAAEAAQAAgADAAAAAAAFAP3/AgADAAAAAAAFAP7/AgACAAIAAAAFAP//AgACAAIAAAAFAAAAAgACAAIAAAAFAAEAAgADAAAAAAAFAAIAAgACAAIAAAAFAAMAAgACAAIAAAAFAAQAAgADAAAAAAAGAP3/AgAAAAIAAAAGAP7/AgACAAAAAAAGAP//AgACAAAAAAAGAAAAAgACAAAAAAAGAAEAAgABAAEAAAAGAAIAAgACAAIAAAAGAAMAAgACAAIAAAAGAAQAAgADAAAAAAAHAP3/AgADAAAAAAAHAP7/AgACAAIAAAAHAP//AgACAAIAAAAHAAAAAgACAAIAAAAHAAEAAgACAAIAAAAHAAIAAgACAAIAAAAHAAMAAgACAAIAAAAHAAQAAgADAAAAAAAIAP3/AgADAAAAAAAIAP7/AgACAAIAAAAIAP//AgACAAIAAAAIAAAAAgACAAIAAAAIAAEAAgACAAIAAAAIAAIAAgACAAIAAAAIAAMAAgACAAIAAAAIAAQAAgADAAAAAAAJAP3/AgAAAAMAAAAJAP7/AgACAAAAAAAJAP//AgACAAAAAAAJAAAAAgACAAAAAAAJAAEAAgACAAAAAAAJAAIAAgACAAAAAAAJAAMAAgACAAAAAAAJAAQAAgAAAAEAABA=")
+tile_set = SubResource("TileSet_q6r6c")
+
+[node name="Spawn" type="AnimatedSprite2D" parent="." unique_id=991367063]
+position = Vector2(24, -9)
+sprite_frames = SubResource("SpriteFrames_hqns4")
+autoplay = "default"
+frame_progress = 0.5048849
+
+[node name="PortalLight" parent="Spawn" unique_id=745361321 instance=ExtResource("4_light")]
+color = Color(0.25, 0.9, 1, 1)
+energy = 1.2
+texture_scale = 0.85
+
+[node name="PortalButton" parent="." unique_id=1011321972 instance=ExtResource("5_btn")]
+position = Vector2(124, -22)
+
+[node name="Out" parent="." unique_id=787430340 node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("6_gate")]
+position = Vector2(-71, -25)
+trigger_buttons = [NodePath("../PortalButton")]
+
+[node name="MC" parent="." unique_id=265447075 instance=ExtResource("2_epypp")]
+position = Vector2(24, -13)
+
+[node name="Camera2D" type="Camera2D" parent="MC" unique_id=1119822607]
+zoom = Vector2(4.685, 4.685)
+
+[node name="YellowGuard" parent="." unique_id=1143614329 instance=ExtResource("3_0hol4")]
+position = Vector2(119, 49)
