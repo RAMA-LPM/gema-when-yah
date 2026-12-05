@@ -46,116 +46,75 @@ Semua level dirancang di atas kanvas konseptual berukuran **`15 × 11` tile** (s
 | **`T`** | **Terminal / Kontrol (`Terminal`)** | Titik interaksi log fasilitas (tampil di Toast UI `GameManager`), aktivasi sistem ruangan, atau pemicu *ending*. |
 | **`E`** | **Pintu Keluar (`PortalGate`)** | Target penyelesaian level untuk lanjut ke ruangan berikutnya (atau *Ending Escape* di Level 5). |
 | **`C`** | **Core ECHO (`EchoCore`)** | Inti mesin di Level 5 sebagai pilihan alternatif (*Ending Reboot*). |
-| **`L` / `LS`** | **Jebakan Laser (`LaserTrap`)** | `L` = *Timed Laser* (nyala-mati periodik dengan kedipan kuning *Warning*); `LS` = *Switch-Controlled Laser* (mati saat tombol/plate/terminal terkait aktif). Mematikan bagi `MC` hidup (memicu Gema), namun **aman ditembus `EchoClone`**. |
-
-> **Rencana Pengembangan Jebakan Lanjutan (Level 2–4):** Selain `LaserTrap`, aset proyek juga mendukung *Sensor Alarm / Tripwire* (`noisemaker_small_spritesheet.png` — memanggil Guard saat terinjak, bisa dipakai sebagai umpan Gema) dan *Toxic / Radioactive Zone* (`radioactive_barrel.png` — mematikan bagi `MC` yang diam terlalu lama, aman ditahan `EchoClone`).
-
----
-
-## 4. Desain Level (Blueprint Level 1–5)
-
-### Level 1 — PENGORBANAN PERTAMA (Stealth, Jebakan Laser, & Pengorbanan Gema)
-* **Tujuan:** Menyelinap melewati patroli `YellowGuard` (`R`) dan jebakan *Timed Laser* (`L2`), meninggalkan 1 Gema di atas `PlateA` (`A`) untuk membuka gerbang `G`, lalu menerobos jalan pintas *Timed Laser* (`L1`) menuju pintu keluar `E`.
-* **Layout (3 Zona, `15 × 11` tile):**
-  * **Zona Kiri (Aman):** `P` (`Spawn`) di kiri bawah, `T` (`Terminal`) di kiri atas.
-  * **Zona Tengah (Arena Stealth):** Dijaga patroli Robot/Guard `R` dengan `Crate` cover; terhubung melalui 3 jalur termasuk jalan pintas *Timed Laser* `L1` di atas.
-  * **Zona Kanan:** Kanan atas berisi ruang keluar `E` yang terkunci oleh `BulkheadGate` `G`; kanan bawah berisi ruang `PlateA` (`A`) yang mulut lorongnya dijaga *Timed Laser* `L2`.
-* **Alur Solusi:** `P` → menyelinap lewat jalur bawah melewati `R` → tunggu `L2` mati lalu injak `A` → tekan `Q` (korban diri) → *respawn* di `P` → `EchoClone` (kebal laser) menembus `L2` dan menahan `A` (`Hold Final`) sehingga `G` terbuka → pemain menerobos jalan pintas `L1` (saat laser mati) → melewati `G` → masuk ke `E`.
-
-### Level 2 — DUA KEHIDUPAN (Multi-Echo & Switch-Controlled Laser)
-* **Mekanik Baru:** **2 Gema aktif bersamaan (`max_echoes = 2`)** + **`LaserTrap` mode `SWITCH_CONTROLLED` (`LS`)**.
-* **Tujuan:** Menempatkan Gema 1 di `PlateA` untuk mematikan `SwitchLaser` (`LS`), lalu menempatkan Gema 2 di `PlateB` agar `GateG` (`require_all = true` untuk `A + B`) terbuka.
-* **Setting Kunci:** `MC/EchoRecorderComponent` → `Max Echoes = 2`, `Echo Replay Mode = Hold Final`, `Echo Hold Duration = 14.0`; `LS` → `Mode = SWITCH_CONTROLLED`, `Trigger Buttons = [PlateA]`, `Invert Trigger = true`; `GateG` → `Trigger Buttons = [PlateA, PlateB]`, `Require All = true`.
-* **Denah (`15 × 11` tile):**
-```text
-    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4
- 0  # # # # # # # # # # # # # # #
- 1  # T . A # . . . . # . . . . #   P  = Spawn & MC (1, 8)
- 2  # . . . # . C . . # . . . . #   A  = PlateA (3, 1) -> matikan LS & syarat 1 G
- 3  # . . . L1. . . . G . . E . #   B  = PlateB (7, 8) -> syarat 2 G
- 4  # . C . # . R . . # . . . . #   LS = SwitchLaser (5, 7) -> mati saat A aktif
- 5  # . . . # . . . . # # # # # #   L1 = TimedLaser (4, 3) -> jalan pintas atas
- 6  # . . . # # # # # # . . . . #   G  = GateG (9, 3) -> butuh A + B
- 7  # . . . . LS. . . # . . . . #   E  = Out (12, 3)
- 8  # P . . # # . B . # . . . . #   R  = YellowGuard patrol (6, 2) <-> (6, 5)
- 9  # . . . # . . . . # . . . . #   C  = FacilityCrate
-10  # # # # # # # # # # # # # # #
-```
-* **Alur Solusi:** Rekam **Gema 1** berjalan ke `A` (`Q`) → Gema 1 menahan `A` sehingga `LS` mati → `MC` lewat `(4, 7) → LS (5, 7)` menuju `B` lalu tekan `Q` (merekam **Gema 2**) → kini Gema 1 di `A` dan Gema 2 di `B` aktif bersamaan sehingga `G` terbuka → `MC` menerobos `L1` (saat laser mati), menghindari `R`, lalu masuk `G → E`.
+| **`L` / `LS`** | **Jebakan Laser (`laser_trap.tscn`)** | `L` = *Timed Laser* (nyala-mati periodik + kedipan *Warning*); `LS` = *Switch-Controlled Laser* (mati saat tombol/plate/terminal aktif). Mematikan bagi `MC` hidup, **aman ditembus `EchoClone`**. |
+| **`N`** | **Sensor Alarm (`noise_trap.tscn`)** | Saat diinjak `MC` atau `EchoClone`, membunyikan alarm & memanggil Guard terdekat via `on_acoustic_pulse`. Berbahaya saat stealth, tetapi **bisa jadi umpan Gema**. |
+| **`X`** | **Zona Radioaktif (`toxic_zone.tscn`)** | Tong bocor + area racun yang membunuh `MC` jika terpapar `> exposure_limit` (`1.0s`), namun **aman ditahan `EchoClone`**. |
+| **`DT`** | **Turret Dart (`dart_turret.tscn`)** | Menembakkan `DartProjectile` periodik lurus. Mematikan bagi `MC`, pecah di dinding/crate, dan opsional bisa **diblokir oleh `EchoClone`**. |
+| **`SD`** | **Drone Pengawas (`security_drone.tscn`)** | Drone melayang (tidak terhalang crate rendah) dengan `VisionCone` berpatroli/berputar yang memicu alarm memanggil Guard terdekat. |
 
 ---
 
-### Level 3 — PENGALIH PERHATIAN (Stealth, OrangeGuard, & Decoy)
-* **Mekanik Baru:** **`OrangeGuard` (`RO`)** yang lebih cepat (`chase = 104`) & bermata lebih tajam (`vision = 96`) + **Taktik Umpan Gema (`D`)** + **Sakelar Tekan `E` (`S`)**.
-* **Tujuan:** Mengalihkan perhatian `OrangeGuard` ke titik umpan `D` lewat koridor laser bawah agar `MC` bisa mengaktifkan Sakelar `S` dengan aman lalu kabur ke `G → E`.
-* **Setting Kunci:** `MC/EchoRecorderComponent` → `Max Echoes = 2`, `Echo Replay Mode = Hold Final`, `Echo Hold Duration = 12.0`; `S` (`interact_button.tscn`) → `Require Interact Key = true`, `Stay Pressed = true`; `OrangeGuard/GuardAIController` → `Reset Position On Echo = true`.
-* **Denah (`15 × 11` tile):**
-```text
-    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4
- 0  # # # # # # # # # # # # # # #
- 1  # T . . # . . . . # . . . . #   P  = Spawn & MC (1, 8)
- 2  # . . . # . . C . G . . E . #   T  = TerminalLore (1, 1)
- 3  # . . . . . . . . # . . . . #   S  = InteractButton tekan E (12, 6) -> buka G
- 4  # . C . # . . . . # # # # # #   G  = GateG (9, 2) -> kunci ruang E
- 5  # . . . # . RO. . . . . . . #   E  = Out (12, 2)
- 6  # . . . # . . C . . . . S . #   RO = OrangeGuard patrol (6, 3) <-> (10, 5)
- 7  # . . . # # # . . # # . . . #   L1 = TimedLaser (4, 8) -> jalur umpan bawah
- 8  # P . . L1. . . . . . . D . #   D  = Titik Umpan Gema (12, 8)
- 9  # . . . # . . . . . . . . . #   C  = FacilityCrate
-10  # # # # # # # # # # # # # # #
-```
-* **Alur Solusi:** Rekam **Gema 1** melewati `L1 (4, 8)` menuju titik umpan `D (12, 8)` (`Q`) → setelah *respawn*, Gema 1 menembus `L1` ke `D` dan memancing `RO` turun mengejarnya ke pojok kanan bawah → `MC` menyelinap lewat celah atas `(4, 3)` menuju `S (12, 6)`, tekan `E` untuk membuka `G` → berlari ke `G (9, 2) → E (12, 2)`. *(Alternatif: jika `MC` sempat menekan `S` sebelum terkejar `RO`, Gema 2 otomatis mengulang aksi tekan `S` sementara `MC` sudah menunggu di depan `G`.)*
+## 4. Desain Level & Checklist Elemen Wajib (Level 1–5)
+
+> [!TIP]
+> **Aturan Kerja Tim:** Setiap pembuat level **wajib memasukkan daftar prefab di bagian "Elemen Wajib"** dan menjaga **Alur Puzzle Inti** agar kurva kesulitan Level 1 → 5 konsisten. Bentuk tembok, penempatan *props* (`FacilityCrate`, `LabTable`, `FloorDoodad`), lampu aksen, serta variasi jebakan tambahan **bebas diimprovisasi** oleh masing-masing pembuat level.
+
+### Ringkasan Elemen Wajib per Level
+
+| Level | `Max Echoes` | Musuh Wajib | Jebakan / Rintangan Baru | Interactables Wajib |
+| :--- | :---: | :--- | :--- | :--- |
+| **Level 1** | `1` | 1× `YellowGuard` | `LaserTrap` (*Timed*) | `Spawn`, `PlateA`, `GateG`, `Out`, `Terminal` |
+| **Level 2** | `2` | 1× `YellowGuard` | `LaserTrap` (*Switch*), **`ToxicZone`** | `Spawn`, `PlateA`, `PlateB`, `GateG`, `Out`, `Terminal` |
+| **Level 3** | `2` | 1× **`OrangeGuard`** | **`NoiseTrap`**, `LaserTrap` (*Timed*) | `Spawn`, `InteractButton` (`S`), `GateG`, `Out`, `Terminal` |
+| **Level 4** | `3` | `YellowGuard` + `OrangeGuard` | **`DartTurret`**, **`SecurityDrone`**, `LaserTrap` (*Switch*) | `Spawn`, `PlateA`, `PlateB`, `GateG1`, `GateG2`, `Terminal`, `Out` |
+| **Level 5** | `2` | 1× `OrangeGuard` | `SecurityDrone`, `LaserTrap` (*Timed* + *Switch*) | `Spawn`, `PlateA`, `GateG`, `Terminal` Final, `Out` (`escape`), `EchoCore` (`reboot`) |
 
 ---
 
-### Level 4 — RUANG TANPA JALAN KELUAR (Mastery Puzzle: 3 Echoes + Dual Guards)
-* **Mekanik Baru:** **3 Gema simultan (`max_echoes = 3`)** + **2 Guard sekaligus (`YellowGuard` + `OrangeGuard`)** + **2 Gerbang (`G1`, `G2`)** + **`Terminal` aktivasi (`T`)**.
-* **Tujuan:** Menggabungkan seluruh mekanik (menahan `PlateA`, memancing Guard di `D`, meretas `Terminal T` untuk mematikan `SwitchLaser LS`, dan menahan `PlateB`) untuk membuka pintu keluar `G2 → E`.
-* **Setting Kunci:** `MC/EchoRecorderComponent` → `Max Echoes = 3`, `Echo Replay Mode = Hold Final`, `Echo Hold Duration = 16.0`; `Terminal T` → `Reset On Echo Loop = false` (sekali diretas, `LS` tetap mati di siklus berikutnya); `G1` → `[PlateA]`; `G2` → `[PlateB, T]` (`Require All = true`).
-* **Denah (`15 × 11` tile):**
-```text
-    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4
- 0  # # # # # # # # # # # # # # #
- 1  # A . . # . T . . # . . . . #   P  = Spawn & MC (1, 8)
- 2  # . . . # . . . . G2. . E . #   A  = PlateA (1, 1) -> buka G1
- 3  # . C . G1. . C . # . . . . #   B  = PlateB (12, 8) -> syarat 1 G2
- 4  # . . . # . R . . # # # # # #   T  = Terminal (6, 1) -> matikan LS & syarat 2 G2
- 5  # . . . # . . . . . LS. . . #   G1 = BulkheadGate (4, 3) -> akses zona tengah
- 6  # . . . # . . C . # # . RO. #   G2 = BulkheadGate (9, 2) -> kunci ruang E
- 7  # . . . # # #L1 # # . . . . #   L1 = TimedLaser (7, 7) -> jalur umpan D
- 8  # P . . . . . D . # . . B . #   LS = SwitchLaser (10, 5) -> mati saat T aktif
- 9  # . . . # . . . . # . . . . #   R  = YellowGuard (6, 4), RO = OrangeGuard (12, 6)
-10  # # # # # # # # # # # # # # #   D  = Titik Umpan (7, 8)
-```
-* **Alur Solusi:**
-  1. Rekam **Gema 1** menahan `A (1, 1)` → `G1` terbuka.
-  2. Rekam **Gema 2** menyusuri jalur bawah ke `D (7, 8)` untuk menarik perhatian `R` ke arah selatan.
-  3. Masuk lewat `G1`, aktifkan `Terminal T (6, 1)` (`LS` mati permanen + syarat 1 `G2`), lalu menyelinap melewati `LS (10, 5)` dan `RO` menuju `B (12, 8)` → tekan `Q` untuk membuat **Gema 3**.
-  4. Kini Gema 1 membuka `G1`, Gema 2 mengalihkan `R`, dan Gema 3 menembus `LS` untuk menahan `B` → `G2` terbuka → `MC` berlari lewat `G1 → G2 → E`.
+### Level 1 — PENGORBANAN PERTAMA *(Stealth, Timed Laser, & 1 Echo)*
+* **Elemen Wajib:** `Spawn` + `MC` (`Max Echoes = 1`, `Hold Final`, `12.0s`), 1× `YellowGuard`, 2× `LaserTrap` (*Timed*), 1× `PressurePlate` (`PlateA`), 1× `BulkheadGate` (`GateG`), 1× `PortalGate` (`Out`), `SignalWire`, `Terminal` (lore), `FacilityCrate` (cover).
+* **Alur Puzzle Inti:** Menyelinap melewati `YellowGuard` & `LaserTrap` menuju `PlateA` → tekan **`Q`** → `EchoClone` (kebal laser) menahan `PlateA` sehingga `GateG` terbuka → `MC` menerobos jalan pintas `LaserTrap` → `GateG` → `Out`.
+* **Improvisasi Bebas:** Dekorasi lab, posisi crate, dan teks lore `Terminal` (lihat detail lengkap di `docs/panduan_level_01.md`).
 
 ---
 
-### Level 5 — RUANG KONTROL / FINAL (Climax, Plot Twist, & Branching Ending)
-* **Tujuan:** Melewati koridor *Timed Laser* ganda (`L1`, `L2`) dan `OrangeGuard` terakhir untuk masuk ke Ruang Inti ECHO, membaca kebenaran di `Terminal T`, lalu memilih salah satu dari dua *ending*.
-* **Setting Kunci:** `MC/EchoRecorderComponent` → `Max Echoes = 2`, `Echo Replay Mode = Hold Final`, `Echo Hold Duration = 16.0`; `G` → `[PlateA]`; `LS1` & `LS2` (`Orientation = HORIZONTAL`, `Mode = SWITCH_CONTROLLED`, `Trigger Buttons = [T]`, `Invert Trigger = true`); `E` (`PortalGate`, `ending_id = &"escape"`); `C` (`echo_core.tscn`, `ending_id = &"reboot"`).
-* **Denah (`15 × 11` tile):**
-```text
-    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4
- 0  # # # # # # # # # # # # # # #
- 1  # . . . # . . . . # . . . . #   P   = Spawn & MC (1, 8)
- 2  # . A . # . C . . # . . E . #   A   = PlateA (2, 2) -> buka G
- 3  # . . . L1. . . . # #LS1# # #   L1  = TimedLaser (4, 3)
- 4  # . C . # . RO. . # . . . . #   L2  = TimedLaser (4, 7)
- 5  # . . . # . . . . G . T . . #   G   = BulkheadGate (9, 5) -> masuk Ruang Inti
- 6  # . . . # . C . . # . . . . #   T   = Terminal Final (11, 5) -> matikan LS1 & LS2
- 7  # . . . L2. . . . # #LS2# # #   LS1 = SwitchLaser Horizontal (11, 3) -> akses E
- 8  # P . . # . . . . # . . C . #   LS2 = SwitchLaser Horizontal (11, 7) -> akses C
- 9  # . . . # . . . . # . . . . #   E   = Out / Ending A Escape (12, 2)
-10  # # # # # # # # # # # # # # #   C   = EchoCore / Ending B Reboot (12, 8)
-```
-* **Alur Solusi:** Rekam **Gema 1** menahan `A (2, 2)` (`Q`) sehingga `G (9, 5)` terbuka → *(opsional)* gunakan **Gema 2** menerobos `L2 (4, 7)` untuk memancing `RO` ke bawah → `MC` menerobos `L1 (4, 3)` saat laser mati dan masuk ke Ruang Inti lewat `G (9, 5)` → berinteraksi dengan **Terminal Final `T (11, 5)`** (mengungkap *plot twist* & mematikan `LS1` dan `LS2`) → memilih cabang akhir:
-  * **Ending A (Escape):** Naik melewati `(11, 3)` menuju pintu keluar `E`.
-  * **Ending B (Reboot):** Turun melewati `(11, 7)` menuju Core ECHO `C`.
+### Level 2 — DUA KEHIDUPAN *(2 Echoes, Switch Laser, & Zona Radioaktif)*
+* **Elemen Wajib:** `Spawn` + `MC` (`Max Echoes = 2`, `Hold Final`, `14.0s`), 1× `YellowGuard`, 1× `LaserTrap` (*Switch-Controlled*, `Invert Trigger = true`), 1× `LaserTrap` (*Timed*), **1× `ToxicZone`** (letakkan dekat `PlateB` agar hanya Echo yang aman menahannya lama), 2× `PressurePlate` (`PlateA`, `PlateB`), 1× `BulkheadGate` (`GateG`, `Require All = true` untuk `A + B`), 1× `PortalGate` (`Out`), `SignalWire`.
+* **Alur Puzzle Inti:**
+  1. Gema 1 menahan `PlateA` → mematikan `SwitchLaser` yang mengunci akses ke `PlateB`.
+  2. `MC` masuk ke zona beracun (`ToxicZone`), menginjak `PlateB`, lalu tekan `Q` sebelum paparan habis (atau mati oleh racun tepat di atas `PlateB`) → Gema 2 menahan `PlateB` tanpa mati.
+  3. Kedua plate aktif bersamaan → `GateG` terbuka → `MC` menghindari `YellowGuard` & `TimedLaser` menuju `Out`.
+* **Improvisasi Bebas:** Tata letak ruangan 3-zona, penempatan `ToxicZone` tambahan, atau `Rigged Trap Plate` opsional.
+
+---
+
+### Level 3 — PENGALIH PERHATIAN *(OrangeGuard & Umpan NoiseTrap)*
+* **Elemen Wajib:** `Spawn` + `MC` (`Max Echoes = 2`, `Hold Final`, `12.0s`), **1× `OrangeGuard`** (`chase = 104`, `vision = 96`), **1–2× `NoiseTrap`** (di area umpan `D`), 1× `LaserTrap` (*Timed*), 1× `InteractButton` (`S`, tekan `E`, `Stay Pressed = true`), 1× `BulkheadGate` (`GateG`), 1× `PortalGate` (`Out`), `Terminal`.
+* **Alur Puzzle Inti:**
+  1. Rekam Gema 1 melewati `LaserTrap` menuju **`NoiseTrap`** di sisi berlawanan dari Sakelar `S` → saat replay, Gema 1 memicu `NoiseTrap` yang memanggil `OrangeGuard` menjauh.
+  2. Saat jalur atas kosong, `MC` menyelinap menekan **`E`** di Sakelar `S` → `GateG` terbuka → kabur ke `Out`.
+* **Improvisasi Bebas:** Jumlah lorong *stealth*, posisi crate/meja, serta pemasangan `NoiseTrap` kedua sebagai jebakan murni di jalur `MC`.
+
+---
+
+### Level 4 — RUANG TANPA JALAN KELUAR *(Mastery: 3 Echoes, Dual Guards, Turret & Drone)*
+* **Elemen Wajib:** `Spawn` + `MC` (`Max Echoes = 3`, `Hold Final`, `16.0s`), 1× `YellowGuard` + 1× `OrangeGuard`, **1–2× `DartTurret`**, **1× `SecurityDrone`**, 1× `LaserTrap` (*Switch-Controlled*), 2× `PressurePlate` (`PlateA`, `PlateB`), 2× `BulkheadGate` (`G1`, `G2`), 1× `Terminal` (`Reset On Echo Loop = false`, mematikan `SwitchLaser` & menjadi syarat `G2`), 1× `PortalGate` (`Out`).
+* **Alur Puzzle Inti:**
+  1. Gema 1 menahan `PlateA` untuk membuka `G1` ke area tengah.
+  2. Gema 2 dipakai memancing Guard (atau memblokir `DartTurret` dengan `Blocked By Echo = true`) agar `MC` bisa menghindari `SecurityDrone` dan mengaktifkan `Terminal T` (`SwitchLaser` mati).
+  3. Gema 3 menahan `PlateB` → `G2` terbuka (`Require All` untuk `PlateB + T`) → `MC` lolos ke `Out`.
+* **Improvisasi Bebas:** Arah tembak `DartTurret`, rute patroli `SecurityDrone`, dan boleh menambahkan `NoiseTrap` / `ToxicZone` di jalur alternatif.
+
+---
+
+### Level 5 — RUANG KONTROL / FINAL *(Climax, Plot Twist, & Branching Ending)*
+* **Elemen Wajib:** `Spawn` + `MC` (`Max Echoes = 2`, `Hold Final`, `16.0s`), 1× `OrangeGuard`, 1× `SecurityDrone`, 2× `LaserTrap` (*Timed*, koridor masuk) + 2× `LaserTrap` (*Switch-Controlled*, mengunci cabang ending), 1× `PressurePlate` (`PlateA`), 1× `BulkheadGate` (`GateG` menuju Ruang Inti), 1× `Terminal` Final (mengungkap *plot twist* & mematikan 2 *SwitchLaser* cabang ending), 1× `PortalGate` (`ending_id = &"escape"`), 1× `EchoCore` (`echo_core.tscn`, `ending_id = &"reboot"`).
+* **Alur Puzzle Inti:**
+  1. Gema 1 menahan `PlateA` untuk membuka `GateG` ke Ruang Inti (dan Gema 2 opsional untuk mengalihkan `OrangeGuard` / `SecurityDrone`).
+  2. `MC` menerobos koridor *Timed Laser* masuk ke `GateG` → berinteraksi dengan **Terminal Final `T`** → kedua *SwitchLaser* mati → pemain memilih:
+     * **Ending A (Escape):** Masuk ke `PortalGate` (`Out`).
+     * **Ending B (Reboot):** Masuk ke `EchoCore` (`C`).
+* **Improvisasi Bebas:** Atmosfer ruang final (pencahayaan dramatis, dekorasi `robot_debris`, `lab_table`, dan kalimat *plot twist* di `Log Lines` Terminal Final).
 
 ---
 
@@ -188,16 +147,21 @@ res://
 │   └── audio/sfx/      # free_game_sfx_sampler/ (UI, laser, portal, alarm, footstep)
 ├── scenes/
 │   ├── ui/             # home_screen.tscn
-│   ├── characters/     # mc.tscn, echo_clone.tscn, yellow_guard.tscn, orange_guard.tscn
+│   ├── characters/     # mc.tscn, echo_clone.tscn, yellow_guard.tscn, orange_guard.tscn,
+│   │                   # security_drone.tscn
 │   ├── interactables/  # pressure_plate.tscn, interact_button.tscn, bulkhead_gate.tscn,
-│   │                   # laser_trap.tscn, portal_gate.tscn, terminal.tscn, echo_core.tscn
+│   │                   # laser_trap.tscn, noise_trap.tscn, toxic_zone.tscn,
+│   │                   # dart_turret.tscn, dart_projectile.tscn,
+│   │                   # portal_gate.tscn, terminal.tscn, echo_core.tscn
 │   ├── props/          # facility_crate.tscn, lab_table.tscn, lab_barrel.tscn, floor_doodad.tscn
 │   └── levels/         # level_01.tscn s/d level_05.tscn, contoh.tscn
 └── scripts/
     ├── autoload/       # game_manager.gd (reset R, fade transisi, Toast UI, statistik run)
     ├── components/     # echo_recorder_component.gd, echo_clone.gd, guard_ai_controller.gd,
-    │                   # astar_grid_navigator.gd, kill_zone_component.gd, game_camera_2d.gd
-    └── interactables/  # interact_button.gd, bulkhead_gate.gd, laser_trap.gd,
+    │                   # security_drone.gd, astar_grid_navigator.gd, kill_zone_component.gd,
+    │                   # game_camera_2d.gd
+    └── interactables/  # interact_button.gd, bulkhead_gate.gd, laser_trap.gd, noise_trap.gd,
+                        # toxic_zone.gd, dart_turret.gd, dart_projectile.gd,
                         # portal_gate.gd, signal_wire.gd, terminal_interactable.gd
 ```
 

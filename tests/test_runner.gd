@@ -23,6 +23,7 @@ func _run_all() -> void:
 	await _test_guard_prefers_closer_echo_over_player()
 	await _test_props_and_level03_dressing()
 	await _test_level03_real_physics_door_passthrough()
+	await _test_traps_and_acoustic_alerts()
 	await _test_existing_scenes_load_cleanly()
 	await _cleanup_root_effects()
 
@@ -675,6 +676,72 @@ func _test_level03_real_physics_door_passthrough() -> void:
 	_assert_true(mc.global_position.x > -37.0, "MC walks cleanly through opened ExitGateBottom past x=-37; got x=" + str(mc.global_position.x))
 
 	lvl3.queue_free()
+	await process_frame
+
+
+func _test_traps_and_acoustic_alerts() -> void:
+	for trap_path in [
+		"res://scenes/interactables/laser_trap.tscn",
+		"res://scenes/interactables/noise_trap.tscn",
+		"res://scenes/interactables/toxic_zone.tscn",
+		"res://scenes/interactables/dart_turret.tscn",
+		"res://scenes/interactables/dart_projectile.tscn",
+		"res://scenes/characters/security_drone.tscn",
+	]:
+		var packed := load(trap_path) as PackedScene
+		_assert_true(packed != null, "Trap scene loads: " + trap_path)
+		if packed != null:
+			var inst := packed.instantiate()
+			_assert_true(inst != null, "Trap scene instantiates: " + trap_path)
+			if inst != null:
+				inst.free()
+
+	var container := Node2D.new()
+	root.add_child(container)
+
+	# NoiseTrap alerts nearby GuardAIController via sound_listeners group
+	var guard_scene := load("res://scenes/characters/yellow_guard.tscn") as PackedScene
+	var noise_scene := load("res://scenes/interactables/noise_trap.tscn") as PackedScene
+	if guard_scene != null and noise_scene != null:
+		var guard := guard_scene.instantiate() as Node2D
+		guard.global_position = Vector2(80, 0)
+		container.add_child(guard)
+		var ai := guard.get_node("GuardAIController") as GuardAIController
+		_assert_true(ai.is_in_group(&"sound_listeners"), "GuardAIController joins sound_listeners group")
+
+		var trap := noise_scene.instantiate() as NoiseTrap
+		trap.global_position = Vector2(0, 0)
+		trap.alert_radius = 160.0
+		container.add_child(trap)
+		trap.trigger_alarm(null)
+		_assert_eq(ai.get_state(), GuardAIController.State.ALERT, "NoiseTrap alerts Guard within alert_radius")
+
+	# ToxicZone ignores EchoClone and resets cleanly
+	var toxic_scene := load("res://scenes/interactables/toxic_zone.tscn") as PackedScene
+	if toxic_scene != null:
+		var toxic := toxic_scene.instantiate() as ToxicZone
+		container.add_child(toxic)
+		var echo_dummy := CharacterBody2D.new()
+		echo_dummy.add_to_group(&"player")
+		echo_dummy.add_to_group(&"echo")
+		container.add_child(echo_dummy)
+		toxic._on_body_entered(echo_dummy)
+		toxic._physics_process(2.0)
+		_assert_eq(toxic.get_exposure_ratio(), 0.0, "ToxicZone ignores EchoClone")
+
+	# DartTurret spawns echo_resettable DartProjectile
+	var turret_scene := load("res://scenes/interactables/dart_turret.tscn") as PackedScene
+	if turret_scene != null:
+		var turret := turret_scene.instantiate() as DartTurret
+		turret.play_sfx = false
+		container.add_child(turret)
+		var dart := turret.fire_now()
+		_assert_true(dart != null and dart.is_in_group(&"echo_resettable"), "DartTurret spawns echo_resettable DartProjectile")
+		if dart != null:
+			dart.reset_for_echo_loop()
+			_assert_true(dart.is_queued_for_deletion(), "DartProjectile clears on echo loop reset")
+
+	container.queue_free()
 	await process_frame
 
 

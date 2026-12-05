@@ -71,6 +71,7 @@ var _body_foot_offset: Vector2 = Vector2.ZERO
 func _ready() -> void:
 	add_to_group(&"echo_resettable")
 	add_to_group(&"navigation_agents")
+	add_to_group(&"sound_listeners")
 
 	if mover == null:
 		push_warning("GuardAIController: 'mover' is not assigned in Inspector.")
@@ -91,6 +92,34 @@ func _ready() -> void:
 
 func get_state() -> State:
 	return _state
+
+
+func on_acoustic_pulse(source_pos: Vector2, radius: float, _source: Node2D = null) -> void:
+	if mover == null or mover.body == null or radius <= 0.0:
+		return
+	if _state == State.CHASE or _state == State.ALERT:
+		return
+	if mover.body.global_position.distance_to(source_pos) > radius:
+		return
+
+	_set_target(null)
+	_last_known_pos = source_pos
+	_state_timer = alert_telegraph_duration
+	var dir := (source_pos - mover.body.global_position).normalized()
+	if dir != Vector2.ZERO:
+		_look_dir = dir
+		mover.face_direction(_look_dir)
+	mover.set_move_direction(Vector2.ZERO)
+	_clear_path()
+	_set_state(State.ALERT)
+
+	if notice_sprite != null:
+		notice_sprite.visible = true
+		notice_sprite.scale = Vector2(1.35, 1.35)
+		var tw := create_tween()
+		tw.tween_property(notice_sprite, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if alert_sfx != null and is_inside_tree():
+		EchoEffects.play_echo_sfx(mover.body, mover.body.global_position, alert_sfx, -8.0, 1.0)
 
 
 func refresh_navigation_grid() -> void:
