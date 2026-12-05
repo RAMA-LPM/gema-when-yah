@@ -222,7 +222,7 @@ texture_scale = 0.7
 
 [node name="Terminal" parent="." unique_id=399618064 instance=ExtResource("16_cwffn")]
 position = Vector2(27, 23)
-log_lines = PackedStringArray("[TERMINAL // GEMA_01] Injak pelat tekanan dan korbankan siklus [Q] agar gema menahan gerbang tetap terbuka.")
+log_lines = PackedStringArray("Injak pelat tekanan dan bunuh diri dengan Q agar gema menahan gerbang tetap terbuka.")
 
 [node name="Traps" type="Node2D" parent="." unique_id=1654546116]
 
