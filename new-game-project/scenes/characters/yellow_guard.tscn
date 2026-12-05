@@ -1,8 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://3tysioded5el"]
 
-[ext_resource type="SpriteFrames" path="res://resources/sprites/guard_yellow_frames.tres" id="1_frames"]
-[ext_resource type="Script" path="res://scripts/components/mover_4dir_component.gd" id="2_mover"]
-[ext_resource type="Script" path="res://scripts/components/chase_controller.gd" id="3_chase"]
+[ext_resource type="SpriteFrames" uid="uid://b3qv82am6tjdy" path="res://resources/sprites/guard_yellow_frames.tres" id="1_frames"]
+[ext_resource type="Script" uid="uid://drf0fuvuelwrk" path="res://scripts/components/mover_4dir_component.gd" id="2_mover"]
+[ext_resource type="Script" uid="uid://01t3v3w7t38u" path="res://scripts/components/chase_controller.gd" id="3_chase"]
+[ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="4_light"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_guard"]
 radius = 5.0
@@ -10,33 +11,36 @@ radius = 5.0
 [sub_resource type="CircleShape2D" id="CircleShape2D_detect"]
 radius = 96.0
 
-[node name="YellowGuard" type="CharacterBody2D" groups=["enemy"]]
+[node name="YellowGuard" type="CharacterBody2D" unique_id=304625007 groups=["enemy"]]
 motion_mode = 1
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=215522030]
 sprite_frames = ExtResource("1_frames")
 animation = &"idle_down"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2140015324]
 position = Vector2(0, 4)
 shape = SubResource("CircleShape2D_guard")
 
-[node name="DetectionZone" type="Area2D" parent="."]
+[node name="DetectionZone" type="Area2D" parent="." unique_id=1058768516]
 monitorable = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="DetectionZone"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DetectionZone" unique_id=47872112]
 shape = SubResource("CircleShape2D_detect")
 debug_color = Color(0.95, 0.75, 0.1, 0.2)
 
-[node name="ChaseController" type="Node" parent="." node_paths=PackedStringArray("mover", "detection_zone")]
+[node name="ChaseController" type="Node" parent="." unique_id=2049852305 node_paths=PackedStringArray("mover", "detection_zone")]
 script = ExtResource("3_chase")
 mover = NodePath("../Mover4DirComponent")
 detection_zone = NodePath("../DetectionZone")
-target_group = &"player"
-stop_distance = 14.0
 
-[node name="Mover4DirComponent" type="Node" parent="." node_paths=PackedStringArray("body", "sprite")]
+[node name="Mover4DirComponent" type="Node" parent="." unique_id=1753260046 node_paths=PackedStringArray("body", "sprite")]
 script = ExtResource("2_mover")
 body = NodePath("..")
 sprite = NodePath("../AnimatedSprite2D")
 move_speed = 55.0
+
+[node name="PointLight2D" parent="." unique_id=1193618830 instance=ExtResource("4_light")]
+color = Color(1, 0.82, 0.3, 1)
+energy = 0.85
+texture_scale = 0.7

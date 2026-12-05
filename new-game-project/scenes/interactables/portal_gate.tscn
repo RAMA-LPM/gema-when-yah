@@ -1,0 +1,26 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/interactables/portal_gate.gd" id="1_script"]
+[ext_resource type="SpriteFrames" path="res://resources/sprites/portal_orb_frames.tres" id="2_frames"]
+[ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="3_light"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_portal"]
+radius = 7.0
+
+[node name="PortalGate" type="Area2D" node_paths=PackedStringArray("sprite", "portal_light")]
+monitorable = false
+script = ExtResource("1_script")
+sprite = NodePath("AnimatedSprite2D")
+portal_light = NodePath("PortalLight")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = ExtResource("2_frames")
+animation = &"default"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_portal")
+
+[node name="PortalLight" parent="." instance=ExtResource("3_light")]
+color = Color(0.957377, 0, 0.32773477, 1)
+energy = 1.2
+texture_scale = 0.85
