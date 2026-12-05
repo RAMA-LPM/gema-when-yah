@@ -833,6 +833,18 @@ func _test_checkpoint_and_level05() -> void:
 
 		var tile_layer := lvl5.get_node_or_null("TileMapLayer") as TileMapLayer
 		_assert_true(tile_layer != null and tile_layer.z_index < 0, "Level 5 TileMapLayer renders below floor interactables")
+		_assert_true(tile_layer != null and tile_layer.tile_set.get_occlusion_layers_count() >= 1, "Level 5 TileSet enables light occlusion layer")
+
+		var props_node := lvl5.get_node_or_null("Props")
+		_assert_true(props_node != null and props_node.get_child_count() >= 30, "Level 5 has rich facility decor (>= 30 props/decals)")
+
+		# Verify both endings have balanced guardian + turret + secondary hazard
+		_assert_true(lvl5.get_node_or_null("Enemies/EscapeGuard") != null, "Level 5 Escape ending has EscapeGuard")
+		_assert_true(lvl5.get_node_or_null("Traps/EscapeTurret") is DartTurret, "Level 5 Escape ending has EscapeTurret")
+		_assert_true(lvl5.get_node_or_null("Traps/EscapeNoiseTrap") is NoiseTrap, "Level 5 Escape ending has EscapeNoiseTrap")
+		_assert_true(lvl5.get_node_or_null("Enemies/CoreGuard") != null, "Level 5 Reboot ending has CoreGuard")
+		_assert_true(lvl5.get_node_or_null("Traps/CoreTurret") is DartTurret, "Level 5 Reboot ending has CoreTurret")
+		_assert_true(lvl5.get_node_or_null("Traps/CoreToxicZone") is ToxicZone, "Level 5 Reboot ending has CoreToxicZone")
 
 		var rec := lvl5.get_node_or_null("MC/EchoRecorderComponent") as EchoRecorderComponent
 		_assert_true(rec != null, "Level 5 MC has EchoRecorderComponent")
