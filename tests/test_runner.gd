@@ -13,6 +13,7 @@ func _run_all() -> void:
 	_test_game_manager_contract()
 	await _test_echo_clone_hold_without_radar()
 	_test_character_collision_layers()
+	await _test_player_sprint_and_stamina_hud()
 	await _test_echo_recorder_spawns_hold_echo()
 	await _test_echo_recorder_cooldown_and_death_during_cd()
 	await _test_guard_ai_anti_gocek_and_lure()
@@ -53,6 +54,7 @@ func _assert_eq(actual: Variant, expected: Variant, label: String) -> void:
 
 func _test_project_inputs_and_layers() -> void:
 	_assert_true(InputMap.has_action(&"reset_level"), "InputMap has reset_level action")
+	_assert_true(InputMap.has_action(&"sprint"), "InputMap has sprint action")
 	_assert_true(not InputMap.has_action(&"pause"), "InputMap does not define unused pause action")
 	_assert_eq(ProjectSettings.get_setting("layer_names/2d_physics/layer_1", ""), "World", "Layer 1 is World")
 	_assert_eq(ProjectSettings.get_setting("layer_names/2d_physics/layer_2", ""), "Player", "Layer 2 is Player")
@@ -740,6 +742,56 @@ func _test_traps_and_acoustic_alerts() -> void:
 		if dart != null:
 			dart.reset_for_echo_loop()
 			_assert_true(dart.is_queued_for_deletion(), "DartProjectile clears on echo loop reset")
+
+	container.queue_free()
+	await process_frame
+
+
+func _test_player_sprint_and_stamina_hud() -> void:
+	var mc_scene := load("res://scenes/characters/mc.tscn") as PackedScene
+	var container := Node2D.new()
+	root.add_child(container)
+	var mc := mc_scene.instantiate() as CharacterBody2D
+	container.add_child(mc)
+	await process_frame
+
+	var input_ctrl := mc.get_node_or_null("PlayerInputController") as PlayerInputController
+	var mover := mc.get_node_or_null("Mover4DirComponent") as Mover4DirComponent
+	var hud := mc.get_node_or_null("SprintStaminaHud") as SprintStaminaHud
+	_assert_true(input_ctrl != null and mover != null and hud != null, "MC includes PlayerInputController, Mover4DirComponent, and SprintStaminaHud")
+	if input_ctrl != null and mover != null and hud != null:
+		_assert_eq(input_ctrl.sprint_duration, 2.0, "Sprint duration defaults to 2.0 seconds")
+		_assert_eq(input_ctrl.sprint_cooldown, 4.0, "Sprint cooldown defaults to 4.0 seconds")
+		_assert_eq(input_ctrl.get_stamina_ratio(), 1.0, "Sprint stamina starts full")
+		_assert_true(is_equal_approx(hud.fill_bar.anchor_right, 1.0), "Sprint HUD bar starts at 100%")
+
+		# Sprint for 1.0s (half of 2.0s capacity)
+		input_ctrl._update_sprint_state(1.0, true)
+		input_ctrl._emit_stamina_changed(false)
+		_assert_eq(input_ctrl.is_sprinting(), true, "Player sprints while holding sprint within stamina")
+		_assert_true(is_equal_approx(input_ctrl.get_stamina_ratio(), 0.5), "Sprint drains half stamina after 1.0s")
+		_assert_true(is_equal_approx(hud.fill_bar.anchor_right, 0.5), "Sprint HUD bar reflects 50% stamina")
+
+		# Drain remaining 1.0s -> enters 4.0s cooldown
+		input_ctrl._update_sprint_state(1.0, true)
+		input_ctrl._emit_stamina_changed(false)
+		_assert_eq(input_ctrl.is_sprinting(), false, "Sprint stops when stamina hits 0")
+		_assert_eq(input_ctrl.is_on_cooldown(), true, "Sprint enters 4.0s cooldown when depleted")
+		_assert_true(is_equal_approx(input_ctrl.get_cooldown_remaining(), 4.0), "Cooldown starts at 4.0s")
+
+		# Attempt to sprint mid-cooldown stays blocked for 4s
+		input_ctrl._update_sprint_state(2.0, true)
+		input_ctrl._emit_stamina_changed(false)
+		_assert_eq(input_ctrl.is_sprinting(), false, "Player cannot sprint during 4s cooldown")
+		_assert_eq(input_ctrl.is_on_cooldown(), true, "Cooldown remains active at 2.0s / 4.0s")
+		_assert_true(is_equal_approx(hud.fill_bar.anchor_right, 0.5), "HUD bar refills to 50% halfway through 4s cooldown")
+
+		# Finish remaining 2.0s cooldown -> ready again
+		input_ctrl._update_sprint_state(2.0, false)
+		input_ctrl._emit_stamina_changed(false)
+		_assert_eq(input_ctrl.is_on_cooldown(), false, "Sprint cooldown finishes after 4.0s")
+		_assert_eq(input_ctrl.get_stamina_ratio(), 1.0, "Sprint stamina fully restored after cooldown")
+		_assert_true(is_equal_approx(hud.fill_bar.anchor_right, 1.0), "HUD bar returns to 100% after cooldown")
 
 	container.queue_free()
 	await process_frame
