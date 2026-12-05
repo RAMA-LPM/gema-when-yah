@@ -1,75 +1,20 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/sprint_stamina_hud.gd" id="1_script"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-content_margin_left = 10.0
-content_margin_top = 7.0
-content_margin_right = 10.0
-content_margin_bottom = 8.0
-bg_color = Color(0.0352941, 0.0431373, 0.054902, 0.86)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.784, 0.616, 0.329, 0.6)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-
-[node name="SprintStaminaHud" type="CanvasLayer" node_paths=PackedStringArray("panel", "status_label", "fill_bar")]
+[node name="SprintStaminaHud" type="CanvasLayer" node_paths=PackedStringArray("fill_bar")]
 layer = 20
 script = ExtResource("1_script")
-panel = NodePath("MarginContainer/PanelContainer")
-status_label = NodePath("MarginContainer/PanelContainer/VBoxContainer/HeaderRow/StatusLabel")
-fill_bar = NodePath("MarginContainer/PanelContainer/VBoxContainer/BarTrack/FillBar")
+fill_bar = NodePath("BarTrack/FillBar")
 
-[node name="MarginContainer" type="MarginContainer" parent="."]
+[node name="BarTrack" type="Control" parent="."]
 offset_left = 20.0
 offset_top = 18.0
-offset_right = 212.0
-offset_bottom = 64.0
+offset_right = 192.0
+offset_bottom = 26.0
 mouse_filter = 2
 
-[node name="PanelContainer" type="PanelContainer" parent="MarginContainer"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
-
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/PanelContainer"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 5
-
-[node name="HeaderRow" type="HBoxContainer" parent="MarginContainer/PanelContainer/VBoxContainer"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="TitleLabel" type="Label" parent="MarginContainer/PanelContainer/VBoxContainer/HeaderRow"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.831373, 0.843137, 0.866667, 0.92)
-theme_override_font_sizes/font_size = 11
-text = "SPRINT [SHIFT]"
-
-[node name="Spacer" type="Control" parent="MarginContainer/PanelContainer/VBoxContainer/HeaderRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="StatusLabel" type="Label" parent="MarginContainer/PanelContainer/VBoxContainer/HeaderRow"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.36, 0.88, 0.92, 1)
-theme_override_font_sizes/font_size = 11
-text = "SIAP"
-horizontal_alignment = 2
-
-[node name="BarTrack" type="Control" parent="MarginContainer/PanelContainer/VBoxContainer"]
-custom_minimum_size = Vector2(172, 8)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="TrackBg" type="ColorRect" parent="MarginContainer/PanelContainer/VBoxContainer/BarTrack"]
+[node name="TrackBg" type="ColorRect" parent="BarTrack"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -77,9 +22,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.08, 0.1, 0.14, 1)
+color = Color(0.08, 0.1, 0.14, 0.78)
 
-[node name="FillBar" type="ColorRect" parent="MarginContainer/PanelContainer/VBoxContainer/BarTrack"]
+[node name="FillBar" type="ColorRect" parent="BarTrack"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -88,16 +33,3 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(0.36, 0.88, 0.92, 1)
-
-[node name="MidTick" type="ColorRect" parent="MarginContainer/PanelContainer/VBoxContainer/BarTrack"]
-layout_mode = 1
-anchors_preset = 13
-anchor_left = 0.5
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -0.5
-offset_right = 0.5
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.0352941, 0.0431373, 0.054902, 0.7)
