@@ -23,6 +23,8 @@ const DEFAULT_CONFIRM_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampl
 @export_group("Audio")
 @export var ui_hover_sfx: AudioStream = DEFAULT_HOVER_SFX
 @export var ui_confirm_sfx: AudioStream = DEFAULT_CONFIRM_SFX
+@export var logo_glitch_sfx: AudioStream
+@export_range(-40.0, 6.0, 0.5) var logo_glitch_volume_db: float = -12.0
 
 # Referensi node-node UI yang ada di scene home_screen.tscn
 @onready var stage: Control = $Stage
@@ -217,6 +219,9 @@ func _start_idle_echo_loops() -> void:
 
 # Memicu glitch sesaat pada shader LogoMain serta menggeser potongan GlitchCut dan Echo1
 func _play_subtle_glitch_pulse() -> void:
+	if logo_glitch_sfx != null:
+		EchoEffects.play_ui_sfx(self, logo_glitch_sfx, logo_glitch_volume_db, randf_range(0.92, 1.08))
+
 	var idx := randi() % glitch_cuts.size()
 	var cut := glitch_cuts[idx]
 	var base_x := _glitch_base_x[idx]
