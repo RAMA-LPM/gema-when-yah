@@ -204,11 +204,11 @@ color = Color(0.0352941, 0.0431373, 0.054902, 1)
 
 [node name="MenuUI" type="VBoxContainer" parent="Stage" unique_id=1726017322]
 layout_mode = 0
-offset_left = 700.0
+offset_left = 650.0
 offset_top = 692.0
-offset_right = 900.0
-offset_bottom = 788.0
-theme_override_constants/separation = 14
+offset_right = 950.0
+offset_bottom = 808.0
+theme_override_constants/separation = 16
 
 [node name="BtnLanjutkan" type="Button" parent="Stage/MenuUI" unique_id=1603671670]
 visible = false
