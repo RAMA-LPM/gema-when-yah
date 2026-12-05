@@ -201,19 +201,19 @@ position = Vector2(-8, 264)
 
 [node name="TerminalLeft" parent="Interactables" instance=ExtResource("9_terminal")]
 position = Vector2(-47, -74)
-log_lines = PackedStringArray("[LOG_099 // ECHO] Subjek ini bukan operator baru. Setiap siklus hanya mengulang rekonstruksi memori terakhir.")
+log_lines = PackedStringArray("Subjek ini bukan operator baru. Setiap siklus hanya mengulang rekonstruksi memori terakhir.")
 
 [node name="TerminalRight" parent="Interactables" instance=ExtResource("9_terminal")]
 position = Vector2(34, -74)
-log_lines = PackedStringArray("[TERMINAL // FINAL] Aktifkan sakelar di sayap timur atas untuk membuka koridor selatan menuju Ruang Inti ECHO.")
+log_lines = PackedStringArray("Aktifkan sakelar di sayap timur atas untuk membuka koridor selatan menuju Ruang Inti ECHO.")
 
 [node name="TerminalFinal" parent="Interactables" instance=ExtResource("9_terminal")]
 position = Vector2(-40, 440)
-log_lines = PackedStringArray("[SAYAP PELARIAN] Hati-hati terhadap Guard & Turret penjaga. Manfaatkan ceruk barat untuk bersembunyi atau umpan dengan Echo.")
+log_lines = PackedStringArray("Hati-hati terhadap Guard dan Turret penjaga. Manfaatkan ceruk barat untuk bersembunyi atau memancing dengan Echo.")
 
 [node name="TerminalCore" parent="Interactables" instance=ExtResource("9_terminal")]
 position = Vector2(72, 396)
-log_lines = PackedStringArray("[RUANG INTI ECHO] Siklus ke-409 di ambang akhir. Lewati penjaga & turret inti, manfaatkan ceruk timur, lalu hentikan mesin di Core ECHO.")
+log_lines = PackedStringArray("Siklus ke-409 di ambang akhir. Lewati penjaga dan turret inti, manfaatkan ceruk timur, lalu hentikan mesin di Core ECHO.")
 
 [node name="InteractButton" parent="Interactables" instance=ExtResource("6_btn")]
 position = Vector2(406, 110)
