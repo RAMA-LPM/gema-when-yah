@@ -34,7 +34,7 @@ const DEFAULT_BLOCKED_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampl
 @export var death_sfx: AudioStream
 
 @export_group("Echo Cooldown")
-@export_range(0.0, 30.0, 0.5) var echo_cooldown_duration: float = 6.0
+@export_range(0.0, 30.0, 0.5) var echo_cooldown_duration: float = 3.0
 @export var clear_existing_echoes_on_cooldown_death: bool = true
 @export var cooldown_blocked_sfx: AudioStream = DEFAULT_BLOCKED_SFX
 
