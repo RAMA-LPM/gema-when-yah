@@ -45,6 +45,14 @@ const DEFAULT_BLOCKED_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampl
 @export var idle_anim_prefix: String = "idle_"
 @export var suicide_flesh_explosion_sfx: AudioStream = EchoEffects.DEFAULT_SUICIDE_FLESH_SFX
 
+@export_group("Suicide Drama")
+@export var suicide_slowmo_enabled: bool = true
+@export_range(0.1, 1.0, 0.05) var suicide_slowmo_scale: float = 0.35
+@export_range(0.1, 1.0, 0.05) var suicide_followthrough_scale: float = 0.55
+@export_range(1.0, 2.5, 0.05) var suicide_camera_zoom_multiplier: float = 1.50
+@export_range(0.05, 0.6, 0.02) var suicide_zoom_in_duration: float = 0.22
+@export_range(0.05, 0.6, 0.02) var suicide_zoom_out_duration: float = 0.26
+
 var _recording: Array[Dictionary] = []
 var _active_echoes: Array[EchoClone] = []
 var _interact_queued: bool = false
@@ -55,11 +63,13 @@ var _cycle_count: int = 0
 var _base_sprite_modulate: Color = Color.WHITE
 var _spawn_position: Vector2 = Vector2.ZERO
 var _blocked_tween: Tween
+var _suicide_drama_active: bool = false
 
 
 func _exit_tree() -> void:
 	if _blocked_tween != null and _blocked_tween.is_valid():
 		_blocked_tween.kill()
+	_end_suicide_drama(true)
 
 
 func _ready() -> void:
@@ -203,14 +213,17 @@ func die(bypass_invincibility: bool = false) -> void:
 	if has_shoot_anim and respawn_delay > 0.0:
 		_set_player_active(false, true)
 		died.emit(death_pos)
+		_begin_suicide_drama()
 		var played_ok: bool = await _play_suicide_shoot_sequence(death_pos, frames, shoot_anim)
 		if not is_instance_valid(self) or not is_inside_tree() or not is_instance_valid(body):
+			_end_suicide_drama(true)
 			return
 		if played_ok:
 			var last_frame := maxi(0, frames.get_frame_count(shoot_anim) - 1)
 			EchoEffects.spawn_suicide_corpse_dissolve(body, death_pos, frames, shoot_anim, last_frame)
 		body.visible = false
 		_restore_idle_pose(facing)
+		_end_suicide_drama(false)
 	else:
 		_set_player_active(false)
 		if bypass_invincibility:
@@ -375,6 +388,26 @@ func _restore_idle_pose(facing: String) -> void:
 		sprite.play(idle_anim)
 
 
+func _begin_suicide_drama() -> void:
+	if not suicide_slowmo_enabled or not is_inside_tree():
+		return
+	_suicide_drama_active = true
+	Engine.time_scale = clampf(suicide_slowmo_scale, 0.1, 1.0)
+	if suicide_camera_zoom_multiplier > 1.001:
+		get_tree().call_group(&"game_camera", &"focus_zoom", suicide_camera_zoom_multiplier, suicide_zoom_in_duration)
+
+
+func _end_suicide_drama(instant_zoom: bool = false) -> void:
+	if not _suicide_drama_active:
+		return
+	_suicide_drama_active = false
+	EchoEffects.cancel_time_scale_effects()
+	var tree := get_tree()
+	if tree != null:
+		var zoom_dur := 0.0 if instant_zoom else suicide_zoom_out_duration
+		tree.call_group(&"game_camera", &"reset_focus_zoom", zoom_dur)
+
+
 func _play_suicide_shoot_sequence(death_pos: Vector2, frames: SpriteFrames, shoot_anim: StringName) -> bool:
 	if sprite == null or not is_instance_valid(sprite) or frames == null:
 		return false
@@ -384,7 +417,9 @@ func _play_suicide_shoot_sequence(death_pos: Vector2, frames: SpriteFrames, shoo
 
 	var trigger_frame := clampi(suicide_shot_frame, 0, frame_count - 1)
 	var is_looping := frames.get_animation_loop(shoot_anim)
-	var max_duration := maxf(2.0, float(frame_count) / maxf(frames.get_animation_speed(shoot_anim), 1.0) * 2.5)
+	var active_scale := clampf(suicide_slowmo_scale, 0.1, 1.0) if (_suicide_drama_active and suicide_slowmo_enabled) else 1.0
+	var base_anim_dur := float(frame_count) / maxf(frames.get_animation_speed(shoot_anim), 1.0)
+	var max_duration := maxf(2.5, (base_anim_dur / active_scale) * 1.8)
 	var start_ms := Time.get_ticks_msec()
 	var state := {"shot_fired": false, "anim_done": false}
 
@@ -395,7 +430,8 @@ func _play_suicide_shoot_sequence(death_pos: Vector2, frames: SpriteFrames, shoo
 		if not is_instance_valid(self) or not is_inside_tree() or not is_instance_valid(body):
 			return
 		get_tree().call_group(&"game_camera", &"add_trauma", 0.36)
-		EchoEffects.hit_stop(body, 0.06, 0.06)
+		var restore_scale := clampf(suicide_followthrough_scale, 0.1, 1.0) if (_suicide_drama_active and suicide_slowmo_enabled) else 1.0
+		EchoEffects.hit_stop(body, 0.06, 0.06, restore_scale)
 		EchoEffects.spawn_suicide_shot_impact(body, death_pos, death_sfx, suicide_flesh_explosion_sfx)
 
 	var on_frame_changed := func() -> void:
@@ -444,7 +480,7 @@ func _play_suicide_shoot_sequence(death_pos: Vector2, frames: SpriteFrames, shoo
 	var elapsed_sec := float(Time.get_ticks_msec() - start_ms) / 1000.0
 	var remaining_delay := respawn_delay - elapsed_sec
 	if remaining_delay > 0.0:
-		await get_tree().create_timer(remaining_delay).timeout
+		await get_tree().create_timer(remaining_delay, true, false, true).timeout
 	return true
 
 

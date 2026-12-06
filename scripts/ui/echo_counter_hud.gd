@@ -15,7 +15,7 @@ const PULSE_DURATION: float = 0.65
 
 @export var body: Node2D
 @export var echo_recorder: EchoRecorderComponent
-@export var world_offset: Vector2 = Vector2(0.0, -11.5)
+@export var world_offset: Vector2 = Vector2(0.0, -13.5)
 @export var initial_hold_duration: float = 2.6
 @export var change_hold_duration: float = 2.2
 @export var fade_in_duration: float = 0.16

@@ -1,20 +1,58 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/sprint_stamina_hud.gd" id="1_script"]
 
+[sub_resource type="Gradient" id="Gradient_halo"]
+offsets = PackedFloat32Array(0, 0.56, 1)
+colors = PackedColorArray(0.0352941, 0.0431373, 0.054902, 0.84, 0.0352941, 0.0431373, 0.054902, 0.36, 0.0352941, 0.0431373, 0.054902, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_halo"]
+gradient = SubResource("Gradient_halo")
+width = 128
+height = 48
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
 [node name="SprintStaminaHud" type="CanvasLayer" node_paths=PackedStringArray("fill_bar")]
-layer = 20
+layer = 75
 script = ExtResource("1_script")
-fill_bar = NodePath("BarTrack/FillBar")
+fill_bar = NodePath("HudRoot/BarTrack/FillBar")
 
-[node name="BarTrack" type="Control" parent="."]
-offset_left = 20.0
-offset_top = 18.0
-offset_right = 192.0
-offset_bottom = 26.0
+[node name="HudRoot" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
 mouse_filter = 2
 
-[node name="TrackBg" type="ColorRect" parent="BarTrack"]
+[node name="GlowBackdrop" type="TextureRect" parent="HudRoot"]
+layout_mode = 0
+offset_left = -40.0
+offset_top = -13.0
+offset_right = 40.0
+offset_bottom = 13.0
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_halo")
+expand_mode = 1
+
+[node name="TraceCanvas" type="Control" parent="HudRoot"]
+layout_mode = 0
+offset_left = -46.0
+offset_top = -16.0
+offset_right = 46.0
+offset_bottom = 16.0
+mouse_filter = 2
+
+[node name="BarTrack" type="Control" parent="HudRoot"]
+visible = false
+layout_mode = 0
+offset_left = -20.0
+offset_top = -1.0
+offset_right = 20.0
+offset_bottom = 1.0
+mouse_filter = 2
+
+[node name="FillBar" type="ColorRect" parent="HudRoot/BarTrack"]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -22,14 +60,4 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.08, 0.1, 0.14, 0.78)
-
-[node name="FillBar" type="ColorRect" parent="BarTrack"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.36, 0.88, 0.92, 1)
+color = Color(0.784314, 0.615686, 0.329412, 1)

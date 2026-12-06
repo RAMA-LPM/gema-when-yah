@@ -15,6 +15,7 @@ const DEFAULT_BACK_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/
 const DESIGN_SIZE := Vector2(1600.0, 900.0)
 const COLOR_TEXT_ACTIVE := Color("#F3F7FA")
 const COLOR_TEXT_IDLE := Color(0.490196, 0.560784, 0.627451, 1.0)
+const COLOR_TOGGLE_ON_IDLE := Color(0.784314, 0.615686, 0.329412, 0.95)
 const FOCUS_OFFSET_X := 36.0
 
 @onready var root_control: Control = $Root
@@ -44,6 +45,7 @@ var _glitch_tween: Tween
 var _idle_tweens: Array[Tween] = []
 var _glitch_timer: float = 0.0
 var _next_glitch_wait: float = 2.8
+var _syncing_focus: bool = false
 
 
 func _ready() -> void:
@@ -59,6 +61,7 @@ func _ready() -> void:
 
 	_menu_buttons = [btn_resume, btn_restart, chk_reduce_shake, chk_mute_bgm, btn_main_menu]
 	_setup_menu_typography()
+	_setup_focus_neighbors()
 
 	btn_resume.pressed.connect(_on_resume_pressed)
 	btn_restart.pressed.connect(_on_restart_pressed)
@@ -107,8 +110,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_select_index((_selected_index + 1) % count, true)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"ui_accept"):
-		_activate_selected()
-		get_viewport().set_input_as_handled()
+		var focus_owner := get_viewport().gui_get_focus_owner()
+		if focus_owner == null or not (focus_owner in _menu_buttons):
+			_activate_selected()
+			get_viewport().set_input_as_handled()
 
 
 func is_open() -> bool:
@@ -173,7 +178,7 @@ func open_menu() -> void:
 		_open_tween.finished.connect(_on_open_animation_finished)
 
 	_select_index(0, false, false)
-	btn_resume.call_deferred(&"grab_focus")
+	call_deferred(&"_focus_selected_deferred")
 	call_deferred(&"_snap_indicator_deferred")
 
 
@@ -197,6 +202,10 @@ func close_menu(play_sfx: bool = true) -> void:
 	visible = false
 
 	if root_control != null:
+		if is_inside_tree() and get_viewport() != null:
+			var focus_owner := get_viewport().gui_get_focus_owner()
+			if focus_owner != null and root_control.is_ancestor_of(focus_owner):
+				focus_owner.release_focus()
 		root_control.modulate.a = 0.0
 		root_control.process_mode = Node.PROCESS_MODE_DISABLED
 
@@ -234,6 +243,18 @@ func _setup_menu_typography() -> void:
 	for btn in _menu_buttons:
 		btn.add_theme_font_override(&"font", btn_font)
 		btn.add_theme_font_size_override(&"font_size", 28)
+
+
+func _setup_focus_neighbors() -> void:
+	var count := _menu_buttons.size()
+	if count == 0:
+		return
+	for i in range(count):
+		var btn := _menu_buttons[i]
+		var prev_btn := _menu_buttons[(i - 1 + count) % count]
+		var next_btn := _menu_buttons[(i + 1) % count]
+		btn.focus_neighbor_top = btn.get_path_to(prev_btn)
+		btn.focus_neighbor_bottom = btn.get_path_to(next_btn)
 
 
 func _start_idle_echo_loops() -> void:
@@ -295,6 +316,13 @@ func _select_index(idx: int, play_sfx: bool = false, animate_indicator: bool = t
 	var changed := _selected_index != clamped_idx
 	_selected_index = clamped_idx
 
+	if _is_open and is_inside_tree():
+		var target_btn := _menu_buttons[_selected_index]
+		if target_btn.focus_mode != Control.FOCUS_NONE and not target_btn.has_focus():
+			_syncing_focus = true
+			target_btn.grab_focus()
+			_syncing_focus = false
+
 	_update_button_visuals()
 	_snap_indicator_to(_selected_index, not animate_indicator)
 
@@ -309,10 +337,13 @@ func _update_button_visuals() -> void:
 		var btn := _menu_buttons[i]
 		var is_active := (i == _selected_index)
 		var col := COLOR_TEXT_ACTIVE if is_active else COLOR_TEXT_IDLE
+		var pressed_col := COLOR_TEXT_ACTIVE if is_active else (COLOR_TOGGLE_ON_IDLE if btn.toggle_mode else COLOR_TEXT_IDLE)
 		btn.add_theme_color_override(&"font_color", col)
 		btn.add_theme_color_override(&"font_focus_color", COLOR_TEXT_ACTIVE)
 		btn.add_theme_color_override(&"font_hover_color", COLOR_TEXT_ACTIVE)
-		btn.add_theme_color_override(&"font_pressed_color", COLOR_TEXT_ACTIVE)
+		btn.add_theme_color_override(&"font_pressed_color", pressed_col)
+		btn.add_theme_color_override(&"font_hover_pressed_color", COLOR_TEXT_ACTIVE)
+		btn.add_theme_color_override(&"font_focus_pressed_color", COLOR_TEXT_ACTIVE)
 
 
 func _snap_indicator_to(idx: int, immediate: bool = false) -> void:
@@ -351,6 +382,16 @@ func _snap_indicator_deferred() -> void:
 	_snap_indicator_to(_selected_index, true)
 
 
+func _focus_selected_deferred() -> void:
+	if not _is_open or _menu_buttons.is_empty():
+		return
+	var target_btn := _menu_buttons[clampi(_selected_index, 0, _menu_buttons.size() - 1)]
+	if target_btn.focus_mode != Control.FOCUS_NONE and not target_btn.has_focus():
+		_syncing_focus = true
+		target_btn.grab_focus()
+		_syncing_focus = false
+
+
 func _activate_selected() -> void:
 	if _menu_buttons.is_empty():
 		return
@@ -368,7 +409,9 @@ func _on_button_hovered(idx: int) -> void:
 
 
 func _on_button_focused(idx: int) -> void:
-	_select_index(idx, false)
+	if _syncing_focus:
+		return
+	_select_index(idx, _is_open and idx != _selected_index)
 
 
 func _sync_option_states() -> void:
@@ -388,6 +431,7 @@ func _refresh_option_labels() -> void:
 		chk_reduce_shake.text = "Guncangan Layar: Dikurangi" if chk_reduce_shake.button_pressed else "Guncangan Layar: Normal"
 	if chk_mute_bgm != null:
 		chk_mute_bgm.text = "Musik BGM: Bisu" if chk_mute_bgm.button_pressed else "Musik BGM: Nyala"
+	_update_button_visuals()
 	if is_inside_tree():
 		call_deferred(&"_snap_indicator_deferred")
 

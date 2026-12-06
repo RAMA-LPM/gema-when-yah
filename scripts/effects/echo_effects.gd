@@ -14,6 +14,9 @@ const DEFAULT_SUICIDE_SLASH_SFX := preload("res://assets/audio/sfx/free_game_sfx
 const DEFAULT_SUICIDE_CRIT_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/06_Hits_Damage/hit_damage_crit_01.wav")
 const DEFAULT_SUICIDE_FLESH_SFX := preload("res://assets/sprites/ledakan_dagaing.mp3")
 const SUICIDE_FLESH_DELAY_SEC := 0.08
+const PERSISTENT_GORE_GROUP := &"persistent_gore_decal"
+const MAX_PERSISTENT_GORE_DECALS := 48
+const SUICIDE_GORE_CHUNK_COUNT := 4
 
 static var _hit_stop_token: int = 0
 
@@ -118,7 +121,7 @@ static func play_ui_sfx(
 	player.play()
 
 
-static func hit_stop(host: Node, duration: float = 0.05, slow: float = 0.08) -> void:
+static func hit_stop(host: Node, duration: float = 0.05, slow: float = 0.08, restore_scale: float = 1.0) -> void:
 	if host == null or not host.is_inside_tree() or duration <= 0.0:
 		return
 	var tree := host.get_tree()
@@ -130,7 +133,12 @@ static func hit_stop(host: Node, duration: float = 0.05, slow: float = 0.08) -> 
 	Engine.time_scale = clampf(slow, 0.01, 1.0)
 	await tree.create_timer(duration, true, false, true).timeout
 	if my_token == _hit_stop_token:
-		Engine.time_scale = 1.0
+		Engine.time_scale = clampf(restore_scale, 0.01, 1.0)
+
+
+static func cancel_time_scale_effects() -> void:
+	_hit_stop_token += 1
+	Engine.time_scale = 1.0
 
 
 static func spawn_echo_pulse(
@@ -185,7 +193,7 @@ static func spawn_death_echo_burst(
 	play_echo_sfx(host, world_pos, warp_clip, -3.0, 0.95)
 
 	spawn_blood_burst(host, world_pos)
-	_spawn_floor_blood_splatter(host, world_pos)
+	_spawn_floor_blood_splatter(host, world_pos, 1)
 
 	if sprite_frames == null or host == null or not host.is_inside_tree():
 		return
@@ -329,31 +337,69 @@ static func spawn_suicide_shot_impact(
 	_play_delayed_world_sfx(host, world_pos, flesh_clip, SUICIDE_FLESH_DELAY_SEC, -3.0, randf_range(0.96, 1.04))
 
 	spawn_blood_burst(host, world_pos)
-	_spawn_floor_blood_splatter(host, world_pos)
+	_spawn_floor_blood_splatter(host, world_pos, SUICIDE_GORE_CHUNK_COUNT)
 
 
-static func _spawn_floor_blood_splatter(host: Node, world_pos: Vector2) -> void:
+static func _spawn_floor_blood_splatter(host: Node, world_pos: Vector2, chunk_count: int = 1) -> void:
 	if host == null or not host.is_inside_tree():
 		return
 	var container := _resolve_effect_parent(host)
-	if container == null:
+	var tree := host.get_tree()
+	if container == null or tree == null:
 		return
 
-	# Floor blood/debris splatter mark beneath collapsed body
-	var splatter := Sprite2D.new()
-	splatter.texture = GIBLET_TEXTURE
-	splatter.hframes = 4
-	splatter.frame = randi() % 4
-	splatter.global_position = world_pos + Vector2(0.0, 4.0)
-	splatter.z_index = -2
-	splatter.scale = Vector2(0.4, 0.4)
-	container.add_child(splatter)
+	var count := maxi(1, chunk_count)
+	_enforce_gore_cap(tree, count)
 
-	var splatter_tw := splatter.create_tween()
-	splatter_tw.tween_property(splatter, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	splatter_tw.tween_interval(4.5)
-	splatter_tw.tween_property(splatter, "modulate:a", 0.0, 1.2).set_ease(Tween.EASE_IN)
-	splatter_tw.tween_callback(splatter.queue_free)
+	var base_frame := randi() % 4
+	var scatter_total := maxi(1, count - 1)
+	var origin := world_pos + Vector2(0.0, 3.5)
+
+	for i in range(count):
+		var splatter := Sprite2D.new()
+		splatter.texture = GIBLET_TEXTURE
+		splatter.hframes = 4
+		splatter.frame = (base_frame + i) % 4
+		splatter.z_index = -2
+		splatter.flip_h = randf() < 0.5
+		splatter.add_to_group(PERSISTENT_GORE_GROUP)
+
+		if i == 0:
+			splatter.global_position = world_pos + Vector2(0.0, 4.0)
+			splatter.scale = Vector2(0.4, 0.4)
+			var center_scale := Vector2.ONE * randf_range(1.05, 1.22)
+			container.add_child(splatter)
+
+			var center_tw := splatter.create_tween()
+			center_tw.tween_property(splatter, "scale", center_scale, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			center_tw.tween_property(splatter, "modulate", Color(0.84, 0.74, 0.74, 0.94), 1.4).set_ease(Tween.EASE_OUT)
+		else:
+			var angle := (float(i - 1) / float(scatter_total)) * TAU + randf_range(-0.45, 0.45)
+			var dist := randf_range(8.0, 15.0)
+			var target_pos := origin + Vector2.from_angle(angle) * dist
+			var chunk_scale := Vector2.ONE * randf_range(0.72, 0.96)
+			splatter.flip_v = randf() < 0.35
+			splatter.rotation = randf_range(-0.45, 0.45)
+			splatter.global_position = world_pos + Vector2(0.0, 1.0)
+			splatter.scale = Vector2(0.35, 0.35)
+			container.add_child(splatter)
+
+			var chunk_tw := splatter.create_tween().set_parallel(true)
+			chunk_tw.tween_property(splatter, "global_position", target_pos, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			chunk_tw.tween_property(splatter, "scale", chunk_scale, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			chunk_tw.chain().tween_property(splatter, "modulate", Color(0.86, 0.76, 0.76, 0.92), 1.4).set_ease(Tween.EASE_OUT)
+
+
+static func _enforce_gore_cap(tree: SceneTree, incoming_count: int) -> void:
+	var existing := tree.get_nodes_in_group(PERSISTENT_GORE_GROUP)
+	var excess := existing.size() + incoming_count - MAX_PERSISTENT_GORE_DECALS
+	if excess <= 0:
+		return
+	for i in range(mini(excess, existing.size())):
+		var decal := existing[i]
+		if is_instance_valid(decal):
+			decal.remove_from_group(PERSISTENT_GORE_GROUP)
+			decal.queue_free()
 
 
 static func spawn_suicide_corpse_dissolve(

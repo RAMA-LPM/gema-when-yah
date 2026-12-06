@@ -56,7 +56,8 @@ shadow_color = Color(0.035, 0.043, 0.055, 0.72)
 shadow_filter = 1
 texture_scale = 1.2
 
-[node name="SprintStaminaHud" parent="." node_paths=PackedStringArray("input_controller") instance=ExtResource("8_sprint_hud")]
+[node name="SprintStaminaHud" parent="." node_paths=PackedStringArray("body", "input_controller") instance=ExtResource("8_sprint_hud")]
+body = NodePath("..")
 input_controller = NodePath("../PlayerInputController")
 
 [node name="SprintWindVfx" type="Node2D" parent="." node_paths=PackedStringArray("input_controller", "body")]

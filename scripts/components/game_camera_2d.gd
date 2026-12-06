@@ -9,10 +9,47 @@ extends Camera2D
 
 var _trauma: float = 0.0
 var _sample_time: float = 0.0
+var _base_zoom: Vector2 = Vector2.ONE
+var _zoom_tween: Tween
+
+
+func _exit_tree() -> void:
+	if _zoom_tween != null and _zoom_tween.is_valid():
+		_zoom_tween.kill()
 
 
 func _ready() -> void:
 	add_to_group(&"game_camera")
+	_base_zoom = zoom
+
+
+func get_base_zoom() -> Vector2:
+	return _base_zoom
+
+
+func focus_zoom(multiplier: float = 1.30, duration: float = 0.22) -> void:
+	if _base_zoom == Vector2.ZERO:
+		_base_zoom = zoom
+	var target := _base_zoom * clampf(multiplier, 0.5, 2.5)
+	if _zoom_tween != null and _zoom_tween.is_valid():
+		_zoom_tween.kill()
+	if duration <= 0.0 or not is_inside_tree():
+		zoom = target
+		return
+	_zoom_tween = create_tween()
+	_zoom_tween.set_ignore_time_scale(true)
+	_zoom_tween.tween_property(self, "zoom", target, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func reset_focus_zoom(duration: float = 0.26) -> void:
+	if _zoom_tween != null and _zoom_tween.is_valid():
+		_zoom_tween.kill()
+	if duration <= 0.0 or not is_inside_tree():
+		zoom = _base_zoom
+		return
+	_zoom_tween = create_tween()
+	_zoom_tween.set_ignore_time_scale(true)
+	_zoom_tween.tween_property(self, "zoom", _base_zoom, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
 
 func add_trauma(amount: float) -> void:

@@ -260,6 +260,7 @@ func restart_current_level() -> void:
 	if current_scene == null or current_scene.scene_file_path.is_empty():
 		return
 	close_pause_menu(false)
+	EchoEffects.cancel_time_scale_effects()
 	level_cycles = 0
 	transition_to_scene(current_scene.scene_file_path, false)
 
@@ -298,6 +299,7 @@ func transition_to_packed(packed_scene: PackedScene, show_title_card: bool = tru
 
 func return_to_main_menu() -> void:
 	close_pause_menu(false)
+	EchoEffects.cancel_time_scale_effects()
 	get_tree().paused = false
 	transition_to_scene(HOME_SCENE_PATH, false, 0.35)
 
@@ -554,6 +556,7 @@ func _build_pause_menu() -> void:
 func _run_fade_transition(change_call: Callable, target_scene_path: String = "", card_data: Dictionary = {}, fade_out_duration: float = 0.24) -> void:
 	_is_transitioning = true
 	_skip_card_requested = false
+	EchoEffects.cancel_time_scale_effects()
 	close_pause_menu(false)
 	_hide_toast_immediately()
 	clear_interact_prompt()

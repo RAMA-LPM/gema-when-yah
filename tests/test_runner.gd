@@ -191,6 +191,7 @@ func _test_echo_recorder_spawns_hold_echo() -> void:
 
 	rec.clear_echoes()
 	container.queue_free()
+	await create_timer(0.08, true, false, true).timeout
 	await process_frame
 
 
@@ -200,7 +201,11 @@ func _test_suicide_shoot_animation_and_shot_frame() -> void:
 	root.add_child(container)
 	var mc := mc_scene.instantiate() as CharacterBody2D
 	mc.position = Vector2(10, 10)
+	var cam := GameCamera2D.new()
+	cam.zoom = Vector2(4.685, 4.685)
+	mc.add_child(cam)
 	container.add_child(mc)
+	await process_frame
 
 	var mover := mc.get_node("Mover4DirComponent") as Mover4DirComponent
 	var mc_sprite := mc.get_node("AnimatedSprite2D") as AnimatedSprite2D
@@ -214,6 +219,7 @@ func _test_suicide_shoot_animation_and_shot_frame() -> void:
 
 	_assert_eq(rec.suicide_shot_frame, 3, "EchoRecorderComponent defaults suicide_shot_frame to muzzle-flash frame 3")
 	_assert_eq(mc_sprite.animation, &"idle_left", "MC faces left before self-sacrifice")
+	_assert_true(is_equal_approx(Engine.time_scale, 1.0), "Engine.time_scale starts at 1.0 before Q suicide")
 
 	var respawn_state := {"done": false}
 	rec.respawned.connect(func(_pos: Vector2) -> void: respawn_state["done"] = true, CONNECT_ONE_SHOT)
@@ -223,13 +229,33 @@ func _test_suicide_shoot_animation_and_shot_frame() -> void:
 	_assert_eq(mc_sprite.animation, &"shoot_left", "MC AnimatedSprite2D plays directional shoot_left animation")
 	_assert_eq(mc_sprite.is_playing(), true, "MC AnimatedSprite2D actively plays shoot_left")
 	_assert_eq(mc.is_in_group(&"player"), false, "MC leaves player group while dying")
+	_assert_true(Engine.time_scale < 0.8, "EchoRecorderComponent slows Engine.time_scale during Q suicide shoot animation")
 
-	var safety := 0
-	while not respawn_state["done"] and safety < 180:
+	await create_timer(0.14, true, false, true).timeout
+	_assert_true(cam.zoom.x > 6.3 and cam.zoom.y > 6.3, "GameCamera2D zooms in closely on MC during Q suicide shoot animation (actual=%s)" % str(cam.zoom))
+
+	var wait_start_ms := Time.get_ticks_msec()
+	while not respawn_state["done"] and (Time.get_ticks_msec() - wait_start_ms) < 4000:
 		await process_frame
-		safety += 1
 
 	_assert_true(bool(respawn_state["done"]), "MC completes shoot animation and respawns")
+	_assert_true(is_equal_approx(Engine.time_scale, 1.0), "Engine.time_scale restores to 1.0 after Q suicide respawn")
+	await create_timer(0.32, true, false, true).timeout
+	_assert_true(cam.zoom.is_equal_approx(Vector2(4.685, 4.685)), "GameCamera2D restores base zoom after Q suicide respawn (actual=%s)" % str(cam.zoom))
+
+	# Interrupt safety: freeing MC mid-slowmo restores Engine.time_scale cleanly
+	var mc_abort := mc_scene.instantiate() as CharacterBody2D
+	mc_abort.position = Vector2(10, 10)
+	container.add_child(mc_abort)
+	await process_frame
+	var rec_abort := mc_abort.get_node("EchoRecorderComponent") as EchoRecorderComponent
+	rec_abort.death_sfx = null
+	rec_abort.die(true)
+	_assert_true(Engine.time_scale < 0.8, "Second Q suicide sequence engages slowmo")
+	mc_abort.queue_free()
+	await process_frame
+	await create_timer(0.08, true, false, true).timeout
+	_assert_true(is_equal_approx(Engine.time_scale, 1.0), "EchoRecorderComponent restores Engine.time_scale if freed mid-slowmo")
 	_assert_eq(mc.global_position, Vector2(10, 10), "MC respawns at spawn after shoot animation")
 	_assert_eq(mc_sprite.animation, &"idle_left", "MC restores directional idle animation after respawn")
 	_assert_eq(mc.is_in_group(&"player"), true, "MC rejoins player group after respawn")
@@ -251,6 +277,7 @@ func _test_suicide_shoot_animation_and_shot_frame() -> void:
 
 	rec.clear_echoes()
 	container.queue_free()
+	await create_timer(0.08, true, false, true).timeout
 	await process_frame
 
 
@@ -285,11 +312,14 @@ func _test_suicide_blood_vfx_and_flesh_sfx() -> void:
 	var found_blood_sprite := false
 	var found_blood_particles := false
 	var found_teleport_audio := false
+	var giblet_sprites: Array[Sprite2D] = []
 	for child in root.get_children():
 		if child.name == &"GameManager" or child.name == &"MusicManager" or child == container:
 			continue
 		if child is AudioStreamPlayer2D and (child as AudioStreamPlayer2D).stream == teleport_sfx:
 			found_teleport_audio = true
+		if child is Sprite2D and (child as Sprite2D).texture == EchoEffects.GIBLET_TEXTURE:
+			giblet_sprites.append(child as Sprite2D)
 		if child is AnimatedSprite2D and (child as AnimatedSprite2D).sprite_frames == blood_frames and blood_frames != null:
 			found_blood_sprite = true
 		if child is CPUParticles2D:
@@ -303,8 +333,20 @@ func _test_suicide_blood_vfx_and_flesh_sfx() -> void:
 	_assert_true(found_blood_sprite, "Shoot impact spawns animated blood burst from NEw pack blood")
 	_assert_true(found_blood_particles, "Shoot impact spawns CPUParticles2D blood droplets")
 	_assert_eq(found_teleport_audio, false, "Shoot impact does not play scifi_magic_teleport_01.wav")
+	_assert_true(giblet_sprites.size() >= 4, "Suicide shot impact spawns scattered cluster of >= 4 floor giblets (actual=%d)" % giblet_sprites.size())
+	_assert_true(
+		not giblet_sprites.is_empty() and giblet_sprites.all(func(s: Sprite2D) -> bool: return s.is_in_group(&"persistent_gore_decal") and s.z_index == -2),
+		"Floor giblets belong to persistent_gore_decal group at z_index -2"
+	)
 
-	await create_timer(0.14).timeout
+	await create_timer(0.24).timeout
+	call_group(&"echo_resettable", &"reset_for_echo_loop")
+	await process_frame
+	var giblets_intact := not giblet_sprites.is_empty() and giblet_sprites.all(
+		func(s: Sprite2D) -> bool: return is_instance_valid(s) and s.visible and s.modulate.a > 0.5
+	)
+	_assert_true(giblets_intact, "Floor giblets persist across echo loop reset")
+
 	var found_flesh_audio := false
 	for child in root.get_children():
 		if child is AudioStreamPlayer2D:
@@ -312,6 +354,13 @@ func _test_suicide_blood_vfx_and_flesh_sfx() -> void:
 			if stream != null and stream.resource_path == "res://assets/sprites/ledakan_dagaing.mp3":
 				found_flesh_audio = true
 	_assert_true(found_flesh_audio, "Shoot impact plays ledakan_dagaing.mp3 after shot sound")
+
+	# Repeated Q suicides cap persistent floor giblets cleanly
+	for cap_i in range(14):
+		EchoEffects.spawn_suicide_shot_impact(container, Vector2(40 + cap_i * 6, 40), null, null)
+	await process_frame
+	var capped_count := get_nodes_in_group(&"persistent_gore_decal").size()
+	_assert_true(capped_count > 0 and capped_count <= 48, "Persistent floor giblets enforce FIFO cap <= 48 (actual=%d)" % capped_count)
 
 	container.queue_free()
 	await _cleanup_root_effects()
@@ -492,6 +541,7 @@ func _test_echo_recorder_cooldown_and_death_during_cd() -> void:
 
 	rec.clear_echoes()
 	container.queue_free()
+	await create_timer(0.08, true, false, true).timeout
 	await process_frame
 
 
@@ -1169,17 +1219,44 @@ func _test_traps_and_acoustic_alerts() -> void:
 
 func _test_player_sprint_and_stamina_hud() -> void:
 	var mc_scene := load("res://scenes/characters/mc.tscn") as PackedScene
+	var prev_root_size := root.size
+	root.size = Vector2i(1152, 648)
 	var container := Node2D.new()
 	root.add_child(container)
 	var mc := mc_scene.instantiate() as CharacterBody2D
+	mc.position = Vector2(240, 140)
 	container.add_child(mc)
 	await process_frame
 
 	var input_ctrl := mc.get_node_or_null("PlayerInputController") as PlayerInputController
 	var mover := mc.get_node_or_null("Mover4DirComponent") as Mover4DirComponent
 	var hud := mc.get_node_or_null("SprintStaminaHud") as SprintStaminaHud
+	var echo_hud := mc.get_node_or_null("EchoCounterHud") as EchoCounterHud
 	var wind_vfx := mc.get_node_or_null("SprintWindVfx") as SprintWindVfx
 	_assert_true(input_ctrl != null and mover != null and hud != null and wind_vfx != null, "MC includes PlayerInputController, Mover4DirComponent, SprintStaminaHud, and SprintWindVfx")
+	var hud_root := hud.get_node_or_null("HudRoot") as Control if hud != null else null
+	var glow_bg := hud.get_node_or_null("HudRoot/GlowBackdrop") as TextureRect if hud != null else null
+	var trace_canvas := hud.get_node_or_null("HudRoot/TraceCanvas") as Control if hud != null else null
+	_assert_true(hud_root != null, "SprintStaminaHud uses world-tracking HudRoot Control")
+	_assert_true(glow_bg != null and glow_bg.texture is GradientTexture2D, "SprintStaminaHud includes Main Menu radial Void Black GlowBackdrop")
+	if hud != null:
+		_assert_true(hud.get_node_or_null("HudRoot/BarFrame") == null and hud.get_node_or_null("HudRoot/BarTrack/TrackBg") == null, "SprintStaminaHud removes rectangular BarFrame and TrackBg boxes")
+	_assert_true(trace_canvas != null, "SprintStaminaHud uses Main Menu TraceCanvas procedural drawing")
+	if trace_canvas != null:
+		_assert_true(trace_canvas.get_signal_connection_list(&"draw").size() >= 1, "SprintStaminaHud connects TraceCanvas draw for Main Menu trace rendering")
+	var sprint_off_var: Variant = hud.get(&"world_offset") if hud != null else null
+	_assert_true(sprint_off_var is Vector2 and (sprint_off_var as Vector2).y < -6.0 and (sprint_off_var as Vector2).y >= -12.0, "SprintStaminaHud positions tightly above MC head via world_offset")
+	if echo_hud != null and sprint_off_var is Vector2:
+		_assert_true(absf(echo_hud.world_offset.y - (sprint_off_var as Vector2).y) >= 4.0, "SprintStaminaHud and EchoCounterHud maintain clear vertical separation above MC")
+	if hud_root != null:
+		var pos_a := hud_root.position
+		mc.position = Vector2(520, 260)
+		await process_frame
+		var pos_b := hud_root.position
+		var mc_screen_b := mc.get_viewport().get_canvas_transform() * mc.global_position
+		_assert_true(pos_a.distance_to(pos_b) > 100.0, "SprintStaminaHud follows MC world movement in screen space")
+		_assert_true(pos_b.y < mc_screen_b.y, "SprintStaminaHud stays positioned above MC head")
+
 	if wind_vfx != null:
 		var streak := wind_vfx.spawn_wind_streak(Vector2.RIGHT)
 		_assert_true(streak != null and streak.width >= 1.0 and streak.width <= 1.6, "SprintWindVfx spawns medium-thin wind streak Line2D")
@@ -1188,6 +1265,7 @@ func _test_player_sprint_and_stamina_hud() -> void:
 		_assert_eq(input_ctrl.sprint_cooldown, 4.0, "Sprint cooldown defaults to 4.0 seconds")
 		_assert_eq(input_ctrl.get_stamina_ratio(), 1.0, "Sprint stamina starts full")
 		_assert_true(is_equal_approx(hud.fill_bar.anchor_right, 1.0), "Sprint HUD bar starts at 100%")
+		_assert_true(hud.fill_bar.color.r > 0.65 and hud.fill_bar.color.g > 0.50 and hud.fill_bar.color.b < 0.45, "Sprint HUD ready color uses Main Menu Signal Amber instead of cyan")
 
 		# Sprint for 1.0s (half of 2.0s capacity)
 		input_ctrl._update_sprint_state(1.0, true)
@@ -1195,6 +1273,9 @@ func _test_player_sprint_and_stamina_hud() -> void:
 		_assert_eq(input_ctrl.is_sprinting(), true, "Player sprints while holding sprint within stamina")
 		_assert_true(is_equal_approx(input_ctrl.get_stamina_ratio(), 0.5), "Sprint drains half stamina after 1.0s")
 		_assert_true(is_equal_approx(hud.fill_bar.anchor_right, 0.5), "Sprint HUD bar reflects 50% stamina")
+		_assert_true(hud.fill_bar.color.r > 0.90 and hud.fill_bar.color.g > 0.90 and hud.fill_bar.color.b > 0.90, "Sprint HUD active sprint color uses Main Menu Bone White")
+		if hud_root != null:
+			_assert_eq(hud_root.visible, true, "Sprint HUD stays visible while sprinting")
 
 		# Drain remaining 1.0s -> enters 4.0s cooldown
 		input_ctrl._update_sprint_state(1.0, true)
@@ -1202,6 +1283,7 @@ func _test_player_sprint_and_stamina_hud() -> void:
 		_assert_eq(input_ctrl.is_sprinting(), false, "Sprint stops when stamina hits 0")
 		_assert_eq(input_ctrl.is_on_cooldown(), true, "Sprint enters 4.0s cooldown when depleted")
 		_assert_true(is_equal_approx(input_ctrl.get_cooldown_remaining(), 4.0), "Cooldown starts at 4.0s")
+		_assert_true(hud.fill_bar.color.r > 0.85 and hud.fill_bar.color.g < 0.45 and hud.fill_bar.color.b < 0.35, "Sprint HUD cooldown color uses Main Menu Cooldown Warn")
 
 		# Attempt to sprint mid-cooldown stays blocked for 4s
 		input_ctrl._update_sprint_state(2.0, true)
@@ -1217,7 +1299,16 @@ func _test_player_sprint_and_stamina_hud() -> void:
 		_assert_eq(input_ctrl.get_stamina_ratio(), 1.0, "Sprint stamina fully restored after cooldown")
 		_assert_true(is_equal_approx(hud.fill_bar.anchor_right, 1.0), "HUD bar returns to 100% after cooldown")
 
+		# Hides when MC dies/hides
+		mc.visible = false
+		await process_frame
+		if hud_root != null:
+			_assert_eq(hud_root.visible, false, "Sprint HUD hides when MC is hidden/dead")
+		mc.visible = true
+		await process_frame
+
 	container.queue_free()
+	root.size = prev_root_size
 	await process_frame
 
 
@@ -1499,7 +1590,16 @@ func _test_pause_menu() -> void:
 		_assert_true(pm.btn_resume.get_theme_font_size(&"font_size") >= 26, "PauseMenu uses calibrated legible upheavtt font_size (>= 26)")
 		_assert_true(not ("·" in pm.chk_reduce_shake.text) and not ("·" in pm.chk_mute_bgm.text), "PauseMenu removes blocky middle-dot glyphs")
 
+		var gm := root.get_node_or_null("GameManager")
+		var prev_shake := bool(gm.get(&"reduce_screen_shake")) if gm != null else false
+		var prev_mute := bool(gm.get(&"bgm_muted")) if gm != null else false
+		if gm != null:
+			gm.call(&"set_reduce_screen_shake", false)
+			gm.call(&"set_bgm_muted", false)
+
 		pm.open_menu()
+		await process_frame
+		await process_frame
 		_assert_eq(pm.is_open(), true, "PauseMenu opens on open_menu")
 		_assert_eq(paused, true, "PauseMenu pauses SceneTree while open")
 		_assert_eq(pm.root_control.process_mode, Node.PROCESS_MODE_ALWAYS, "PauseMenu enables PROCESS_MODE_ALWAYS on Root while open")
@@ -1507,20 +1607,81 @@ func _test_pause_menu() -> void:
 		pm.call(&"_select_index", 1)
 		_assert_eq(int(pm.get(&"_selected_index")), 1, "PauseMenu updates _selected_index cleanly")
 
-		pm._on_reduce_shake_toggled(true)
-		_assert_true("Dikurangi" in pm.chk_reduce_shake.text, "PauseMenu updates ChkReduceShake label when enabled")
-		pm._on_mute_bgm_toggled(true)
-		_assert_true("Bisu" in pm.chk_mute_bgm.text, "PauseMenu updates ChkMuteBgm label when muted")
+		# Real keyboard navigation & toggle regression (W/S + Space/Enter + Mouse click)
+		var prev_pm_size := root.size
+		root.size = Vector2i(1152, 648)
+		await process_frame
+		pm.call(&"_select_index", 0, false, false)
+		await process_frame
 
-		var gm := root.get_node_or_null("GameManager")
+		var push_key := func(key: int) -> void:
+			var kd := InputEventKey.new()
+			kd.keycode = key
+			kd.physical_keycode = key
+			kd.pressed = true
+			root.push_input(kd)
+			await process_frame
+			var ku := InputEventKey.new()
+			ku.keycode = key
+			ku.physical_keycode = key
+			ku.pressed = false
+			root.push_input(ku)
+			await process_frame
+
+		var click_ctrl := func(ctrl: Control) -> void:
+			var pos := ctrl.get_global_rect().get_center()
+			var md := InputEventMouseButton.new()
+			md.button_index = MOUSE_BUTTON_LEFT
+			md.pressed = true
+			md.position = pos
+			md.global_position = pos
+			root.push_input(md)
+			await process_frame
+			var mu := InputEventMouseButton.new()
+			mu.button_index = MOUSE_BUTTON_LEFT
+			mu.pressed = false
+			mu.position = pos
+			mu.global_position = pos
+			root.push_input(mu)
+			await process_frame
+
+		await push_key.call(KEY_S)
+		await push_key.call(KEY_S)
+		_assert_eq(int(pm.get(&"_selected_index")), 2, "PauseMenu S navigation reaches ChkReduceShake")
+		_assert_eq(root.gui_get_focus_owner(), pm.chk_reduce_shake, "PauseMenu S navigation keeps GUI focus synced on ChkReduceShake")
+
+		await push_key.call(KEY_SPACE)
+		_assert_eq(pm.is_open(), true, "PauseMenu stays open when toggling ChkReduceShake with Space")
+		_assert_eq(pm.chk_reduce_shake.button_pressed, true, "PauseMenu Space toggles ChkReduceShake ON once (no double-toggle)")
+		_assert_true("Dikurangi" in pm.chk_reduce_shake.text, "PauseMenu updates ChkReduceShake label when toggled with Space")
+
+		await push_key.call(KEY_DOWN)
+		_assert_eq(int(pm.get(&"_selected_index")), 3, "PauseMenu Down arrow reaches ChkMuteBgm")
+		_assert_eq(root.gui_get_focus_owner(), pm.chk_mute_bgm, "PauseMenu Down arrow keeps GUI focus synced on ChkMuteBgm")
+
+		await push_key.call(KEY_ENTER)
+		_assert_eq(pm.chk_mute_bgm.button_pressed, true, "PauseMenu Enter toggles ChkMuteBgm ON once (no double-toggle)")
+		_assert_true("Bisu" in pm.chk_mute_bgm.text, "PauseMenu updates ChkMuteBgm label when toggled with Enter")
+
+		var gm_after := root.get_node_or_null("GameManager")
+		if gm_after != null:
+			_assert_eq(bool(gm_after.get(&"reduce_screen_shake")), true, "PauseMenu Space toggles GameManager.reduce_screen_shake")
+			_assert_eq(bool(gm_after.get(&"bgm_muted")), true, "PauseMenu Enter toggles GameManager.bgm_muted")
+
+		await click_ctrl.call(pm.chk_reduce_shake)
+		_assert_eq(pm.chk_reduce_shake.button_pressed, false, "PauseMenu mouse click toggles ChkReduceShake back OFF")
+		await click_ctrl.call(pm.chk_mute_bgm)
+		_assert_eq(pm.chk_mute_bgm.button_pressed, false, "PauseMenu mouse click toggles ChkMuteBgm back OFF")
+
+		root.size = prev_pm_size
 		if gm != null:
-			_assert_eq(bool(gm.get(&"reduce_screen_shake")), true, "PauseMenu toggles GameManager.reduce_screen_shake")
-			gm.call(&"set_reduce_screen_shake", false)
-			gm.call(&"set_bgm_muted", false)
+			gm.call(&"set_reduce_screen_shake", prev_shake)
+			gm.call(&"set_bgm_muted", prev_mute)
 		pm.close_menu(false)
 		_assert_eq(pm.is_open(), false, "PauseMenu closes cleanly")
 		_assert_eq(paused, false, "PauseMenu unpauses SceneTree on close")
 		_assert_eq(pm.root_control.process_mode, Node.PROCESS_MODE_DISABLED, "PauseMenu disables Root processing on close")
+		_assert_true(root.gui_get_focus_owner() == null or not pm.root_control.is_ancestor_of(root.gui_get_focus_owner()), "PauseMenu releases GUI focus on close")
 		pm.queue_free()
 		await process_frame
 
