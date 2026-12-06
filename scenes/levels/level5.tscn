@@ -606,10 +606,7 @@ region_rect = Rect2(0, 48, 16, 16)
 
 [node name="HazardGateRight" parent="Props" unique_id=2069115985 instance=ExtResource("21_doodad")]
 position = Vector2(176, 352)
-region_rect = Rect2(0, 48, 16, 16)
-
-[node name="HazardGateLeft" parent="Props" unique_id=1174824363 instance=ExtResource("21_doodad")]
-position = Vector2(-88, 368)
+rotation = -1.5707964
 region_rect = Rect2(0, 48, 16, 16)
 
 [node name="HazardLaserCore" parent="Props" unique_id=1976783862 instance=ExtResource("21_doodad")]
@@ -617,7 +614,8 @@ position = Vector2(130, 360)
 region_rect = Rect2(0, 48, 16, 16)
 
 [node name="HazardEscapePortal" parent="Props" unique_id=1047029519 instance=ExtResource("21_doodad")]
-position = Vector2(-12, 497)
+position = Vector2(-6, 497)
+rotation = 1.5707964
 region_rect = Rect2(0, 48, 16, 16)
 
 [node name="HazardCorePortal" parent="Props" unique_id=1555297844 instance=ExtResource("21_doodad")]
@@ -709,6 +707,16 @@ position = Vector2(-40, 296)
 
 [node name="CrateCoverBottom3" parent="." unique_id=1588643342 instance=ExtResource("19_crate")]
 position = Vector2(265, 407)
+
+[node name="HazardGateRight" parent="." unique_id=1741368809 instance=ExtResource("21_doodad")]
+position = Vector2(-121, 367)
+rotation = -1.5707964
+region_rect = Rect2(0, 48, 16, 16)
+
+[node name="HazardGateRight2" parent="." unique_id=946265932 instance=ExtResource("21_doodad")]
+position = Vector2(304, 346)
+rotation = 3.1415927
+region_rect = Rect2(0, 48, 16, 16)
 
 [editable path="MC"]
 [editable path="Enemies/OrangeGuard"]
