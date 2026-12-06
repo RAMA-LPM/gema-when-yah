@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://km7f4n1up8km"]
 
 [ext_resource type="Texture2D" uid="uid://ckmodli0qn80o" path="res://assets/sprites/NEw pack blood/1_100x100px.png" id="1_pack1"]
 [ext_resource type="Texture2D" uid="uid://c4cdshpbv7q06" path="res://assets/sprites/NEw pack blood/3_100x100px.png" id="2_pack3"]
