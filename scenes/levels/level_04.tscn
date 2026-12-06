@@ -119,6 +119,7 @@ radius = 5.0
 [sub_resource type="CircleShape2D" id="CircleShape2D_kill"]
 
 [node name="Level1" type="Node2D" unique_id=824007944]
+y_sort_enabled = true
 
 [node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=329653691]
 z_index = -10
@@ -133,6 +134,7 @@ press_sfx = ExtResource("3_sibhc")
 color = Color(0.38039216, 0.41960785, 0.52156866, 1)
 
 [node name="Spawn" type="AnimatedSprite2D" parent="." unique_id=1279305705]
+z_index = -1
 position = Vector2(40, 120)
 sprite_frames = SubResource("SpriteFrames_gi8m4")
 autoplay = "default"
@@ -218,13 +220,14 @@ texture_scale = 0.7
 
 [node name="Terminal" parent="." unique_id=399618064 instance=ExtResource("16_afct4")]
 position = Vector2(24, -30)
-log_lines = PackedStringArray("Injak pelat tekanan dan bunuh diri dengan Q agar gema menahan gerbang tetap terbuka.")
+log_lines = PackedStringArray("Injak pelat dan bunuh diri dengan Q agar Gema menahan gerbang.")
 
 [node name="Terminal2" parent="." unique_id=1600061705 instance=ExtResource("16_afct4")]
 position = Vector2(168, -28)
-log_lines = PackedStringArray("Injak pelat tekanan dan bunuh diri dengan Q agar gema menahan gerbang tetap terbuka.")
+log_lines = PackedStringArray("Waspada penjaga & laser; tahan gerbang lewat pelat (bunuh diri dengan Q).")
 
 [node name="Node2D" type="Node2D" parent="." unique_id=466838284]
+y_sort_enabled = true
 position = Vector2(1, 0)
 
 [node name="FacilityCrate" parent="Node2D" unique_id=1932151667 instance=ExtResource("17_lqu3g")]
@@ -335,13 +338,15 @@ slide_offset = Vector2(0, 14)
 position = Vector2(88, 72)
 trigger_buttons = [NodePath("../GatePlate")]
 
-[node name="Traps" type="Node2D" parent="ExitGateTop" unique_id=1274829208]
+[node name="Traps" type="Node2D" parent="." unique_id=1274829208]
+y_sort_enabled = true
+position = Vector2(88, 72)
 
-[node name="LaserTrap" parent="ExitGateTop/Traps" unique_id=400949041 instance=ExtResource("20_sibhc")]
+[node name="LaserTrap" parent="Traps" unique_id=400949041 instance=ExtResource("20_sibhc")]
 position = Vector2(64, 77)
 
-[node name="LaserTrap3" parent="ExitGateTop/Traps" unique_id=298304838 instance=ExtResource("20_sibhc")]
+[node name="LaserTrap3" parent="Traps" unique_id=298304838 instance=ExtResource("20_sibhc")]
 position = Vector2(33, 45)
 
-[node name="LaserTrap2" parent="ExitGateTop/Traps" unique_id=1692391492 instance=ExtResource("20_sibhc")]
+[node name="LaserTrap2" parent="Traps" unique_id=1692391492 instance=ExtResource("20_sibhc")]
 position = Vector2(64, -19)
