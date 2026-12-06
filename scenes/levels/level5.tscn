@@ -142,6 +142,7 @@ animations = [{
 }]
 
 [node name="Level05" type="Node2D"]
+y_sort_enabled = true
 
 [node name="CanvasModulate" type="CanvasModulate" parent="."]
 color = Color(0.38, 0.42, 0.52, 1)
@@ -152,6 +153,7 @@ tile_map_data = PackedByteArray("AADy/xkAAAAAAAMAAADy/xoAAAACAAAAAADy/xsAAAACAAA
 tile_set = SubResource("TileSet_mi8n6")
 
 [node name="Spawn" type="AnimatedSprite2D" parent="."]
+z_index = -1
 position = Vector2(-10, -66)
 sprite_frames = SubResource("SpriteFrames_spawn")
 autoplay = "default"
@@ -195,25 +197,26 @@ script = ExtResource("13_wire")
 source_button = NodePath("../../Interactables/InteractButton2")
 
 [node name="Interactables" type="Node2D" parent="."]
+y_sort_enabled = true
 
 [node name="CheckpointHall" parent="Interactables" instance=ExtResource("10_checkpoint")]
 position = Vector2(-8, 264)
 
 [node name="TerminalLeft" parent="Interactables" instance=ExtResource("9_terminal")]
 position = Vector2(-47, -74)
-log_lines = PackedStringArray("Subjek ini bukan operator baru. Setiap siklus hanya mengulang rekonstruksi memori terakhir.")
+log_lines = PackedStringArray("Setiap siklus hanya mengulang rekonstruksi memori lama.")
 
 [node name="TerminalRight" parent="Interactables" instance=ExtResource("9_terminal")]
 position = Vector2(34, -74)
-log_lines = PackedStringArray("Aktifkan sakelar di sayap timur atas untuk membuka koridor selatan menuju Ruang Inti ECHO.")
+log_lines = PackedStringArray("Aktifkan sakelar timur atas untuk membuka jalur selatan ke Core.")
 
 [node name="TerminalFinal" parent="Interactables" instance=ExtResource("9_terminal")]
 position = Vector2(-40, 440)
-log_lines = PackedStringArray("Hati-hati terhadap Guard dan Turret penjaga. Manfaatkan ceruk barat untuk bersembunyi atau memancing dengan Echo.")
+log_lines = PackedStringArray("Waspada Guard & Turret; berlindung di ceruk barat atau pancing dengan Gema.")
 
 [node name="TerminalCore" parent="Interactables" instance=ExtResource("9_terminal")]
 position = Vector2(72, 396)
-log_lines = PackedStringArray("Siklus ke-409 di ambang akhir. Lewati penjaga dan turret inti, manfaatkan ceruk timur, lalu hentikan mesin di Core ECHO.")
+log_lines = PackedStringArray("Siklus ke-409: berlindung di ceruk timur, lalu hentikan Core ECHO.")
 
 [node name="InteractButton" parent="Interactables" instance=ExtResource("6_btn")]
 position = Vector2(406, 110)
@@ -242,6 +245,7 @@ next_scene_path = "res://scenes/ui/ending_screen.tscn"
 ending_id = &"reboot"
 
 [node name="Gates" type="Node2D" parent="."]
+y_sort_enabled = true
 
 [node name="GateCorridorLeft" parent="Gates" node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("8_gate")]
 position = Vector2(-9, 159)
@@ -277,6 +281,7 @@ reset_on_echo_loop = false
 slide_offset = Vector2(0, 14)
 
 [node name="Traps" type="Node2D" parent="."]
+y_sort_enabled = true
 
 [node name="LaserTrap" parent="Traps" instance=ExtResource("11_laser")]
 position = Vector2(297, 328)
@@ -359,6 +364,7 @@ position = Vector2(112, 408)
 position = Vector2(120, 472)
 
 [node name="Enemies" type="Node2D" parent="."]
+y_sort_enabled = true
 
 [node name="OrangeGuard" parent="Enemies" instance=ExtResource("16_orange")]
 position = Vector2(328, 72)
@@ -483,6 +489,7 @@ energy = 0.28
 texture_scale = 0.55
 
 [node name="Props" type="Node2D" parent="."]
+y_sort_enabled = true
 
 [node name="CrateCoverTop1" parent="Props" instance=ExtResource("19_crate")]
 position = Vector2(-86, -10)
@@ -627,42 +634,42 @@ position = Vector2(96, 480)
 region_rect = Rect2(0, 48, 16, 16)
 
 [node name="WallOscControl" parent="Props" instance=ExtResource("21_doodad")]
-z_index = 0
+z_index = -1
 position = Vector2(-8, -152)
 region_rect = Rect2(80, 16, 16, 16)
 
 [node name="WallRadControl" parent="Props" instance=ExtResource("21_doodad")]
-z_index = 0
+z_index = -1
 position = Vector2(-48, -152)
 region_rect = Rect2(48, 16, 16, 16)
 
 [node name="WallPanelOrange" parent="Props" instance=ExtResource("21_doodad")]
-z_index = 0
+z_index = -1
 position = Vector2(328, -24)
 region_rect = Rect2(64, 32, 16, 16)
 
 [node name="WallWarnAlcove1" parent="Props" instance=ExtResource("21_doodad")]
-z_index = 0
+z_index = -1
 position = Vector2(208, 56)
 region_rect = Rect2(64, 16, 16, 16)
 
 [node name="WallOscHall" parent="Props" instance=ExtResource("21_doodad")]
-z_index = 0
+z_index = -1
 position = Vector2(40, 248)
 region_rect = Rect2(80, 16, 16, 16)
 
 [node name="WallPanelButton2" parent="Props" instance=ExtResource("21_doodad")]
-z_index = 0
+z_index = -1
 position = Vector2(304, 264)
 region_rect = Rect2(80, 16, 16, 16)
 
 [node name="WallWarnEscape" parent="Props" instance=ExtResource("21_doodad")]
-z_index = 0
+z_index = -1
 position = Vector2(-120, 392)
 region_rect = Rect2(64, 16, 16, 16)
 
 [node name="WallRadCore" parent="Props" instance=ExtResource("21_doodad")]
-z_index = 0
+z_index = -1
 position = Vector2(88, 376)
 region_rect = Rect2(48, 16, 16, 16)
 
