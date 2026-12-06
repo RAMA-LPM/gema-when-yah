@@ -704,6 +704,12 @@ z_index = -1
 position = Vector2(208, 328)
 region_rect = Rect2(64, 16, 16, 16)
 
+[node name="CrateCoverBottom2" parent="." unique_id=615377648 instance=ExtResource("19_crate")]
+position = Vector2(-40, 296)
+
+[node name="CrateCoverBottom3" parent="." unique_id=1588643342 instance=ExtResource("19_crate")]
+position = Vector2(265, 407)
+
 [editable path="MC"]
 [editable path="Enemies/OrangeGuard"]
 [editable path="Enemies/YellowGuard"]
