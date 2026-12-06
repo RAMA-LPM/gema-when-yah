@@ -63,6 +63,9 @@ func resolve_track_for_scene(scene_path: String) -> Dictionary:
 		"res://scenes/ui/home_screen.tscn":
 			stream = bgm_homescreen
 			vol_db = -8.0
+		"res://scenes/levels/level_tutorial.tscn":
+			stream = bgm_level_01 if bgm_level_01 != null else bgm_homescreen
+			vol_db = -12.0
 		"res://scenes/levels/level_01.tscn":
 			stream = bgm_level_01 if bgm_level_01 != null else bgm_homescreen
 			vol_db = -12.0
