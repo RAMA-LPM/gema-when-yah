@@ -40,7 +40,6 @@ func _run_all() -> void:
 	await _test_level_layering_and_ysort()
 	await _test_level01_camera_follows_player_and_zooms_logically()
 	await _test_player_spawn_and_respawn_effects()
-	await _test_awesome_splash_addon_and_scene()
 	await _test_existing_scenes_load_cleanly()
 	await _cleanup_root_effects()
 
@@ -2496,79 +2495,9 @@ func _test_player_spawn_and_respawn_effects() -> void:
 	await _cleanup_root_effects()
 
 
-func _test_awesome_splash_addon_and_scene() -> void:
-	await _cleanup_root_effects()
-	var sp_node := root.get_node_or_null("sp")
-	var gd_node := root.get_node_or_null("gd")
-	_assert_true(sp_node != null, "AwesomeSplash autoload 'sp' is registered")
-	_assert_true(gd_node != null, "GDAction autoload 'gd' is registered")
-	_assert_eq(
-		String(ProjectSettings.get_setting("application/run/main_scene", "")),
-		"res://scenes/ui/splash_screen.tscn",
-		"Project main_scene points to splash_screen.tscn"
-	)
-
-	var gm := root.get_node_or_null("GameManager")
-	if gm != null:
-		var non_gameplay: Array = gm.get(&"NON_GAMEPLAY_SCENES")
-		_assert_true("res://scenes/ui/splash_screen.tscn" in non_gameplay, "GameManager treats splash_screen.tscn as non-gameplay scene")
-
-	var splash_packed := load("res://scenes/ui/splash_screen.tscn") as PackedScene
-	_assert_true(splash_packed != null, "splash_screen.tscn loads cleanly")
-	if splash_packed != null:
-		var splash := splash_packed.instantiate()
-		root.add_child(splash)
-		await process_frame
-		var container := splash.get_node_or_null("SplashContainer") as SplashContainer
-		_assert_true(container != null, "splash_screen.tscn contains SplashContainer")
-		if container != null:
-			_assert_true(container.move_to_scene != null, "SplashContainer sets move_to_scene")
-			if container.move_to_scene != null and gm != null:
-				var resolved_next := String(gm.call(&"_resolve_scene_path", container.move_to_scene.resource_path))
-				_assert_eq(resolved_next, "res://scenes/ui/home_screen.tscn", "SplashContainer transitions to home_screen.tscn")
-			if sp_node != null:
-				_assert_eq(sp_node.call(&"get_current_splash_container"), container, "sp.get_current_splash_container() finds active SplashContainer")
-			var active_screen: Variant = container.current_screen
-			_assert_true(active_screen is GemaSplashScreen and active_screen is AweSplashScreen, "SplashContainer plays Main-Menu-styled GemaSplashScreen")
-			if active_screen is GemaSplashScreen:
-				var gs := active_screen as GemaSplashScreen
-				_assert_eq(gs.origin_size, Vector2(1600, 900), "GemaSplashScreen matches HomeScreen 1600x900 stage size")
-				_assert_true(gs.get_node_or_null("AspectNode/BgFloorGrid") != null, "GemaSplashScreen includes Main Menu BgFloorGrid")
-				_assert_true(gs.get_node_or_null("AspectNode/LogoGEMA/LogoMain") != null, "GemaSplashScreen includes Main Menu LogoGEMA/LogoMain")
-				_assert_true(gs.get_node_or_null("AspectNode/EchoTraceLayer") is EchoTraceLayer, "GemaSplashScreen includes Main Menu EchoTraceLayer")
-				_assert_eq(gs.find_children("*", "Label", true, false).size(), 0, "GemaSplashScreen stays clean with zero extra text labels")
-			var click_ev := InputEventMouseButton.new()
-			click_ev.button_index = MOUSE_BUTTON_LEFT
-			click_ev.pressed = true
-			_assert_eq(container._skip_awe_splash_by_event(click_ev), true, "SplashContainer allows skipping on left mouse click")
-			var key_ev := InputEventKey.new()
-			key_ev.keycode = KEY_ENTER
-			key_ev.physical_keycode = KEY_ENTER
-			key_ev.pressed = true
-			_assert_eq(container._skip_awe_splash_by_event(key_ev), true, "SplashContainer allows skipping on ui_accept key")
-		if gd_node != null and gd_node.has_method(&"cancel_all_action"):
-			gd_node.call(&"cancel_all_action")
-		splash.queue_free()
-		await process_frame
-
-	for demo_name in ["aqua", "blink_eye", "circle_jump_01", "circle_jump_02", "dark", "fire", "slide", "twist", "zoom"]:
-		var demo_path := "res://src/demo_collection/%s/splash_screen.tscn" % demo_name
-		var demo_packed := load(demo_path) as PackedScene
-		_assert_true(demo_packed != null, "Splash demo loads cleanly without missing dependencies: " + demo_path)
-		if demo_packed != null:
-			var demo_inst := demo_packed.instantiate()
-			_assert_true(demo_inst != null, "Splash demo instantiates cleanly: " + demo_path)
-			if demo_inst != null:
-				demo_inst.free()
-
-	await _cleanup_root_effects()
-
-
 func _test_existing_scenes_load_cleanly() -> void:
 	for path in [
 		"res://scenes/effects/facility_backdrop.tscn",
-		"res://scenes/ui/gema_splash_screen.tscn",
-		"res://scenes/ui/splash_screen.tscn",
 		"res://scenes/ui/home_screen.tscn",
 		"res://scenes/ui/interact_prompt.tscn",
 		"res://scenes/ui/echo_counter_hud.tscn",
@@ -2592,7 +2521,7 @@ func _test_existing_scenes_load_cleanly() -> void:
 
 
 func _is_autoload_node(node: Node) -> bool:
-	return node.name in [&"GameManager", &"MusicManager", &"sp", &"gd"]
+	return node.name in [&"GameManager", &"MusicManager"]
 
 
 func _cleanup_root_effects() -> void:

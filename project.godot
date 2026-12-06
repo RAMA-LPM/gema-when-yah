@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="gema"
-run/main_scene="res://scenes/ui/splash_screen.tscn"
+run/main_scene="res://scenes/ui/home_screen.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
 boot_splash/show_image=false
 boot_splash/use_filter=false
@@ -25,12 +25,6 @@ buses/default_bus_layout="uid://evvlwf6bqg0j"
 
 GameManager="*res://scripts/autoload/game_manager.gd"
 MusicManager="*uid://ovs3hd8hypqy"
-sp="*res://addons/awesome_splash/utils_splash.gd"
-gd="*res://addons/godot-action/utils_gd_action.tscn"
-
-[editor_plugins]
-
-enabled=PackedStringArray("res://addons/awesome_splash/plugin.cfg", "res://addons/godot-action/plugin.cfg")
 
 [input]
 

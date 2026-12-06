@@ -8,7 +8,6 @@ signal screen_shake_preference_changed(reduced: bool)
 signal ending_triggered(ending_id: StringName)
 signal scene_reveal_started(scene_path: String)
 
-const SPLASH_SCENE_PATH := "res://scenes/ui/splash_screen.tscn"
 const HOME_SCENE_PATH := "res://scenes/ui/home_screen.tscn"
 const ENDING_SCENE_PATH := "res://scenes/ui/ending_screen.tscn"
 const CREDITS_SCENE_PATH := "res://scenes/ui/credits_screen.tscn"
@@ -24,7 +23,6 @@ const TOAST_MAX_CONTENT_WIDTH: float = 960.0
 const TOAST_MIN_SIDE_MARGIN: float = 72.0
 
 const NON_GAMEPLAY_SCENES := [
-	SPLASH_SCENE_PATH,
 	HOME_SCENE_PATH,
 	ENDING_SCENE_PATH,
 	CREDITS_SCENE_PATH,
