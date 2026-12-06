@@ -1,13 +1,23 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/interactables/interact_button.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://d0kvikionupn0" path="res://assets/sprites/sci_fi_facility/button_medium_spritesheet.png" id="2_tex"]
 [ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="3_light"]
+[ext_resource type="Shader" path="res://shaders/effects/button_pad_state.gdshader" id="4_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_btn"]
+resource_local_to_scene = true
+shader = ExtResource("4_shader")
+shader_parameter/is_active = 0.0
+shader_parameter/idle_pad_color = Color(0.95, 0.36, 0.2, 1)
+shader_parameter/active_pad_color = Color(0.24, 0.94, 0.52, 1)
+shader_parameter/pulse_speed = 3.2
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_btn"]
 radius = 12.0
 
 [node name="InteractButton" type="Area2D" node_paths=PackedStringArray("sprite", "indicator_light")]
+z_index = -1
 collision_layer = 16
 collision_mask = 6
 monitorable = false
@@ -16,6 +26,7 @@ sprite = NodePath("Sprite2D")
 indicator_light = NodePath("IndicatorLight")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
+material = SubResource("ShaderMaterial_btn")
 texture = ExtResource("2_tex")
 hframes = 2
 
