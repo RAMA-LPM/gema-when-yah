@@ -274,6 +274,8 @@ func _freeze_actor_for_warp(body: Node2D) -> void:
 	if body is CharacterBody2D:
 		(body as CharacterBody2D).velocity = Vector2.ZERO
 	for child in body.get_children():
+		if child is EchoRecorderComponent:
+			(child as EchoRecorderComponent).cancel_spawn_effect()
 		if child is PlayerInputController or child is Mover4DirComponent or child is EchoRecorderComponent:
 			child.set_physics_process(false)
 			child.set_process_input(false)

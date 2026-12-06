@@ -6,7 +6,9 @@ signal echo_stats_changed(active_echoes: int, max_echoes: int, cycle_count: int)
 signal toast_requested(message: String, duration: float)
 signal screen_shake_preference_changed(reduced: bool)
 signal ending_triggered(ending_id: StringName)
+signal scene_reveal_started(scene_path: String)
 
+const SPLASH_SCENE_PATH := "res://scenes/ui/splash_screen.tscn"
 const HOME_SCENE_PATH := "res://scenes/ui/home_screen.tscn"
 const ENDING_SCENE_PATH := "res://scenes/ui/ending_screen.tscn"
 const CREDITS_SCENE_PATH := "res://scenes/ui/credits_screen.tscn"
@@ -22,6 +24,7 @@ const TOAST_MAX_CONTENT_WIDTH: float = 960.0
 const TOAST_MIN_SIDE_MARGIN: float = 72.0
 
 const NON_GAMEPLAY_SCENES := [
+	SPLASH_SCENE_PATH,
 	HOME_SCENE_PATH,
 	ENDING_SCENE_PATH,
 	CREDITS_SCENE_PATH,
@@ -233,6 +236,10 @@ func trigger_ending(ending: StringName, target_scene_path: String = ENDING_SCENE
 	ending_triggered.emit(ending)
 	var dest := target_scene_path if not target_scene_path.is_empty() else ENDING_SCENE_PATH
 	transition_to_scene(dest, false, 0.55)
+
+
+func is_transitioning() -> bool:
+	return _is_transitioning
 
 
 func is_pause_menu_open() -> bool:
@@ -598,6 +605,7 @@ func _run_fade_transition(change_call: Callable, target_scene_path: String = "",
 	if not is_inside_tree():
 		return
 
+	scene_reveal_started.emit(target_scene_path)
 	if _transition_overlay != null:
 		await _transition_overlay.fade_in(0.32)
 	_is_transitioning = false

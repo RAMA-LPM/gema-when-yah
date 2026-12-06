@@ -38,6 +38,9 @@ func _run_all() -> void:
 	await _test_echo_counter_hud()
 	await _test_portal_entry_suction_and_pan()
 	await _test_level_layering_and_ysort()
+	await _test_level01_camera_follows_player_and_zooms_logically()
+	await _test_player_spawn_and_respawn_effects()
+	await _test_awesome_splash_addon_and_scene()
 	await _test_existing_scenes_load_cleanly()
 	await _cleanup_root_effects()
 
@@ -314,7 +317,7 @@ func _test_suicide_blood_vfx_and_flesh_sfx() -> void:
 	var found_teleport_audio := false
 	var giblet_sprites: Array[Sprite2D] = []
 	for child in root.get_children():
-		if child.name == &"GameManager" or child.name == &"MusicManager" or child == container:
+		if _is_autoload_node(child) or child == container:
 			continue
 		if child is AudioStreamPlayer2D and (child as AudioStreamPlayer2D).stream == teleport_sfx:
 			found_teleport_audio = true
@@ -402,7 +405,7 @@ func _test_hazard_death_effects_toggle() -> void:
 	var death_audio_count := 0
 	var flesh_audio_count := 0
 	for child in root.get_children():
-		if child.name == &"GameManager" or child.name == &"MusicManager" or child == container:
+		if _is_autoload_node(child) or child == container:
 			continue
 		if child is EchoPulseVfx:
 			pulse_count += 1
@@ -472,7 +475,7 @@ func _test_hazard_death_effects_toggle() -> void:
 
 	var off_fx_count := 0
 	for child in root.get_children():
-		if child.name == &"GameManager" or child.name == &"MusicManager" or child == container_off:
+		if _is_autoload_node(child) or child == container_off:
 			continue
 		if child is EchoPulseVfx or child is AnimatedSprite2D or child is CPUParticles2D or child is AudioStreamPlayer2D or child is Node2D:
 			off_fx_count += 1
@@ -2348,9 +2351,214 @@ func _test_level_layering_and_ysort() -> void:
 	await process_frame
 
 
+func _test_level01_camera_follows_player_and_zooms_logically() -> void:
+	await _cleanup_root_effects()
+	var lvl1_packed := load("res://scenes/levels/level_01.tscn") as PackedScene
+	_assert_true(lvl1_packed != null, "level_01.tscn loads for camera follow check")
+	if lvl1_packed == null:
+		return
+
+	var lvl1 := lvl1_packed.instantiate() as Node2D
+	root.add_child(lvl1)
+	await process_frame
+
+	var mc := lvl1.get_node_or_null("MC") as CharacterBody2D
+	var cam := lvl1.get_node_or_null("MC/Camera2D") as GameCamera2D
+	_assert_true(mc != null and cam != null, "Level 01 parents GameCamera2D directly under MC")
+	if mc != null and cam != null:
+		_assert_true(cam.get_parent() == mc, "Level 01 Camera2D parent is MC")
+		_assert_true(cam.position.is_equal_approx(Vector2.ZERO), "Level 01 Camera2D local position is Vector2.ZERO")
+		_assert_true(cam.zoom.is_equal_approx(Vector2(4.685, 4.685)), "Level 01 Camera2D uses uniform zoom (4.685, 4.685)")
+
+		var input_ctrl := mc.get_node_or_null("PlayerInputController")
+		if input_ctrl != null:
+			input_ctrl.set_physics_process(false)
+		mc.global_position = Vector2(180, 120)
+		await process_frame
+		_assert_true(cam.global_position.is_equal_approx(mc.global_position), "Level 01 Camera2D follows MC world movement")
+
+		var rec := mc.get_node_or_null("EchoRecorderComponent") as EchoRecorderComponent
+		if rec != null:
+			rec.respawn_delay = 0.08
+			rec.death_sfx = null
+			rec.spawn_sfx = null
+			rec.set_spawn_position(Vector2(24, 136))
+			var respawn_state := {"done": false}
+			rec.respawned.connect(func(_pos: Vector2) -> void: respawn_state["done"] = true, CONNECT_ONE_SHOT)
+			rec.die(true)
+			await create_timer(0.14, true, false, true).timeout
+			_assert_true(cam.zoom.x > 6.3 and cam.zoom.y > 6.3, "Level 01 Camera2D zooms in during Q suicide (actual=%s)" % str(cam.zoom))
+			_assert_true(cam.global_position.distance_to(Vector2(180, 120)) < 2.0, "Level 01 Camera2D stays centered on player during zoom")
+
+			var wait_ms := Time.get_ticks_msec()
+			while not respawn_state["done"] and (Time.get_ticks_msec() - wait_ms) < 4000:
+				await process_frame
+			await create_timer(0.32, true, false, true).timeout
+			_assert_true(cam.zoom.is_equal_approx(Vector2(4.685, 4.685)), "Level 01 Camera2D restores uniform zoom after respawn")
+			_assert_true(cam.global_position.is_equal_approx(mc.global_position), "Level 01 Camera2D follows respawned MC")
+
+	lvl1.queue_free()
+	await _cleanup_root_effects()
+
+	# Detached camera safety: focus_zoom pans toward explicit target_pos and restores cleanly
+	var container := Node2D.new()
+	root.add_child(container)
+	var detached_cam := GameCamera2D.new()
+	detached_cam.position = Vector2(20, 20)
+	container.add_child(detached_cam)
+	await process_frame
+	detached_cam.focus_zoom(1.5, 0.06, Vector2(160, 95))
+	await create_timer(0.10, true, false, true).timeout
+	_assert_true(detached_cam.global_position.distance_to(Vector2(160, 95)) < 2.0, "Detached GameCamera2D pans to target world position on focus_zoom")
+	_assert_true(detached_cam.zoom.is_equal_approx(Vector2(1.5, 1.5)), "Detached GameCamera2D reaches target zoom")
+	detached_cam.reset_focus_zoom(0.06)
+	await create_timer(0.10, true, false, true).timeout
+	_assert_true(detached_cam.global_position.distance_to(Vector2(20, 20)) < 2.0, "Detached GameCamera2D returns to pre-focus position on reset")
+	_assert_true(detached_cam.zoom.is_equal_approx(Vector2.ONE), "Detached GameCamera2D restores base zoom on reset")
+	container.queue_free()
+	await process_frame
+
+
+func _test_player_spawn_and_respawn_effects() -> void:
+	await _cleanup_root_effects()
+	var mc_packed := load("res://scenes/characters/mc.tscn") as PackedScene
+	var light_packed := load("res://scenes/effects/soft_point_light.tscn") as PackedScene
+	_assert_true(mc_packed != null and light_packed != null, "MC and SoftPointLight load for spawn effect test")
+	if mc_packed == null or light_packed == null:
+		return
+
+	var container := Node2D.new()
+	root.add_child(container)
+	var spawn_pad := Node2D.new()
+	spawn_pad.name = &"Spawn"
+	spawn_pad.position = Vector2(48, 48)
+	var pad_light := light_packed.instantiate() as PointLight2D
+	pad_light.energy = 1.0
+	spawn_pad.add_child(pad_light)
+	container.add_child(spawn_pad)
+
+	var mc := mc_packed.instantiate() as CharacterBody2D
+	mc.position = Vector2(48, 48)
+	container.add_child(mc)
+	var rec := mc.get_node("EchoRecorderComponent") as EchoRecorderComponent
+	rec.spawn_sfx = null
+	rec.death_sfx = null
+	await process_frame
+
+	var mc_sprite := mc.get_node("AnimatedSprite2D") as AnimatedSprite2D
+	_assert_true(mc_sprite.material is ShaderMaterial, "Initial spawn applies reverse-dissolve ShaderMaterial on MC sprite")
+	_assert_true(pad_light.energy > 1.05, "Initial spawn surges nearby Spawn PointLight2D energy (actual=%.2f)" % pad_light.energy)
+
+	var pulse_found := false
+	var sparks_found := false
+	for child in root.get_children():
+		if child is EchoPulseVfx:
+			pulse_found = true
+		elif child is CPUParticles2D:
+			sparks_found = true
+	_assert_true(pulse_found, "Initial spawn emits EchoPulseVfx ring")
+	_assert_true(sparks_found, "Initial spawn emits upward CPUParticles2D sparks")
+
+	await create_timer(0.55, true, false, true).timeout
+	_assert_eq(mc_sprite.material, null, "Spawn effect restores MC sprite material after completion")
+	_assert_true(mc_sprite.scale.is_equal_approx(Vector2.ONE), "Spawn effect restores MC sprite scale after completion")
+	_assert_true(mc_sprite.position.is_equal_approx(Vector2.ZERO), "Spawn effect restores MC sprite position after completion")
+	_assert_true(absf(pad_light.energy - 1.0) < 0.1, "Spawn PointLight2D returns to rest energy (actual=%.2f)" % pad_light.energy)
+
+	# Interruption safety: cancelling or dying mid-spawn restores sprite transform/material cleanly
+	rec.play_spawn_effect(false)
+	await process_frame
+	_assert_true(mc_sprite.material is ShaderMaterial, "Manual play_spawn_effect starts materialize shader")
+	rec.cancel_spawn_effect()
+	_assert_eq(mc_sprite.material, null, "Cancelling spawn effect restores sprite material immediately")
+	_assert_true(mc_sprite.scale.is_equal_approx(Vector2.ONE), "Cancelling spawn effect restores sprite scale immediately")
+	_assert_true(mc_sprite.position.is_equal_approx(Vector2.ZERO), "Cancelling spawn effect restores sprite position immediately")
+
+	# Deferred reveal path when GameManager is actively transitioning
+	var gm := root.get_node_or_null("GameManager")
+	if gm != null:
+		gm.set(&"_is_transitioning", true)
+		var mc2 := mc_packed.instantiate() as CharacterBody2D
+		mc2.position = Vector2(48, 48)
+		container.add_child(mc2)
+		var mc2_sprite := mc2.get_node("AnimatedSprite2D") as AnimatedSprite2D
+		await process_frame
+		_assert_eq(mc2_sprite.visible, false, "MC sprite stays hidden behind GameManager transition until reveal")
+		gm.set(&"_is_transitioning", false)
+		gm.emit_signal(&"scene_reveal_started", "")
+		await process_frame
+		_assert_eq(mc2_sprite.visible, true, "MC sprite reveals and begins spawn effect on scene_reveal_started")
+		_assert_true(mc2_sprite.material is ShaderMaterial, "Deferred spawn reveal applies reverse-dissolve ShaderMaterial")
+		await create_timer(0.52, true, false, true).timeout
+		mc2.queue_free()
+
+	container.queue_free()
+	await _cleanup_root_effects()
+
+
+func _test_awesome_splash_addon_and_scene() -> void:
+	await _cleanup_root_effects()
+	var sp_node := root.get_node_or_null("sp")
+	var gd_node := root.get_node_or_null("gd")
+	_assert_true(sp_node != null, "AwesomeSplash autoload 'sp' is registered")
+	_assert_true(gd_node != null, "GDAction autoload 'gd' is registered")
+	_assert_eq(
+		String(ProjectSettings.get_setting("application/run/main_scene", "")),
+		"res://scenes/ui/splash_screen.tscn",
+		"Project main_scene points to splash_screen.tscn"
+	)
+
+	var gm := root.get_node_or_null("GameManager")
+	if gm != null:
+		var non_gameplay: Array = gm.get(&"NON_GAMEPLAY_SCENES")
+		_assert_true("res://scenes/ui/splash_screen.tscn" in non_gameplay, "GameManager treats splash_screen.tscn as non-gameplay scene")
+
+	var splash_packed := load("res://scenes/ui/splash_screen.tscn") as PackedScene
+	_assert_true(splash_packed != null, "splash_screen.tscn loads cleanly")
+	if splash_packed != null:
+		var splash := splash_packed.instantiate()
+		root.add_child(splash)
+		await process_frame
+		var container := splash.get_node_or_null("SplashContainer") as SplashContainer
+		_assert_true(container != null, "splash_screen.tscn contains SplashContainer")
+		if container != null:
+			_assert_true(container.move_to_scene != null, "SplashContainer sets move_to_scene")
+			if container.move_to_scene != null and gm != null:
+				var resolved_next := String(gm.call(&"_resolve_scene_path", container.move_to_scene.resource_path))
+				_assert_eq(resolved_next, "res://scenes/ui/home_screen.tscn", "SplashContainer transitions to home_screen.tscn")
+			if sp_node != null:
+				_assert_eq(sp_node.call(&"get_current_splash_container"), container, "sp.get_current_splash_container() finds active SplashContainer")
+			var click_ev := InputEventMouseButton.new()
+			click_ev.button_index = MOUSE_BUTTON_LEFT
+			click_ev.pressed = true
+			_assert_eq(container._skip_awe_splash_by_event(click_ev), true, "SplashContainer allows skipping on left mouse click")
+			var key_ev := InputEventKey.new()
+			key_ev.keycode = KEY_ENTER
+			key_ev.physical_keycode = KEY_ENTER
+			key_ev.pressed = true
+			_assert_eq(container._skip_awe_splash_by_event(key_ev), true, "SplashContainer allows skipping on ui_accept key")
+		if gd_node != null and gd_node.has_method(&"cancel_all_action"):
+			gd_node.call(&"cancel_all_action")
+		splash.queue_free()
+		await process_frame
+
+	for demo_name in ["aqua", "blink_eye", "circle_jump_01", "circle_jump_02", "dark", "fire", "slide", "twist", "zoom"]:
+		var demo_path := "res://src/demo_collection/%s/splash_screen.tscn" % demo_name
+		var demo_packed := load(demo_path) as PackedScene
+		_assert_true(demo_packed != null, "Splash demo loads cleanly without missing dependencies: " + demo_path)
+		if demo_packed != null:
+			var demo_inst := demo_packed.instantiate()
+			_assert_true(demo_inst != null, "Splash demo instantiates cleanly: " + demo_path)
+			if demo_inst != null:
+				demo_inst.free()
+
+	await _cleanup_root_effects()
+
+
 func _test_existing_scenes_load_cleanly() -> void:
 	for path in [
 		"res://scenes/effects/facility_backdrop.tscn",
+		"res://scenes/ui/splash_screen.tscn",
 		"res://scenes/ui/home_screen.tscn",
 		"res://scenes/ui/interact_prompt.tscn",
 		"res://scenes/ui/echo_counter_hud.tscn",
@@ -2373,10 +2581,14 @@ func _test_existing_scenes_load_cleanly() -> void:
 				inst.free()
 
 
+func _is_autoload_node(node: Node) -> bool:
+	return node.name in [&"GameManager", &"MusicManager", &"sp", &"gd"]
+
+
 func _cleanup_root_effects() -> void:
 	await process_frame
 	for child in root.get_children():
-		if child.name != &"GameManager" and child.name != &"MusicManager":
+		if not _is_autoload_node(child):
 			if child is AudioStreamPlayer or child is AudioStreamPlayer2D:
 				child.call(&"stop")
 				child.set(&"stream", null)

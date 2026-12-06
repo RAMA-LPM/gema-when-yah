@@ -53,6 +53,14 @@ const DEFAULT_BLOCKED_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampl
 @export_range(0.05, 0.6, 0.02) var suicide_zoom_in_duration: float = 0.22
 @export_range(0.05, 0.6, 0.02) var suicide_zoom_out_duration: float = 0.26
 
+@export_group("Spawn Effect")
+@export var play_initial_spawn_effect: bool = true
+@export var play_respawn_effect: bool = true
+@export_range(0.1, 1.5, 0.05) var spawn_effect_duration: float = 0.42
+@export var spawn_sfx: AudioStream = EchoEffects.DEFAULT_DEATH_SFX
+@export var spawn_primary_color: Color = Color(0.35, 0.90, 0.95, 1.0)
+@export var spawn_secondary_color: Color = Color(0.784, 0.616, 0.329, 1.0)
+
 var _recording: Array[Dictionary] = []
 var _active_echoes: Array[EchoClone] = []
 var _interact_queued: bool = false
@@ -63,12 +71,15 @@ var _cycle_count: int = 0
 var _base_sprite_modulate: Color = Color.WHITE
 var _spawn_position: Vector2 = Vector2.ZERO
 var _blocked_tween: Tween
+var _spawn_tween: Tween
+var _waiting_for_reveal: bool = false
 var _suicide_drama_active: bool = false
 
 
 func _exit_tree() -> void:
 	if _blocked_tween != null and _blocked_tween.is_valid():
 		_blocked_tween.kill()
+	cancel_spawn_effect()
 	_end_suicide_drama(true)
 
 
@@ -76,12 +87,15 @@ func _ready() -> void:
 	EchoEffects.ensure_echo_bus()
 	if sprite != null:
 		_base_sprite_modulate = sprite.modulate
+		EchoEffects.cache_spawn_sprite_state(sprite)
 	if body == null:
 		push_warning("EchoRecorderComponent: 'body' is not assigned in Inspector.")
 		return
 
 	_spawn_position = _resolve_spawn_position()
 	call_deferred("_emit_echo_status")
+	if play_initial_spawn_effect:
+		_schedule_initial_spawn_effect()
 
 
 func _input(event: InputEvent) -> void:
@@ -104,6 +118,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_cooldown(delta)
+	if _waiting_for_reveal:
+		var gm := get_node_or_null("/root/GameManager")
+		if gm == null or not gm.has_method(&"is_transitioning") or not bool(gm.call(&"is_transitioning")):
+			_on_scene_reveal_started("")
 	if body == null or _is_dead:
 		return
 
@@ -184,6 +202,7 @@ func die(bypass_invincibility: bool = false) -> void:
 	if _is_dead or (not bypass_invincibility and is_invincible()) or body == null or not is_inside_tree():
 		return
 
+	cancel_spawn_effect()
 	_is_dead = true
 	if _blocked_tween != null and _blocked_tween.is_valid():
 		_blocked_tween.kill()
@@ -213,7 +232,7 @@ func die(bypass_invincibility: bool = false) -> void:
 	if has_shoot_anim and respawn_delay > 0.0:
 		_set_player_active(false, true)
 		died.emit(death_pos)
-		_begin_suicide_drama()
+		_begin_suicide_drama(death_pos)
 		var played_ok: bool = await _play_suicide_shoot_sequence(death_pos, frames, shoot_anim)
 		if not is_instance_valid(self) or not is_inside_tree() or not is_instance_valid(body):
 			_end_suicide_drama(true)
@@ -268,10 +287,76 @@ func die(bypass_invincibility: bool = false) -> void:
 
 	body.global_position = _spawn_position
 	_set_player_active(true)
-	EchoEffects.spawn_echo_pulse(body, _spawn_position, Color(0.55, 0.92, 1.0, 0.72), 38.0, 0.45, 0.95)
+	play_spawn_effect(true)
 	_is_dead = false
 	_start_respawn_invincibility()
 	respawned.emit(_spawn_position)
+
+
+## Triggers the portal materialization spawn effect at the player's current position.
+func play_spawn_effect(is_respawn: bool) -> void:
+	cancel_spawn_effect()
+	if body == null or not is_inside_tree():
+		return
+	var pos: Vector2 = body.global_position
+	var should_emerge: bool = play_respawn_effect if is_respawn else play_initial_spawn_effect
+	if not should_emerge:
+		if sprite != null:
+			sprite.visible = true
+		if is_respawn:
+			EchoEffects.spawn_echo_pulse(body, pos, Color(0.55, 0.92, 1.0, 0.72), 38.0, 0.45, 0.95)
+		return
+	_spawn_tween = EchoEffects.spawn_portal_emerge(
+		body,
+		sprite,
+		pos,
+		spawn_primary_color,
+		spawn_secondary_color,
+		spawn_effect_duration,
+		spawn_sfx,
+		true
+	)
+
+
+func _schedule_initial_spawn_effect() -> void:
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.has_method(&"is_transitioning") and bool(gm.call(&"is_transitioning")) and gm.has_signal(&"scene_reveal_started"):
+		_waiting_for_reveal = true
+		if sprite != null:
+			sprite.visible = false
+		if not gm.scene_reveal_started.is_connected(_on_scene_reveal_started):
+			gm.scene_reveal_started.connect(_on_scene_reveal_started, CONNECT_ONE_SHOT)
+		return
+	call_deferred(&"_trigger_initial_spawn_effect")
+
+
+func _on_scene_reveal_started(_scene_path: String) -> void:
+	if not _waiting_for_reveal:
+		return
+	_waiting_for_reveal = false
+	if _is_dead or not is_inside_tree() or body == null:
+		return
+	play_spawn_effect(false)
+
+
+func _trigger_initial_spawn_effect() -> void:
+	if _is_dead or not is_inside_tree() or body == null or not body.visible:
+		return
+	play_spawn_effect(false)
+
+
+## Stops any pending or running spawn effect and restores the sprite to rest state.
+func cancel_spawn_effect() -> void:
+	if _waiting_for_reveal:
+		_waiting_for_reveal = false
+		var gm := get_node_or_null("/root/GameManager")
+		if gm != null and gm.has_signal(&"scene_reveal_started") and gm.scene_reveal_started.is_connected(_on_scene_reveal_started):
+			gm.scene_reveal_started.disconnect(_on_scene_reveal_started)
+	if _spawn_tween != null and _spawn_tween.is_valid():
+		_spawn_tween.kill()
+	_spawn_tween = null
+	if sprite != null:
+		EchoEffects.restore_spawn_sprite_state(sprite)
 
 
 func _start_respawn_invincibility() -> void:
@@ -388,13 +473,13 @@ func _restore_idle_pose(facing: String) -> void:
 		sprite.play(idle_anim)
 
 
-func _begin_suicide_drama() -> void:
+func _begin_suicide_drama(focus_pos: Variant = null) -> void:
 	if not suicide_slowmo_enabled or not is_inside_tree():
 		return
 	_suicide_drama_active = true
 	Engine.time_scale = clampf(suicide_slowmo_scale, 0.1, 1.0)
 	if suicide_camera_zoom_multiplier > 1.001:
-		get_tree().call_group(&"game_camera", &"focus_zoom", suicide_camera_zoom_multiplier, suicide_zoom_in_duration)
+		get_tree().call_group(&"game_camera", &"focus_zoom", suicide_camera_zoom_multiplier, suicide_zoom_in_duration, focus_pos)
 
 
 func _end_suicide_drama(instant_zoom: bool = false) -> void:

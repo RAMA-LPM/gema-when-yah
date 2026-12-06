@@ -174,6 +174,180 @@ static func spawn_button_echo(
 	play_echo_sfx(host, world_pos, clip, -6.0, randf_range(0.96, 1.04))
 
 
+## Caches initial scale, position, and material of a sprite before temporary spawn effects run.
+static func cache_spawn_sprite_state(target_sprite: AnimatedSprite2D) -> void:
+	if target_sprite == null or not is_instance_valid(target_sprite):
+		return
+	if not target_sprite.has_meta(&"_spawn_rest_scale"):
+		target_sprite.set_meta(&"_spawn_rest_scale", target_sprite.scale)
+	if not target_sprite.has_meta(&"_spawn_rest_pos"):
+		target_sprite.set_meta(&"_spawn_rest_pos", target_sprite.position)
+	if not target_sprite.has_meta(&"_spawn_rest_material"):
+		target_sprite.set_meta(&"_spawn_rest_material", target_sprite.material)
+
+
+## Restores cached sprite transform, visibility, and material after spawn animation completes or cancels.
+static func restore_spawn_sprite_state(target_sprite: AnimatedSprite2D) -> void:
+	if target_sprite == null or not is_instance_valid(target_sprite):
+		return
+	if target_sprite.has_meta(&"_spawn_rest_scale"):
+		target_sprite.scale = target_sprite.get_meta(&"_spawn_rest_scale")
+	if target_sprite.has_meta(&"_spawn_rest_pos"):
+		target_sprite.position = target_sprite.get_meta(&"_spawn_rest_pos")
+	if target_sprite.has_meta(&"_spawn_rest_material"):
+		target_sprite.material = target_sprite.get_meta(&"_spawn_rest_material") as Material
+	target_sprite.visible = true
+
+
+## Plays a reverse-portal materialization effect (dissolve-in, squash-stretch settle, pulse, sparks, light surge, SFX).
+static func spawn_portal_emerge(
+	host: Node,
+	target_sprite: AnimatedSprite2D,
+	world_pos: Vector2,
+	primary_color: Color = Color(0.35, 0.90, 0.95, 1.0),
+	secondary_color: Color = Color(0.784, 0.616, 0.329, 1.0),
+	duration: float = 0.42,
+	sfx: AudioStream = DEFAULT_DEATH_SFX,
+	play_sfx: bool = true
+) -> Tween:
+	if host == null or not host.is_inside_tree():
+		return null
+
+	var total_dur: float = maxf(duration, 0.16)
+	spawn_echo_pulse(host, world_pos, Color(primary_color.r, primary_color.g, primary_color.b, 0.88), 44.0, maxf(total_dur * 1.2, 0.45), 1.45)
+	spawn_echo_pulse(host, world_pos, Color(secondary_color.r, secondary_color.g, secondary_color.b, 0.72), 22.0, maxf(total_dur * 0.72, 0.26), 0.85)
+	_spawn_emerge_sparks(host, world_pos, primary_color, secondary_color, total_dur)
+	_pulse_nearby_pad_light(host, world_pos, total_dur)
+	if play_sfx and sfx != null:
+		play_echo_sfx(host, world_pos, sfx, -9.0, 1.14)
+
+	if target_sprite == null or not is_instance_valid(target_sprite) or not target_sprite.is_inside_tree():
+		return null
+
+	cache_spawn_sprite_state(target_sprite)
+	restore_spawn_sprite_state(target_sprite)
+
+	var rest_scale: Vector2 = target_sprite.get_meta(&"_spawn_rest_scale")
+	var rest_pos: Vector2 = target_sprite.get_meta(&"_spawn_rest_pos")
+
+	var mat := ShaderMaterial.new()
+	mat.shader = DISSOLVE_SHADER
+	mat.set_shader_parameter(&"progress", 0.92)
+	mat.set_shader_parameter(&"edge_width", 0.18)
+	mat.set_shader_parameter(&"pixel_scale", 24.0)
+	mat.set_shader_parameter(&"burn_color", secondary_color)
+	mat.set_shader_parameter(&"core_color", primary_color.lightened(0.45))
+	target_sprite.material = mat
+
+	target_sprite.scale = Vector2(rest_scale.x * 0.35, rest_scale.y * 1.45)
+	target_sprite.position = rest_pos + Vector2(0.0, 5.0)
+	target_sprite.visible = true
+
+	var pop_t: float = total_dur * 0.52
+	var settle_t: float = total_dur * 0.48
+	var emerge_tw := target_sprite.create_tween().set_parallel(true)
+	emerge_tw.tween_method(
+		func(p: float) -> void:
+			if is_instance_valid(mat):
+				mat.set_shader_parameter(&"progress", p),
+		0.92,
+		0.0,
+		total_dur * 0.72
+	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	emerge_tw.tween_property(target_sprite, "scale", Vector2(rest_scale.x * 1.18, rest_scale.y * 0.84), pop_t).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	emerge_tw.tween_property(target_sprite, "position", rest_pos + Vector2(0.0, -2.0), pop_t).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	emerge_tw.chain().tween_property(target_sprite, "scale", rest_scale, settle_t).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	emerge_tw.parallel().tween_property(target_sprite, "position", rest_pos, settle_t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	emerge_tw.chain().tween_callback(func() -> void:
+		restore_spawn_sprite_state(target_sprite)
+	)
+	return emerge_tw
+
+
+static func _spawn_emerge_sparks(
+	host: Node,
+	world_pos: Vector2,
+	primary_color: Color,
+	secondary_color: Color,
+	duration: float
+) -> void:
+	var container := _resolve_effect_parent(host)
+	if container == null:
+		return
+
+	var sparks := CPUParticles2D.new()
+	var unshaded_mat := CanvasItemMaterial.new()
+	unshaded_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	sparks.material = unshaded_mat
+	sparks.z_index = 16
+	sparks.global_position = world_pos + Vector2(0.0, 2.0)
+	sparks.one_shot = true
+	sparks.explosiveness = 0.85
+	sparks.amount = 14
+	var life: float = clampf(duration * 0.95, 0.28, 0.65)
+	sparks.lifetime = life
+	sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	sparks.emission_rect_extents = Vector2(7.0, 3.0)
+	sparks.direction = Vector2(0.0, -1.0)
+	sparks.spread = 36.0
+	sparks.gravity = Vector2(0.0, -10.0)
+	sparks.initial_velocity_min = 16.0
+	sparks.initial_velocity_max = 38.0
+	sparks.damping_min = 24.0
+	sparks.damping_max = 48.0
+	sparks.scale_amount_min = 1.2
+	sparks.scale_amount_max = 2.4
+
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	ramp.colors = PackedColorArray([
+		Color(primary_color.r, primary_color.g, primary_color.b, 1.0),
+		Color(secondary_color.r, secondary_color.g, secondary_color.b, 0.85),
+		Color(secondary_color.r, secondary_color.g, secondary_color.b, 0.0),
+	])
+	sparks.color_ramp = ramp
+	container.add_child.call_deferred(sparks)
+	sparks.ready.connect(func() -> void:
+		sparks.emitting = true
+		var clean_tw := sparks.create_tween()
+		clean_tw.tween_interval(life + 0.15)
+		clean_tw.tween_callback(sparks.queue_free)
+	, CONNECT_ONE_SHOT)
+
+
+static func _pulse_nearby_pad_light(host: Node, world_pos: Vector2, duration: float) -> void:
+	var search_root := _resolve_effect_parent(host)
+	if search_root == null:
+		return
+	var pad_light: PointLight2D = null
+	var spawn_node := search_root.find_child("Spawn", true, false) as Node2D
+	if spawn_node != null and spawn_node.global_position.distance_to(world_pos) <= 26.0:
+		pad_light = _find_child_point_light(spawn_node)
+	if pad_light == null:
+		for cp in search_root.find_children("*", "Checkpoint", true, false):
+			if cp is Node2D and (cp as Node2D).global_position.distance_to(world_pos) <= 26.0:
+				pad_light = _find_child_point_light(cp)
+				if pad_light != null:
+					break
+	if pad_light == null or not is_instance_valid(pad_light):
+		return
+
+	if not pad_light.has_meta(&"_spawn_base_energy"):
+		pad_light.set_meta(&"_spawn_base_energy", pad_light.energy)
+	var base_energy: float = float(pad_light.get_meta(&"_spawn_base_energy"))
+	var peak_energy: float = maxf(base_energy * 1.85, base_energy + 0.75)
+	pad_light.energy = peak_energy
+	var light_tw := pad_light.create_tween()
+	light_tw.tween_property(pad_light, "energy", base_energy, maxf(duration, 0.25)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+static func _find_child_point_light(parent_node: Node) -> PointLight2D:
+	for child in parent_node.get_children():
+		if child is PointLight2D:
+			return child as PointLight2D
+	return null
+
+
 static func spawn_death_echo_burst(
 	host: Node,
 	world_pos: Vector2,

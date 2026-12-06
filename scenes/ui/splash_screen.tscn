@@ -1,0 +1,38 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://addons/awesome_splash/core/SplashContainer.gd" id="1_container"]
+[ext_resource type="PackedScene" uid="uid://c3b250rno4oau" path="res://scenes/ui/home_screen.tscn" id="2_home"]
+[ext_resource type="PackedScene" uid="uid://dl2v33c3p3coa" path="res://src/demo_collection/dark/splash_screen.tscn" id="3_dark"]
+[ext_resource type="AudioStream" uid="uid://qong7nnipdl8" path="res://assets/audio/sfx/logo_glitch.mp3" id="4_sfx"]
+
+[node name="SplashScreen" type="Node2D"]
+
+[node name="SplashContainer" type="Node2D" parent="."]
+script = ExtResource("1_container")
+custom_node/type = 0
+custom_node/default_time = 1.0
+skip/type = 2
+move_to_scene = ExtResource("2_home")
+trainsition_type = 1
+transition_time = 0.5
+fade_color = Color(0.0352941, 0.0431373, 0.054902, 1)
+
+[node name="SplashDark" parent="SplashContainer" instance=ExtResource("3_dark")]
+logo_path = "res://assets/ui/homescreen/logo_gema.svg"
+title = "GEMA"
+description = "ECHO PROTOCOL"
+duration = 2.6
+background_color = Color(0.0352941, 0.0431373, 0.054902, 1)
+vfx_color = Color(0.35, 0.9, 0.95, 1)
+title_font_size = 180.0
+description_font_size = 86.0
+
+[node name="Logo" parent="SplashContainer/SplashDark/ViewportContainer/Viewport/AspectNode/LogoContainer" index="0"]
+stretch_mode = 5
+
+[node name="SplashAudio" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("4_sfx")
+volume_db = -10.0
+autoplay = true
+
+[editable path="SplashContainer/SplashDark"]

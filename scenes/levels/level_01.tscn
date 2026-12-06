@@ -149,9 +149,8 @@ texture_scale = 0.85
 [node name="MC" parent="." unique_id=1122710988 instance=ExtResource("4_1ey3t")]
 position = Vector2(24, 131)
 
-[node name="Camera2D" type="Camera2D" parent="." unique_id=1735544872]
-position = Vector2(121, 86)
-zoom = Vector2(4.985, 3.6)
+[node name="Camera2D" type="Camera2D" parent="MC" unique_id=1735544872]
+zoom = Vector2(4.685, 4.685)
 script = ExtResource("5_t0hvh")
 
 [node name="GateG" parent="." unique_id=1425042750 node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("8_t0hvh")]
