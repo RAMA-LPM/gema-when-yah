@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/echo_counter_hud.gd" id="1_script"]
+
+[sub_resource type="Gradient" id="Gradient_halo"]
+offsets = PackedFloat32Array(0, 0.58, 1)
+colors = PackedColorArray(0.0352941, 0.0431373, 0.054902, 0.86, 0.0352941, 0.0431373, 0.054902, 0.38, 0.0352941, 0.0431373, 0.054902, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_halo"]
+gradient = SubResource("Gradient_halo")
+width = 128
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="EchoCounterHud" type="CanvasLayer"]
+layer = 80
+script = ExtResource("1_script")
+
+[node name="HudRoot" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="GlowBackdrop" type="TextureRect" parent="HudRoot"]
+layout_mode = 0
+offset_left = -52.0
+offset_top = -22.0
+offset_right = 52.0
+offset_bottom = 22.0
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_halo")
+expand_mode = 1
+
+[node name="TraceCanvas" type="Control" parent="HudRoot"]
+layout_mode = 0
+offset_left = -80.0
+offset_top = -18.0
+offset_right = 80.0
+offset_bottom = 18.0
+mouse_filter = 2
