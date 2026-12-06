@@ -1,0 +1,399 @@
+[gd_scene format=4 uid="uid://bolxptpq05ah8"]
+
+[ext_resource type="Texture2D" uid="uid://cpasjqvsa1ldt" path="res://assets/sprites/sci_fi_facility/tileset.png" id="1_tileset"]
+[ext_resource type="Texture2D" uid="uid://d0sxyaf8o4xmj" path="res://assets/sprites/sci_fi_facility/portal_spritesheet.png" id="2_portal_sheet"]
+[ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="3_light"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/portal_gate.tscn" id="4_portal"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/interact_button.tscn" id="5_btn"]
+[ext_resource type="PackedScene" uid="uid://6pinvhyv4gk5" path="res://scenes/interactables/pressure_plate.tscn" id="6_plate"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/bulkhead_gate.tscn" id="7_gate"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/terminal.tscn" id="8_terminal"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/checkpoint.tscn" id="9_checkpoint"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/laser_trap.tscn" id="10_laser"]
+[ext_resource type="Script" uid="uid://crc55ayxodwiq" path="res://scripts/interactables/signal_wire.gd" id="11_wire"]
+[ext_resource type="PackedScene" uid="uid://bo8vyy86jqk31" path="res://scenes/characters/mc.tscn" id="12_mc"]
+[ext_resource type="Script" uid="uid://ybliodwkb4tc" path="res://scripts/components/game_camera_2d.gd" id="13_cam"]
+[ext_resource type="PackedScene" uid="uid://3tysioded5el" path="res://scenes/characters/yellow_guard.tscn" id="14_yellow"]
+[ext_resource type="PackedScene" path="res://scenes/props/facility_crate.tscn" id="15_crate"]
+[ext_resource type="PackedScene" path="res://scenes/props/facility_crate_double.tscn" id="16_crate_dbl"]
+[ext_resource type="PackedScene" path="res://scenes/props/floor_doodad.tscn" id="17_doodad"]
+[ext_resource type="PackedScene" path="res://scenes/props/lab_barrel.tscn" id="18_barrel"]
+[ext_resource type="PackedScene" path="res://scenes/props/lab_table.tscn" id="19_table"]
+[ext_resource type="PackedScene" path="res://scenes/props/robot_debris.tscn" id="20_debris"]
+[ext_resource type="AudioStream" uid="uid://dhvdnvechxvqe" path="res://assets/audio/sfx/free_game_sfx_sampler/08_UI_Chimes_Confirm/ui_chime_confirm_01.wav" id="21_btn_sfx"]
+
+[sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_wall"]
+polygon = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_tutorial"]
+texture = ExtResource("1_tileset")
+0:0/0 = 0
+0:0/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:0/0 = 0
+1:0/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
+1:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:0/0 = 0
+2:0/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
+2:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+3:0/0 = 0
+3:0/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
+3:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:1/0 = 0
+0:1/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
+0:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:1/0 = 0
+1:1/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
+1:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:1/0 = 0
+2:1/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
+2:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+3:1/0 = 0
+3:1/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
+3:1/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:2/0 = 0
+0:2/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
+0:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:2/0 = 0
+1:2/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
+1:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:2/0 = 0
+3:2/0 = 0
+3:2/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
+3:2/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:3/0 = 0
+0:3/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
+0:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:3/0 = 0
+1:3/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
+1:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:3/0 = 0
+2:3/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
+2:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+3:3/0 = 0
+3:3/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
+3:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+0:4/0 = 0
+0:4/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
+0:4/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:4/0 = 0
+1:4/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_wall")
+1:4/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+
+[sub_resource type="TileSet" id="TileSet_tutorial"]
+occlusion_layer_0/light_mask = 1
+physics_layer_0/collision_layer = 1
+sources/0 = SubResource("TileSetAtlasSource_tutorial")
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spawn_0"]
+atlas = ExtResource("2_portal_sheet")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spawn_1"]
+atlas = ExtResource("2_portal_sheet")
+region = Rect2(16, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spawn_2"]
+atlas = ExtResource("2_portal_sheet")
+region = Rect2(32, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spawn_3"]
+atlas = ExtResource("2_portal_sheet")
+region = Rect2(48, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spawn_4"]
+atlas = ExtResource("2_portal_sheet")
+region = Rect2(64, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_spawn_5"]
+atlas = ExtResource("2_portal_sheet")
+region = Rect2(80, 0, 16, 16)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_spawn"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spawn_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spawn_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spawn_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spawn_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spawn_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_spawn_5")
+}],
+"loop": true,
+"name": &"default",
+"speed": 6.0
+}]
+
+[node name="LevelTutorial" type="Node2D" unique_id=83101206]
+y_sort_enabled = true
+
+[node name="CanvasModulate" type="CanvasModulate" parent="." unique_id=968524589]
+color = Color(0.38, 0.42, 0.52, 1)
+
+[node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=9543922]
+z_index = -10
+tile_map_data = PackedByteArray("AAAAAAAAAAABAAAAAAABAAAAAAADAAAAAAACAAAAAAADAAAAAAADAAAAAAADAAAAAAAEAAAAAAADAAAAAAAFAAAAAAADAAAAAAAGAAAAAAADAAAAAAAHAAAAAAADAAAAAAAIAAAAAAAAAAIAAAAJAAAAAAADAAAAAAAKAAAAAAADAAAAAAALAAAAAAADAAAAAAAMAAAAAAADAAAAAAANAAAAAAADAAAAAAAOAAAAAAADAAAAAAAPAAAAAAADAAAAAAAQAAAAAAADAAAAAAARAAAAAAAAAAIAAAASAAAAAAADAAAAAAATAAAAAAADAAAAAAAUAAAAAAADAAAAAAAVAAAAAAADAAAAAAAWAAAAAAAAAAIAAAAXAAAAAAADAAAAAAAYAAAAAAADAAAAAAAZAAAAAAADAAAAAAAaAAAAAAAAAAIAAAAbAAAAAAADAAAAAAAcAAAAAAADAAAAAAAdAAAAAAADAAAAAAAeAAAAAAADAAAAAAAfAAAAAAADAAAAAAAgAAAAAAADAAAAAAAhAAAAAAADAAAAAAAiAAAAAAADAAAAAAAjAAAAAAADAAAAAAAkAAAAAAADAAAAAAAlAAAAAAAAAAMAAAAAAAEAAAACAAAAAAABAAEAAAACAAIAAAACAAEAAAACAAIAAAADAAEAAAACAAIAAAAEAAEAAAACAAIAAAAFAAEAAAACAAIAAAAGAAEAAAACAAIAAAAHAAEAAAACAAIAAAAIAAEAAAACAAAAAAAJAAEAAAACAAIAAAAKAAEAAAACAAIAAAALAAEAAAACAAIAAAAMAAEAAAACAAIAAAANAAEAAAACAAIAAAAOAAEAAAACAAIAAAAPAAEAAAACAAIAAAAQAAEAAAACAAIAAAARAAEAAAACAAAAAAASAAEAAAACAAIAAAATAAEAAAACAAIAAAAUAAEAAAACAAIAAAAVAAEAAAACAAIAAAAWAAEAAAACAAAAAAAXAAEAAAACAAIAAAAYAAEAAAACAAIAAAAZAAEAAAACAAIAAAAaAAEAAAACAAAAAAAbAAEAAAACAAIAAAAcAAEAAAACAAIAAAAdAAEAAAACAAIAAAAeAAEAAAACAAIAAAAfAAEAAAACAAIAAAAgAAEAAAACAAIAAAAhAAEAAAACAAIAAAAiAAEAAAACAAIAAAAjAAEAAAACAAIAAAAkAAEAAAACAAIAAAAlAAEAAAACAAAAAAAAAAIAAAACAAAAAAABAAIAAAACAAIAAAACAAIAAAACAAIAAAADAAIAAAACAAIAAAAEAAIAAAACAAIAAAAFAAIAAAACAAIAAAAGAAIAAAACAAIAAAAHAAIAAAACAAIAAAAIAAIAAAACAAAAAAAJAAIAAAACAAIAAAAKAAIAAAACAAIAAAALAAIAAAACAAIAAAAMAAIAAAACAAIAAAANAAIAAAACAAIAAAAOAAIAAAACAAIAAAAPAAIAAAACAAIAAAAQAAIAAAACAAIAAAARAAIAAAACAAAAAAASAAIAAAACAAIAAAATAAIAAAACAAIAAAAUAAIAAAACAAIAAAAVAAIAAAACAAIAAAAWAAIAAAACAAAAAAAXAAIAAAACAAIAAAAYAAIAAAACAAIAAAAZAAIAAAACAAIAAAAaAAIAAAACAAAAAAAbAAIAAAACAAIAAAAcAAIAAAACAAIAAAAdAAIAAAACAAIAAAAeAAIAAAACAAIAAAAfAAIAAAACAAIAAAAgAAIAAAACAAIAAAAhAAIAAAACAAIAAAAiAAIAAAACAAIAAAAjAAIAAAACAAIAAAAkAAIAAAACAAIAAAAlAAIAAAACAAAAAAAAAAMAAAACAAAAAAABAAMAAAACAAIAAAACAAMAAAACAAIAAAADAAMAAAACAAIAAAAEAAMAAAACAAIAAAAFAAMAAAACAAIAAAAGAAMAAAACAAIAAAAHAAMAAAACAAIAAAAIAAMAAAACAAAAAAAJAAMAAAACAAIAAAAKAAMAAAACAAIAAAALAAMAAAACAAIAAAAMAAMAAAACAAIAAAANAAMAAAACAAIAAAAOAAMAAAACAAIAAAAPAAMAAAACAAIAAAAQAAMAAAACAAIAAAARAAMAAAACAAAAAAASAAMAAAACAAIAAAATAAMAAAACAAIAAAAUAAMAAAACAAIAAAAVAAMAAAACAAIAAAAWAAMAAAACAAAAAAAXAAMAAAACAAIAAAAYAAMAAAACAAIAAAAZAAMAAAACAAIAAAAaAAMAAAACAAAAAAAbAAMAAAACAAIAAAAcAAMAAAACAAIAAAAdAAMAAAACAAIAAAAeAAMAAAACAAIAAAAfAAMAAAACAAIAAAAgAAMAAAACAAIAAAAhAAMAAAACAAIAAAAiAAMAAAACAAIAAAAjAAMAAAACAAIAAAAkAAMAAAACAAIAAAAlAAMAAAACAAAAAAAAAAQAAAACAAAAAAABAAQAAAACAAIAAAACAAQAAAACAAIAAAADAAQAAAACAAIAAAAEAAQAAAACAAIAAAAFAAQAAAACAAIAAAAGAAQAAAACAAIAAAAHAAQAAAACAAIAAAAIAAQAAAABAAMAAAAJAAQAAAACAAIAAAAKAAQAAAACAAIAAAALAAQAAAACAAIAAAAMAAQAAAACAAIAAAANAAQAAAACAAIAAAAOAAQAAAACAAIAAAAPAAQAAAACAAIAAAAQAAQAAAACAAIAAAARAAQAAAABAAMAAAASAAQAAAACAAIAAAATAAQAAAACAAIAAAAUAAQAAAACAAIAAAAVAAQAAAACAAIAAAAWAAQAAAABAAMAAAAXAAQAAAACAAIAAAAYAAQAAAACAAIAAAAZAAQAAAACAAIAAAAaAAQAAAABAAMAAAAbAAQAAAACAAIAAAAcAAQAAAACAAIAAAAdAAQAAAACAAIAAAAeAAQAAAACAAIAAAAfAAQAAAACAAIAAAAgAAQAAAACAAIAAAAhAAQAAAACAAIAAAAiAAQAAAACAAIAAAAjAAQAAAACAAIAAAAkAAQAAAACAAIAAAAlAAQAAAACAAAAAAAAAAUAAAACAAAAAAABAAUAAAACAAIAAAACAAUAAAACAAIAAAADAAUAAAACAAIAAAAEAAUAAAACAAIAAAAFAAUAAAACAAIAAAAGAAUAAAACAAIAAAAHAAUAAAACAAIAAAAIAAUAAAACAAIAAAAJAAUAAAACAAIAAAAKAAUAAAACAAIAAAALAAUAAAACAAIAAAAMAAUAAAACAAIAAAANAAUAAAACAAIAAAAOAAUAAAACAAIAAAAPAAUAAAACAAIAAAAQAAUAAAACAAIAAAARAAUAAAACAAIAAAASAAUAAAACAAIAAAATAAUAAAACAAIAAAAUAAUAAAACAAIAAAAVAAUAAAACAAIAAAAWAAUAAAACAAIAAAAXAAUAAAACAAIAAAAYAAUAAAACAAIAAAAZAAUAAAACAAIAAAAaAAUAAAACAAIAAAAbAAUAAAACAAIAAAAcAAUAAAACAAIAAAAdAAUAAAACAAIAAAAeAAUAAAACAAIAAAAfAAUAAAACAAIAAAAgAAUAAAACAAIAAAAhAAUAAAACAAIAAAAiAAUAAAACAAIAAAAjAAUAAAACAAIAAAAkAAUAAAACAAIAAAAlAAUAAAACAAAAAAAAAAYAAAACAAAAAAABAAYAAAACAAIAAAACAAYAAAACAAIAAAADAAYAAAACAAIAAAAEAAYAAAACAAIAAAAFAAYAAAACAAIAAAAGAAYAAAACAAIAAAAHAAYAAAACAAIAAAAIAAYAAAACAAEAAAAJAAYAAAACAAIAAAAKAAYAAAACAAIAAAALAAYAAAACAAIAAAAMAAYAAAACAAIAAAANAAYAAAACAAIAAAAOAAYAAAACAAIAAAAPAAYAAAACAAIAAAAQAAYAAAACAAIAAAARAAYAAAACAAEAAAASAAYAAAACAAIAAAATAAYAAAACAAIAAAAUAAYAAAACAAIAAAAVAAYAAAACAAIAAAAWAAYAAAACAAEAAAAXAAYAAAACAAIAAAAYAAYAAAACAAIAAAAZAAYAAAACAAIAAAAaAAYAAAACAAEAAAAbAAYAAAACAAIAAAAcAAYAAAACAAIAAAAdAAYAAAACAAIAAAAeAAYAAAACAAIAAAAfAAYAAAACAAIAAAAgAAYAAAACAAIAAAAhAAYAAAACAAIAAAAiAAYAAAACAAIAAAAjAAYAAAACAAIAAAAkAAYAAAACAAIAAAAlAAYAAAACAAAAAAAAAAcAAAACAAAAAAABAAcAAAACAAIAAAACAAcAAAACAAIAAAADAAcAAAACAAIAAAAEAAcAAAACAAIAAAAFAAcAAAACAAIAAAAGAAcAAAACAAIAAAAHAAcAAAACAAIAAAAIAAcAAAACAAAAAAAJAAcAAAACAAIAAAAKAAcAAAACAAIAAAALAAcAAAACAAIAAAAMAAcAAAACAAIAAAANAAcAAAACAAIAAAAOAAcAAAACAAIAAAAPAAcAAAACAAIAAAAQAAcAAAACAAIAAAARAAcAAAACAAAAAAASAAcAAAACAAIAAAATAAcAAAACAAIAAAAUAAcAAAACAAIAAAAVAAcAAAACAAIAAAAWAAcAAAACAAAAAAAXAAcAAAACAAIAAAAYAAcAAAACAAIAAAAZAAcAAAACAAIAAAAaAAcAAAACAAAAAAAbAAcAAAACAAIAAAAcAAcAAAACAAIAAAAdAAcAAAACAAIAAAAeAAcAAAACAAIAAAAfAAcAAAACAAIAAAAgAAcAAAACAAIAAAAhAAcAAAACAAIAAAAiAAcAAAACAAIAAAAjAAcAAAACAAIAAAAkAAcAAAACAAIAAAAlAAcAAAACAAAAAAAAAAgAAAACAAAAAAABAAgAAAACAAIAAAACAAgAAAACAAIAAAADAAgAAAACAAIAAAAEAAgAAAACAAIAAAAFAAgAAAACAAIAAAAGAAgAAAACAAIAAAAHAAgAAAACAAIAAAAIAAgAAAACAAAAAAAJAAgAAAACAAIAAAAKAAgAAAACAAIAAAALAAgAAAACAAIAAAAMAAgAAAACAAIAAAANAAgAAAACAAIAAAAOAAgAAAACAAIAAAAPAAgAAAACAAIAAAAQAAgAAAACAAIAAAARAAgAAAACAAAAAAASAAgAAAACAAIAAAATAAgAAAACAAIAAAAUAAgAAAACAAIAAAAVAAgAAAACAAIAAAAWAAgAAAACAAAAAAAXAAgAAAACAAIAAAAYAAgAAAACAAIAAAAZAAgAAAACAAIAAAAaAAgAAAACAAAAAAAbAAgAAAACAAIAAAAcAAgAAAACAAIAAAAdAAgAAAACAAIAAAAeAAgAAAACAAIAAAAfAAgAAAACAAIAAAAgAAgAAAACAAIAAAAhAAgAAAACAAIAAAAiAAgAAAACAAIAAAAjAAgAAAACAAIAAAAkAAgAAAACAAIAAAAlAAgAAAACAAAAAAAAAAkAAAACAAAAAAABAAkAAAACAAIAAAACAAkAAAACAAIAAAADAAkAAAACAAIAAAAEAAkAAAACAAIAAAAFAAkAAAACAAIAAAAGAAkAAAACAAIAAAAHAAkAAAACAAIAAAAIAAkAAAACAAAAAAAJAAkAAAACAAIAAAAKAAkAAAACAAIAAAALAAkAAAACAAIAAAAMAAkAAAACAAIAAAANAAkAAAACAAIAAAAOAAkAAAACAAIAAAAPAAkAAAACAAIAAAAQAAkAAAACAAIAAAARAAkAAAACAAAAAAASAAkAAAACAAIAAAATAAkAAAACAAIAAAAUAAkAAAACAAIAAAAVAAkAAAACAAIAAAAWAAkAAAACAAAAAAAXAAkAAAACAAIAAAAYAAkAAAACAAIAAAAZAAkAAAACAAIAAAAaAAkAAAACAAAAAAAbAAkAAAACAAIAAAAcAAkAAAACAAIAAAAdAAkAAAACAAIAAAAeAAkAAAACAAIAAAAfAAkAAAACAAIAAAAgAAkAAAACAAIAAAAhAAkAAAACAAIAAAAiAAkAAAACAAIAAAAjAAkAAAACAAIAAAAkAAkAAAACAAIAAAAlAAkAAAACAAAAAAAAAAoAAAAAAAEAAAABAAoAAAADAAAAAAACAAoAAAADAAAAAAADAAoAAAADAAAAAAAEAAoAAAADAAAAAAAFAAoAAAADAAAAAAAGAAoAAAADAAAAAAAHAAoAAAADAAAAAAAIAAoAAAADAAEAAAAJAAoAAAADAAAAAAAKAAoAAAADAAAAAAALAAoAAAADAAAAAAAMAAoAAAADAAAAAAANAAoAAAADAAAAAAAOAAoAAAADAAAAAAAPAAoAAAADAAAAAAAQAAoAAAADAAAAAAARAAoAAAADAAEAAAASAAoAAAADAAAAAAATAAoAAAADAAAAAAAUAAoAAAADAAAAAAAVAAoAAAADAAAAAAAWAAoAAAADAAEAAAAXAAoAAAADAAAAAAAYAAoAAAADAAAAAAAZAAoAAAADAAAAAAAaAAoAAAADAAEAAAAbAAoAAAADAAAAAAAcAAoAAAADAAAAAAAdAAoAAAADAAAAAAAeAAoAAAADAAAAAAAfAAoAAAADAAAAAAAgAAoAAAADAAAAAAAhAAoAAAADAAAAAAAiAAoAAAADAAAAAAAjAAoAAAADAAAAAAAkAAoAAAADAAAAAAAlAAoAAAABAAEAAAA=")
+tile_set = SubResource("TileSet_tutorial")
+
+[node name="Spawn" type="AnimatedSprite2D" parent="." unique_id=12618417]
+z_index = -1
+position = Vector2(40, 88)
+sprite_frames = SubResource("SpriteFrames_spawn")
+autoplay = "default"
+
+[node name="PortalLight" parent="Spawn" unique_id=1189433378 instance=ExtResource("3_light")]
+color = Color(0.25, 0.9, 1, 1)
+energy = 1.2
+texture_scale = 0.85
+
+[node name="MC" parent="." unique_id=1244545828 instance=ExtResource("12_mc")]
+position = Vector2(40, 88)
+
+[node name="EchoRecorderComponent" parent="MC" index="4" unique_id=470204591]
+echo_hold_duration = 14.0
+echo_cooldown_duration = 2.0
+
+[node name="Camera2D" type="Camera2D" parent="MC" unique_id=1645767717]
+zoom = Vector2(4.685, 4.685)
+script = ExtResource("13_cam")
+
+[node name="Wires" type="Node2D" parent="." unique_id=1075650878]
+
+[node name="WireBtn1_Gate1" type="Line2D" parent="Wires" unique_id=1720750233 node_paths=PackedStringArray("source_button")]
+points = PackedVector2Array(104, 56, 120, 56, 120, 88, 136, 88)
+script = ExtResource("11_wire")
+source_button = NodePath("../../Interactables/SwitchBtn1")
+
+[node name="WirePlate_Gate2" type="Line2D" parent="Wires" unique_id=779163783 node_paths=PackedStringArray("source_button")]
+points = PackedVector2Array(216, 120, 264, 120, 264, 88, 280, 88)
+script = ExtResource("11_wire")
+source_button = NodePath("../../Interactables/PlateEcho")
+
+[node name="Interactables" type="Node2D" parent="." unique_id=2088660816]
+y_sort_enabled = true
+
+[node name="TerminalMove" parent="Interactables" unique_id=1957050238 instance=ExtResource("8_terminal")]
+position = Vector2(72, 40)
+log_lines = PackedStringArray("Gerak: WASD/Panah, tahan Shift untuk Sprint. Tekan E buka sakelar pintu.")
+
+[node name="SwitchBtn1" parent="Interactables" unique_id=809665257 instance=ExtResource("5_btn")]
+position = Vector2(104, 56)
+reset_on_echo_loop = false
+press_sfx = ExtResource("21_btn_sfx")
+
+[node name="Checkpoint1" parent="Interactables" unique_id=507720788 instance=ExtResource("9_checkpoint")]
+position = Vector2(168, 88)
+
+[node name="TerminalEcho" parent="Interactables" unique_id=736216161 instance=ExtResource("8_terminal")]
+position = Vector2(200, 40)
+log_lines = PackedStringArray("Injak pelat, lalu bunuh diri dengan Q agar Gema menahan gerbang.")
+
+[node name="PlateEcho" parent="Interactables" unique_id=1767816521 instance=ExtResource("6_plate")]
+position = Vector2(216, 120)
+press_sfx = ExtResource("21_btn_sfx")
+
+[node name="Checkpoint2" parent="Interactables" unique_id=260017824 instance=ExtResource("9_checkpoint")]
+position = Vector2(312, 88)
+
+[node name="TerminalLaser" parent="Interactables" unique_id=1890310599 instance=ExtResource("8_terminal")]
+position = Vector2(328, 40)
+log_lines = PackedStringArray("Tunggu laser mati (kedip kuning lalu padam), sprint lewat! R = ulang level.")
+
+[node name="Checkpoint3" parent="Interactables" unique_id=932101574 instance=ExtResource("9_checkpoint")]
+position = Vector2(456, 88)
+
+[node name="TerminalGuard" parent="Interactables" unique_id=606172744 instance=ExtResource("8_terminal")]
+position = Vector2(456, 40)
+log_lines = PackedStringArray("Berlindung di balik peti dari sorot penjaga, lalu masuk portal keluar.")
+
+[node name="Out" parent="Interactables" unique_id=348939881 instance=ExtResource("4_portal")]
+position = Vector2(568, 88)
+start_open = true
+next_scene_path = "res://scenes/levels/level_01.tscn"
+
+[node name="Gates" type="Node2D" parent="." unique_id=958653340]
+y_sort_enabled = true
+
+[node name="GateRoom1" parent="Gates" unique_id=470931003 node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("7_gate")]
+position = Vector2(136, 88)
+trigger_buttons = [NodePath("../../Interactables/SwitchBtn1")]
+reset_on_echo_loop = false
+
+[node name="GateRoom2" parent="Gates" unique_id=909512999 node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("7_gate")]
+position = Vector2(280, 88)
+trigger_buttons = [NodePath("../../Interactables/PlateEcho")]
+
+[node name="Traps" type="Node2D" parent="." unique_id=2076542856]
+y_sort_enabled = true
+
+[node name="LaserTimed" parent="Traps" unique_id=1774932087 instance=ExtResource("10_laser")]
+position = Vector2(360, 88)
+on_duration = 1.2
+off_duration = 2.4
+warning_duration = 0.55
+
+[node name="PatrolPoints" type="Node2D" parent="." unique_id=1381654950]
+
+[node name="WP1" type="Marker2D" parent="PatrolPoints" unique_id=30808342]
+position = Vector2(536, 40)
+
+[node name="WP2" type="Marker2D" parent="PatrolPoints" unique_id=1055313073]
+position = Vector2(536, 136)
+
+[node name="Enemies" type="Node2D" parent="." unique_id=797792707]
+y_sort_enabled = true
+
+[node name="YellowGuard" parent="Enemies" unique_id=562609386 instance=ExtResource("14_yellow")]
+position = Vector2(536, 40)
+
+[node name="GuardAIController" parent="Enemies/YellowGuard" index="5" unique_id=2109078520 node_paths=PackedStringArray("tile_map_layers")]
+patrol_speed = 28.0
+chase_speed = 68.0
+reset_position_on_echo = true
+patrol_waypoints = Array[NodePath]([NodePath("../../../PatrolPoints/WP1"), NodePath("../../../PatrolPoints/WP2")])
+vision_range = 64.0
+alert_telegraph_duration = 0.55
+tile_map_layers = [NodePath("../../../TileMapLayer")]
+
+[node name="Mover4DirComponent" parent="Enemies/YellowGuard" index="6" unique_id=1753260046]
+move_speed = 28.0
+
+[node name="Props" type="Node2D" parent="." unique_id=310592842]
+y_sort_enabled = true
+
+[node name="FloorVent1" parent="Props" unique_id=612281054 instance=ExtResource("17_doodad")]
+position = Vector2(23, 8)
+
+[node name="FloorVent2" parent="Props" unique_id=1221378417 instance=ExtResource("17_doodad")]
+position = Vector2(178, 153)
+
+[node name="HazardSign1" parent="Props" unique_id=1265920228 instance=ExtResource("17_doodad")]
+position = Vector2(344, 88)
+region_rect = Rect2(0, 48, 16, 16)
+
+[node name="WallOsc1" parent="Props" unique_id=454614275 instance=ExtResource("17_doodad")]
+z_index = -1
+position = Vector2(88, 10)
+region_rect = Rect2(80, 16, 16, 16)
+
+[node name="WallWarnLaser" parent="Props" unique_id=1734470145 instance=ExtResource("17_doodad")]
+z_index = -1
+position = Vector2(449, 8)
+region_rect = Rect2(64, 16, 16, 16)
+
+[node name="WallWarnLaser2" parent="Props" unique_id=1190012203 instance=ExtResource("17_doodad")]
+z_index = -1
+position = Vector2(321, 7)
+region_rect = Rect2(64, 16, 16, 16)
+
+[node name="LabTable1" parent="Props" unique_id=188458799 instance=ExtResource("19_table")]
+position = Vector2(40, 136)
+
+[node name="CrateRoom1" parent="Props" unique_id=2063597573 instance=ExtResource("15_crate")]
+position = Vector2(104, 136)
+
+[node name="LabBarrel1" parent="Props" unique_id=706565014 instance=ExtResource("18_barrel")]
+position = Vector2(120, 136)
+
+[node name="CrateRoom2" parent="Props" unique_id=761606263 instance=ExtResource("16_crate_dbl")]
+position = Vector2(248, 40)
+
+[node name="RobotDebris1" parent="Props" unique_id=228522240 instance=ExtResource("20_debris")]
+position = Vector2(232, 136)
+
+[node name="LabBarrel2" parent="Props" unique_id=344216069 instance=ExtResource("18_barrel")]
+position = Vector2(168, 136)
+
+[node name="CrateRoom3Top" parent="Props" unique_id=237495698 instance=ExtResource("15_crate")]
+position = Vector2(392, 40)
+
+[node name="LabBarrel3" parent="Props" unique_id=2095841419 instance=ExtResource("18_barrel")]
+position = Vector2(392, 136)
+
+[node name="CoverGuardTop" parent="Props" unique_id=259158106 instance=ExtResource("15_crate")]
+position = Vector2(488, 72)
+
+[node name="CoverGuardMid" parent="Props" unique_id=1537400655 instance=ExtResource("15_crate")]
+position = Vector2(488, 88)
+
+[node name="CoverGuardBot" parent="Props" unique_id=449711816 instance=ExtResource("15_crate")]
+position = Vector2(488, 104)
+
+[node name="CrateRoom4Exit" parent="Props" unique_id=2101077091 instance=ExtResource("15_crate")]
+position = Vector2(568, 40)
+
+[node name="LabBarrel4" parent="Props" unique_id=1686908251 instance=ExtResource("18_barrel")]
+position = Vector2(568, 136)
+
+[node name="HazardExit" parent="Props" unique_id=774866163 instance=ExtResource("17_doodad")]
+position = Vector2(24, 110)
+region_rect = Rect2(0, 48, 16, 16)
+
+[node name="HazardExit2" parent="Props" unique_id=1209013341 instance=ExtResource("17_doodad")]
+position = Vector2(39, 110)
+region_rect = Rect2(0, 48, 16, 16)
+
+[node name="HazardExit3" parent="Props" unique_id=2087824806 instance=ExtResource("17_doodad")]
+position = Vector2(55, 110)
+region_rect = Rect2(0, 48, 16, 16)
+
+[node name="HazardExit4" parent="Props" unique_id=1035622961 instance=ExtResource("17_doodad")]
+position = Vector2(71, 110)
+region_rect = Rect2(0, 48, 16, 16)
+
+[node name="HazardExit5" parent="Props" unique_id=939589690 instance=ExtResource("17_doodad")]
+position = Vector2(88, 94)
+region_rect = Rect2(0, 48, 16, 16)
+
+[node name="HazardExit6" parent="Props" unique_id=1254762810 instance=ExtResource("17_doodad")]
+position = Vector2(104, 94)
+region_rect = Rect2(0, 48, 16, 16)
+
+[node name="HazardExit7" parent="Props" unique_id=1349472369 instance=ExtResource("17_doodad")]
+position = Vector2(119, 94)
+region_rect = Rect2(0, 48, 16, 16)
+
+[node name="HazardExit8" parent="Props" unique_id=637684133 instance=ExtResource("17_doodad")]
+position = Vector2(83, 106)
+rotation = 1.5707964
+region_rect = Rect2(0, 48, 16, 16)
+
+[node name="Lights" type="Node2D" parent="." unique_id=83046517]
+
+[node name="Room1Light" parent="Lights" unique_id=1826963903 instance=ExtResource("3_light")]
+position = Vector2(78, 73)
+color = Color(0.82, 0.9, 1, 1)
+energy = 0.6
+texture_scale = 1.4
+
+[node name="Room2Light" parent="Lights" unique_id=881315081 instance=ExtResource("3_light")]
+position = Vector2(208, 76)
+color = Color(0.8, 0.92, 1, 1)
+energy = 0.6
+texture_scale = 1.5
+
+[node name="Room3Light" parent="Lights" unique_id=394187538 instance=ExtResource("3_light")]
+position = Vector2(344, 80)
+color = Color(1, 0.78, 0.52, 1)
+energy = 0.5
+texture_scale = 1.35
+
+[node name="Room4Light" parent="Lights" unique_id=1198364790 instance=ExtResource("3_light")]
+position = Vector2(512, 88)
+color = Color(0.95, 0.85, 0.65, 1)
+energy = 0.55
+texture_scale = 1.6
+
+[editable path="MC"]
+[editable path="Enemies/YellowGuard"]
