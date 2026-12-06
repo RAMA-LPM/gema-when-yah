@@ -8,7 +8,7 @@
 [ext_resource type="Texture2D" uid="uid://d0sxyaf8o4xmj" path="res://assets/sprites/sci_fi_facility/portal_spritesheet.png" id="4_keemd"]
 [ext_resource type="Script" uid="uid://ybliodwkb4tc" path="res://scripts/components/game_camera_2d.gd" id="5_km0xc"]
 [ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="5_ppbiy"]
-[ext_resource type="PackedScene" path="res://scenes/interactables/pressure_plate.tscn" id="6_plate"]
+[ext_resource type="PackedScene" uid="uid://6pinvhyv4gk5" path="res://scenes/interactables/pressure_plate.tscn" id="6_plate"]
 [ext_resource type="PackedScene" path="res://scenes/props/facility_crate_double.tscn" id="7_yklhy"]
 [ext_resource type="PackedScene" path="res://scenes/props/lab_table.tscn" id="11_n536o"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/portal_gate.tscn" id="12_portal"]
@@ -282,6 +282,11 @@ source_button = NodePath("../../PlateB")
 
 [node name="CanvasModulate" type="CanvasModulate" parent="." unique_id=1713890446]
 color = Color(0.38, 0.42, 0.52, 1)
+
+[node name="WallWarnAlcove1" parent="." unique_id=1555016498 instance=ExtResource("2_o4ql5")]
+z_index = -1
+position = Vector2(121, 73)
+region_rect = Rect2(64, 16, 16, 16)
 
 [editable path="MC"]
 [editable path="YellowGuard"]
