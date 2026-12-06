@@ -323,6 +323,7 @@ func _set_state(new_state: State, with_sfx: bool) -> void:
 	var is_hazardous := (_state == State.ON or _state == State.WARNING)
 
 	var is_deadly := (_state == State.ON)
+	z_index = -1 if _state == State.OFF else 0
 	if kill_zone != null:
 		if Engine.is_in_physics_frame():
 			kill_zone.set_deferred(&"monitoring", is_deadly)
