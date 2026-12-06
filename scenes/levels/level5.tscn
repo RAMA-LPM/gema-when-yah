@@ -426,7 +426,7 @@ energy = 0.55
 texture_scale = 0.85
 
 [node name="CentralHallLight" parent="Lights" unique_id=1172687812 instance=ExtResource("3_light")]
-position = Vector2(16, 304)
+position = Vector2(22, 311)
 color = Color(0.78, 0.88, 1, 1)
 energy = 0.55
 texture_scale = 1.35
@@ -693,6 +693,16 @@ region_rect = Rect2(48, 16, 16, 16)
 z_index = 0
 position = Vector2(313, 395)
 region_rect = Rect2(32, 48, 16, 16)
+
+[node name="FireExtinguisher3" parent="." unique_id=1191716969 instance=ExtResource("21_doodad")]
+z_index = 0
+position = Vector2(-92, 394)
+region_rect = Rect2(32, 48, 16, 16)
+
+[node name="WallWarnAlcove1" parent="." unique_id=1777603312 instance=ExtResource("21_doodad")]
+z_index = -1
+position = Vector2(208, 328)
+region_rect = Rect2(64, 16, 16, 16)
 
 [editable path="MC"]
 [editable path="Enemies/OrangeGuard"]
