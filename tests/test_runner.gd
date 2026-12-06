@@ -34,6 +34,10 @@ func _run_all() -> void:
 	await _test_music_transitions_ending_and_credits()
 	await _test_pause_menu()
 	await _test_save_system()
+	await _test_tutorial_level_progression()
+	await _test_echo_counter_hud()
+	await _test_portal_entry_suction_and_pan()
+	await _test_level_layering_and_ysort()
 	await _test_existing_scenes_load_cleanly()
 	await _cleanup_root_effects()
 
@@ -628,12 +632,22 @@ func _test_wires_terminals_and_portals() -> void:
 	_assert_true(btn_scene != null, "interact_button.tscn loads")
 	if btn_scene != null:
 		var ibtn := btn_scene.instantiate() as InteractButton
+		var ibtn_other := btn_scene.instantiate() as InteractButton
 		_assert_true(ibtn != null, "interact_button.tscn uses InteractButton")
-		if ibtn != null:
+		if ibtn != null and ibtn_other != null:
 			_assert_true(ibtn.get_node_or_null("PromptLabel") == null, "InteractButton removes blurry world-space PromptLabel")
 			var gm_prompt := root.get_node_or_null("GameManager")
 			_assert_true(gm_prompt != null and gm_prompt.has_method(&"get_interact_prompt"), "GameManager exposes get_interact_prompt")
 			root.add_child(ibtn)
+			root.add_child(ibtn_other)
+			var btn_mat_a := ibtn.sprite.material as ShaderMaterial if ibtn.sprite != null else null
+			var btn_mat_b := ibtn_other.sprite.material as ShaderMaterial if ibtn_other.sprite != null else null
+			_assert_true(btn_mat_a != null and btn_mat_b != null and btn_mat_a != btn_mat_b, "Each InteractButton uses its own local ShaderMaterial")
+			if btn_mat_a != null and btn_mat_a.shader != null:
+				_assert_eq(btn_mat_a.shader.resource_path, "res://shaders/effects/button_pad_state.gdshader", "InteractButton uses button_pad_state.gdshader for red->green feedback")
+				_assert_eq(float(btn_mat_a.get_shader_parameter(&"is_active")), 0.0, "InteractButton shader starts idle (0.0)")
+			if ibtn.indicator_light != null:
+				_assert_eq(ibtn.indicator_light.color, ibtn.unpressed_light_color, "InteractButton light starts unpressed red")
 			var test_player := CharacterBody2D.new()
 			test_player.add_to_group(&"player")
 			root.add_child(test_player)
@@ -657,10 +671,22 @@ func _test_wires_terminals_and_portals() -> void:
 					else:
 						_assert_true(false, "GameManager exposes clean_toast_message")
 					ibtn.set_pressed(true, false)
+					_assert_eq(ibtn.sprite.frame if ibtn.sprite != null else -1, 1, "InteractButton switches to pressed frame (1)")
+					if btn_mat_a != null:
+						_assert_eq(float(btn_mat_a.get_shader_parameter(&"is_active")), 1.0, "InteractButton shader activates green (1.0) when pressed")
+					if btn_mat_b != null:
+						_assert_eq(float(btn_mat_b.get_shader_parameter(&"is_active")), 0.0, "Pressing InteractButton A does not turn InteractButton B green")
+					if ibtn.indicator_light != null:
+						_assert_eq(ibtn.indicator_light.color, ibtn.pressed_light_color, "InteractButton light turns green when pressed")
 					_assert_eq(bool(ip.call(&"is_prompt_visible")), false, "InteractPrompt hides once InteractButton is pressed")
 					_assert_true(ip_root != null and ip_root.process_mode == Node.PROCESS_MODE_DISABLED, "InteractPrompt disables PromptRoot when hidden")
+					ibtn.set_pressed(false, false)
+					_assert_eq(ibtn.sprite.frame if ibtn.sprite != null else -1, 0, "InteractButton restores idle frame (0) when reset")
+					if btn_mat_a != null:
+						_assert_eq(float(btn_mat_a.get_shader_parameter(&"is_active")), 0.0, "InteractButton shader restores idle (0.0) when reset")
 			test_player.queue_free()
 			ibtn.queue_free()
+			ibtn_other.queue_free()
 			await process_frame
 
 	if portal_scene != null:
@@ -682,18 +708,48 @@ func _test_wires_terminals_and_portals() -> void:
 	_assert_true(wire is Line2D, "SignalWire extends Line2D")
 	wire.queue_free()
 
-	for lvl_path in ["res://scenes/levels/level_01.tscn", "res://scenes/levels/level_04.tscn"]:
+	var gm_toast := root.get_node_or_null("GameManager")
+	if gm_toast != null:
+		var prev_root_size := root.size
+		root.size = Vector2i(1152, 648)
+		await process_frame
+		gm_toast.call(&"request_toast", "Butuh 2 Gema: tahan pelat A agar laser ke B mati, lalu tahan B menuju keluar.", 0.5)
+		await process_frame
+		var toast_panel := gm_toast.get(&"_toast_panel") as Control
+		var toast_lbl := gm_toast.get(&"_toast_label") as Label
+		var toast_margin := toast_panel.get_parent() as MarginContainer if toast_panel != null else null
+		_assert_true(toast_margin != null, "GameManager toast uses responsive MarginContainer spanning left to right")
+		_assert_true(toast_lbl != null and toast_lbl.size.x >= 900.0, "GameManager toast label spans >= 900px wide at 1152px viewport (actual=%.1f)" % (toast_lbl.size.x if toast_lbl != null else 0.0))
+		root.size = Vector2i(1600, 900)
+		await process_frame
+		_assert_eq(toast_margin.get_theme_constant(&"margin_left") if toast_margin != null else -1, 320, "GameManager toast centers max 960px width cleanly on 1600px viewport")
+		gm_toast.call(&"_hide_toast_immediately")
+		root.size = prev_root_size
+		await process_frame
+
+	for lvl_path in [
+		"res://scenes/levels/level_tutorial.tscn",
+		"res://scenes/levels/level_01.tscn",
+		"res://scenes/levels/level_02.tscn",
+		"res://scenes/levels/level_04.tscn",
+		"res://scenes/levels/level5.tscn",
+	]:
 		var lp := load(lvl_path) as PackedScene
+		_assert_true(lp != null, lvl_path + " loads for terminal copy check")
 		if lp != null:
 			var lvl := lp.instantiate()
-			for t_name in ["Terminal", "Terminal2"]:
-				var t := lvl.get_node_or_null(t_name) as TerminalInteractable
-				if t_name == "Terminal":
-					_assert_true(t != null, lvl_path + " includes Terminal")
-				if t != null:
-					var joined := " ".join(t.log_lines)
-					_assert_true("bunuh diri" in joined.to_lower(), lvl_path + " " + t_name + " uses 'bunuh diri' phrasing")
-					_assert_true(not ("korbankan" in joined.to_lower()), lvl_path + " " + t_name + " removes 'korbankan' phrasing")
+			var terms := lvl.find_children("*", "TerminalInteractable", true, false)
+			_assert_true(terms.size() >= 1, lvl_path + " includes at least one TerminalInteractable")
+			for node in terms:
+				var t := node as TerminalInteractable
+				var joined := " ".join(t.log_lines)
+				if gm_toast != null and gm_toast.has_method(&"clean_toast_message"):
+					var cleaned := String(gm_toast.call(&"clean_toast_message", joined))
+					_assert_eq(cleaned, joined, lvl_path + " " + t.name + " copy has no extra bracket/slash markup")
+				_assert_true(joined.length() > 0 and joined.length() <= 85, "%s %s hint copy is concise <= 85 chars (actual=%d)" % [lvl_path, t.name, joined.length()])
+				if lvl_path in ["res://scenes/levels/level_01.tscn", "res://scenes/levels/level_04.tscn"] or (lvl_path == "res://scenes/levels/level_tutorial.tscn" and t.name == &"TerminalEcho"):
+					_assert_true("bunuh diri" in joined.to_lower(), lvl_path + " " + t.name + " uses 'bunuh diri' phrasing")
+					_assert_true(not ("korbankan" in joined.to_lower()), lvl_path + " " + t.name + " removes 'korbankan' phrasing")
 			lvl.free()
 
 
@@ -1285,11 +1341,16 @@ func _test_music_transitions_ending_and_credits() -> void:
 	if music_mgr != null:
 		var home_track: Dictionary = music_mgr.call(&"resolve_track_for_scene", "res://scenes/ui/home_screen.tscn")
 		_assert_eq(String(home_track.get("path", "")), "res://assets/audio/bgm/bgm_homescreen.mp3", "MusicManager resolves bgm_homescreen.mp3 for HomeScreen")
+		var tut_track: Dictionary = music_mgr.call(&"resolve_track_for_scene", "res://scenes/levels/level_tutorial.tscn")
+		_assert_true(not String(tut_track.get("path", "")).is_empty(), "MusicManager resolves valid BGM track for Tutorial level")
 		var lvl1_track: Dictionary = music_mgr.call(&"resolve_track_for_scene", "res://scenes/levels/level_01.tscn")
 		_assert_true(not String(lvl1_track.get("path", "")).is_empty(), "MusicManager resolves valid BGM track for Level 1")
 
 	var gm := root.get_node_or_null("GameManager")
 	if gm != null:
+		var card_tut: Dictionary = gm.call(&"get_level_title_card", "res://scenes/levels/level_tutorial.tscn")
+		_assert_eq(String(card_tut.get("kicker", "")), "SEKTOR 00", "Tutorial title card shows SEKTOR 00")
+		_assert_eq(String(card_tut.get("title", "")), "PROTOKOL GEMA", "Tutorial title card shows PROTOKOL GEMA")
 		var card1: Dictionary = gm.call(&"get_level_title_card", "res://scenes/levels/level_01.tscn")
 		_assert_eq(String(card1.get("kicker", "")), "SEKTOR 01", "Sector 01 title card shows concise sector label")
 		_assert_eq(String(card1.get("title", "")), "PENGORBANAN PERTAMA", "GameManager preserves original Sector 01 story title")
@@ -1509,6 +1570,14 @@ func _test_save_system() -> void:
 		root.add_child(home)
 		await process_frame
 		_assert_true(home.btn_lanjutkan != null and home.btn_lanjutkan.visible, "HomeScreen shows BtnLanjutkan when saved progress exists")
+		var btn_tut := home.get(&"btn_tutorial") as Button
+		_assert_true(btn_tut != null and btn_tut.visible and btn_tut.text == "Tutorial", "HomeScreen exposes visible Tutorial button")
+		var start_target := String(gm.call(&"_resolve_scene_path", str(home.get(&"game_scene_path"))))
+		_assert_eq(start_target, "res://scenes/levels/level_tutorial.tscn", "HomeScreen Mulai launches level_tutorial.tscn first")
+		var tut_target := String(gm.call(&"_resolve_scene_path", str(home.get(&"tutorial_scene_path"))))
+		_assert_eq(tut_target, "res://scenes/levels/level_tutorial.tscn", "HomeScreen Tutorial button targets level_tutorial.tscn")
+		gm.call(&"_record_level_progress", "res://scenes/levels/level_tutorial.tscn")
+		_assert_eq(String(gm.call(&"get_saved_level_path")), "res://scenes/levels/level_04.tscn", "Entering Tutorial preserves existing campaign saved_level_path")
 		var hs_font := home.btn_mulai.get_theme_font(&"font")
 		_assert_true(hs_font is FontVariation and (hs_font as FontVariation).base_font != null and (hs_font as FontVariation).base_font.resource_path == "res://assets/upheavtt.ttf", "HomeScreen uses assets/upheavtt.ttf font")
 		_assert_true(home.btn_mulai.get_theme_font_size(&"font_size") >= 30, "HomeScreen uses calibrated legible upheavtt font_size (>= 30)")
@@ -1647,14 +1716,420 @@ func _test_guard_avoids_and_retreats_from_active_laser() -> void:
 	await process_frame
 
 
+func _assert_layer_node(lvl: Node, node_path: String, expected_z: Variant, expected_ysort: Variant, prefix: String) -> void:
+	var n := lvl.get_node_or_null(node_path) as CanvasItem
+	_assert_true(n != null, "%s has %s" % [prefix, node_path])
+	if n == null:
+		return
+	if expected_z != null:
+		_assert_eq(n.z_index, int(expected_z), "%s %s z_index" % [prefix, node_path])
+	if expected_ysort != null:
+		_assert_eq(n.y_sort_enabled, bool(expected_ysort), "%s %s y_sort_enabled" % [prefix, node_path])
+
+
+func _test_tutorial_level_progression() -> void:
+	var tut_packed := load("res://scenes/levels/level_tutorial.tscn") as PackedScene
+	_assert_true(tut_packed != null, "level_tutorial.tscn loads cleanly")
+	if tut_packed == null:
+		return
+
+	var tut := tut_packed.instantiate() as Node2D
+	root.add_child(tut)
+	await physics_frame
+
+	var mc := tut.get_node_or_null("MC") as CharacterBody2D
+	var btn1 := tut.get_node_or_null("Interactables/SwitchBtn1") as InteractButton
+	var gate1 := tut.get_node_or_null("Gates/GateRoom1") as BulkheadGate
+	var plate := tut.get_node_or_null("Interactables/PlateEcho") as InteractButton
+	var gate2 := tut.get_node_or_null("Gates/GateRoom2") as BulkheadGate
+	var cp1 := tut.get_node_or_null("Interactables/Checkpoint1") as Checkpoint
+	var laser := tut.get_node_or_null("Traps/LaserTimed") as LaserTrap
+	var guard := tut.get_node_or_null("Enemies/YellowGuard") as CharacterBody2D
+	var out_portal := tut.get_node_or_null("Interactables/Out") as PortalGate
+	_assert_true(mc != null and btn1 != null and gate1 != null and plate != null and gate2 != null and cp1 != null and laser != null and guard != null and out_portal != null, "LevelTutorial has all 4 teaching chambers' core nodes")
+
+	if mc != null and btn1 != null and gate1 != null and plate != null and gate2 != null and cp1 != null and laser != null and guard != null and out_portal != null:
+		var input_ctrl := mc.get_node_or_null("PlayerInputController")
+		if input_ctrl != null:
+			input_ctrl.set_physics_process(false)
+		var recorder := mc.get_node_or_null("EchoRecorderComponent") as EchoRecorderComponent
+		_assert_true(recorder != null and recorder.echo_hold_duration >= 12.0, "LevelTutorial grants generous echo_hold_duration for learning")
+		_assert_eq(out_portal.start_open, true, "LevelTutorial Out portal starts open")
+		_assert_eq(out_portal.next_scene_path, "res://scenes/levels/level_01.tscn", "LevelTutorial transitions into level_01.tscn")
+		_assert_eq(laser.mode, LaserTrap.Mode.TIMED, "LevelTutorial LaserTimed uses TIMED mode")
+
+		# Room 1: pressing SwitchBtn1 opens GateRoom1 permanently even through echo loops
+		_assert_eq(btn1.reset_on_echo_loop, false, "LevelTutorial SwitchBtn1 stays pressed across echo loops")
+		btn1.set_pressed(true, false)
+		await physics_frame
+		_assert_eq(gate1.is_open(), true, "LevelTutorial SwitchBtn1 opens GateRoom1")
+
+		# Room 2: Checkpoint1 + PlateEcho + suicide echo holding GateRoom2
+		mc.global_position = cp1.global_position
+		for _cp_f in range(4):
+			await physics_frame
+		_assert_true(cp1.is_activated(), "LevelTutorial Checkpoint1 activates when reached")
+		if recorder != null:
+			recorder.respawn_delay = 0.05
+			var rec_samples: Array[Dictionary] = [
+				{"pos": cp1.global_position, "anim": &"walk_right", "frame": 0, "interact": false},
+				{"pos": plate.global_position, "anim": &"walk_right", "frame": 1, "interact": false},
+			]
+			recorder.set(&"_recording", rec_samples)
+			recorder.die(true)
+			var wait_steps := 0
+			while (recorder.is_dead() or recorder.get_active_echo_count() == 0) and wait_steps < 60:
+				await create_timer(0.025).timeout
+				wait_steps += 1
+			await physics_frame
+			var echoes: Array = recorder.get(&"_active_echoes")
+			_assert_true(echoes.size() >= 1, "LevelTutorial Q spawns EchoClone after reaching Checkpoint1")
+			if echoes.size() >= 1:
+				var echo := echoes[0] as EchoClone
+				for _j in range(4):
+					echo._physics_process(0.05)
+				for _p_f in range(3):
+					await physics_frame
+				_assert_eq(plate.is_pressed(), true, "LevelTutorial EchoClone holds PlateEcho")
+				_assert_eq(gate2.is_open(), true, "LevelTutorial GateRoom2 stays open while EchoClone holds PlateEcho")
+		var gm_t := root.get_node_or_null("GameManager")
+		if gm_t != null:
+			gm_t.call(&"_hide_toast_immediately")
+
+		# Room 4: Guard does not spot player on Checkpoint3 behind crate cover
+		var cp3 := tut.get_node_or_null("Interactables/Checkpoint3") as Node2D
+		var ai := guard.get_node_or_null("GuardAIController") as GuardAIController
+		_assert_true(cp3 != null and ai != null, "LevelTutorial has Checkpoint3 and GuardAIController")
+		if cp3 != null and ai != null:
+			if mc.get_node_or_null("EchoRecorderComponent") != null:
+				(mc.get_node("EchoRecorderComponent") as EchoRecorderComponent).set(&"_invincible_timer", 0.0)
+			mc.global_position = cp3.global_position
+			ai._set_target(null)
+			ai._set_state(GuardAIController.State.PATROL)
+			ai._look_dir = Vector2.LEFT
+			ai._scan_vision(0.016)
+			_assert_eq(ai.get_state(), GuardAIController.State.PATROL, "LevelTutorial Checkpoint3 is safely shielded from Guard line of sight")
+
+	tut.queue_free()
+	await process_frame
+
+
+func _test_echo_counter_hud() -> void:
+	var hud_packed := load("res://scenes/ui/echo_counter_hud.tscn") as PackedScene
+	_assert_true(hud_packed != null, "echo_counter_hud.tscn loads cleanly")
+	var mc_packed := load("res://scenes/characters/mc.tscn") as PackedScene
+	_assert_true(mc_packed != null, "mc.tscn loads for EchoCounterHud check")
+	if hud_packed == null or mc_packed == null:
+		return
+
+	var mc := mc_packed.instantiate() as CharacterBody2D
+	root.add_child(mc)
+	await process_frame
+	var hud := mc.get_node_or_null("EchoCounterHud") as CanvasLayer
+	_assert_true(hud != null, "mc.tscn attaches EchoCounterHud CanvasLayer")
+	if hud != null:
+		var world_off: Vector2 = hud.get(&"world_offset")
+		_assert_true(world_off.y >= -14.0 and world_off.y <= -8.0, "EchoCounterHud world_offset sits closely above MC head (actual=%.1f)" % world_off.y)
+		var glow_bg := hud.get_node_or_null("HudRoot/GlowBackdrop") as TextureRect
+		_assert_true(glow_bg != null and glow_bg.texture is GradientTexture2D, "EchoCounterHud includes Main Menu radial Void Black GlowBackdrop")
+		_assert_true(not ("_node_style" in hud) and not ("CYAN_ECHO" in hud), "EchoCounterHud uses pure Main Menu amber/ash circular dots without boxes or cyan")
+		_assert_true(hud.has_method(&"get_available_count"), "EchoCounterHud exposes get_available_count")
+		_assert_eq(hud.layer, 80, "EchoCounterHud sits below InteractPrompt (85) and Toast (90)")
+		_assert_eq(bool(hud.call(&"is_counter_visible")), true, "EchoCounterHud shows briefly at start")
+		_assert_eq(int(hud.call(&"get_active_count")), 0, "EchoCounterHud starts at 0 active echoes")
+		_assert_eq(int(hud.call(&"get_max_count")), 1, "EchoCounterHud matches MC default max_echoes = 1")
+		if hud.has_method(&"get_available_count"):
+			_assert_eq(int(hud.call(&"get_available_count")), 1, "EchoCounterHud starts with 1 available amber dot at max_echoes = 1")
+
+		var recorder := mc.get_node_or_null("EchoRecorderComponent") as EchoRecorderComponent
+		if recorder != null:
+			recorder.max_echoes = 2
+			recorder.echo_count_changed.emit(1, 2)
+			await process_frame
+			_assert_eq(int(hud.call(&"get_active_count")), 1, "EchoCounterHud updates active_count to 1 on signal")
+			_assert_eq(int(hud.call(&"get_max_count")), 2, "EchoCounterHud updates max_count to 2 on signal")
+			if hud.has_method(&"get_available_count"):
+				_assert_eq(int(hud.call(&"get_available_count")), 1, "EchoCounterHud shows 1 remaining amber dot when 1/2 active")
+			recorder.echo_count_changed.emit(2, 2)
+			await process_frame
+			if hud.has_method(&"get_available_count"):
+				_assert_eq(int(hud.call(&"get_available_count")), 0, "EchoCounterHud dims both dots (0 available) when 2/2 active")
+			_assert_eq(bool(hud.call(&"is_counter_visible")), true, "EchoCounterHud re-reveals when echo count changes")
+
+			# Auto-hide after configured short hold + fade_out
+			hud.set(&"change_hold_duration", 0.05)
+			hud.set(&"fade_out_duration", 0.06)
+			hud.call(&"reveal", 0.05)
+			await create_timer(0.25).timeout
+			_assert_eq(bool(hud.call(&"is_counter_visible")), false, "EchoCounterHud auto-hides after hold + fade_out")
+
+			# Cooldown blocked triggers visible cue again
+			recorder.sacrifice_blocked_by_cooldown.emit(1.2)
+			await process_frame
+			_assert_eq(bool(hud.call(&"is_counter_visible")), true, "EchoCounterHud reveals briefly on sacrifice cooldown")
+
+	mc.queue_free()
+	await process_frame
+
+	# Verify Level 02 configures EchoCounterHud max = 2 automatically
+	var lvl2_packed := load("res://scenes/levels/level_02.tscn") as PackedScene
+	if lvl2_packed != null:
+		var lvl2 := lvl2_packed.instantiate()
+		root.add_child(lvl2)
+		await process_frame
+		var lvl2_hud := lvl2.get_node_or_null("MC/EchoCounterHud")
+		_assert_true(lvl2_hud != null, "Level 02 MC inherits EchoCounterHud")
+		if lvl2_hud != null:
+			_assert_eq(int(lvl2_hud.call(&"get_max_count")), 2, "Level 02 EchoCounterHud shows max_echoes = 2")
+		lvl2.queue_free()
+		await process_frame
+
+
+func _test_portal_entry_suction_and_pan() -> void:
+	var mc_packed := load("res://scenes/characters/mc.tscn") as PackedScene
+	var portal_packed := load("res://scenes/interactables/portal_gate.tscn") as PackedScene
+	_assert_true(mc_packed != null and portal_packed != null, "MC and PortalGate load for warp suction test")
+	if mc_packed == null or portal_packed == null:
+		return
+
+	var container := Node2D.new()
+	root.add_child(container)
+	var prev_root_size := root.size
+	root.size = Vector2i(1152, 648)
+
+	var mc := mc_packed.instantiate() as CharacterBody2D
+	mc.position = Vector2(40, 88)
+	var cam := GameCamera2D.new()
+	cam.zoom = Vector2(4.685, 4.685)
+	mc.add_child(cam)
+	container.add_child(mc)
+	var input_ctrl := mc.get_node_or_null("PlayerInputController")
+	if input_ctrl != null:
+		input_ctrl.set_physics_process(false)
+	var hud := mc.get_node_or_null("EchoCounterHud")
+	if hud != null:
+		hud.call(&"hide_immediately")
+
+	var portal := portal_packed.instantiate() as PortalGate
+	portal.position = Vector2(88, 76)
+	portal.start_open = true
+	portal.open_sfx = null
+	portal.enter_sfx = null
+	portal.use_fade_transition = false
+	portal.next_scene_path = ""
+	if "warp_duration" in portal:
+		portal.set(&"warp_duration", 0.14)
+	_assert_true("play_entry_sequence" in portal and "warp_duration" in portal, "PortalGate exposes play_entry_sequence and warp_duration")
+	container.add_child(portal)
+	await physics_frame
+
+	portal._on_body_entered(mc)
+	await create_timer(0.26).timeout
+
+	var mc_sprite := mc.get_node_or_null("AnimatedSprite2D") as CanvasItem
+	_assert_true(mc.global_position.distance_to(portal.global_position) < 2.0, "PortalGate sucks MC smoothly to vortex center (dist=%.1f)" % mc.global_position.distance_to(portal.global_position))
+	if mc_sprite != null:
+		_assert_true(mc_sprite.scale.x < 0.25, "PortalGate shrinks MC sprite into vortex (scale=%.2f)" % mc_sprite.scale.x)
+		_assert_true(absf((mc_sprite as Node2D).rotation) > 1.0, "PortalGate spirals MC sprite rotation during suction")
+	_assert_true(cam.global_position.distance_to(portal.global_position) < 4.0, "PortalGate pans camera toward vortex center (cam_dist=%.1f)" % cam.global_position.distance_to(portal.global_position))
+	_assert_true(cam.zoom.x > 4.9, "PortalGate subtly zooms camera in during portal entry (zoom=%.2f)" % cam.zoom.x)
+
+	container.queue_free()
+	root.size = prev_root_size
+	await process_frame
+
+
+func _test_level_layering_and_ysort() -> void:
+	# 1. Level roots, floors, spawns, wall decals, and container y_sort_enabled
+	var lvl_specs: Array[Dictionary] = [
+		{
+			"path": "res://scenes/levels/level_tutorial.tscn",
+			"name": "LevelTutorial",
+			"nodes": [
+				{"path": "TileMapLayer", "z": -10},
+				{"path": "Spawn", "z": -1},
+				{"path": "Interactables", "ysort": true},
+				{"path": "Interactables/SwitchBtn1", "z": -1},
+				{"path": "Interactables/Checkpoint1", "z": -1},
+				{"path": "Interactables/PlateEcho", "z": -1},
+				{"path": "Interactables/Checkpoint2", "z": -1},
+				{"path": "Interactables/Checkpoint3", "z": -1},
+				{"path": "Gates", "ysort": true},
+				{"path": "Traps", "ysort": true},
+				{"path": "Enemies", "ysort": true},
+				{"path": "Props", "ysort": true},
+				{"path": "Props/WallOsc1", "z": -1},
+			],
+		},
+		{
+			"path": "res://scenes/levels/level_01.tscn",
+			"name": "Level01",
+			"nodes": [
+				{"path": "TileMapLayer", "z": -10},
+				{"path": "Spawn", "z": -1},
+				{"path": "PressurePlate", "z": -1},
+				{"path": "Traps", "ysort": true},
+				{"path": "Props", "ysort": true},
+				{"path": "Terminal", "z": 0},
+				{"path": "MC", "z": 0},
+			],
+		},
+		{
+			"path": "res://scenes/levels/level_02.tscn",
+			"name": "Level02",
+			"nodes": [
+				{"path": "TileMapLayer", "z": -10},
+				{"path": "Spawn", "z": -1},
+				{"path": "Traps", "ysort": true},
+				{"path": "FloorVentHall", "z": -2},
+				{"path": "FloorVentHall2", "z": -2},
+			],
+		},
+		{
+			"path": "res://scenes/levels/level_03.tscn",
+			"name": "Level03",
+			"nodes": [
+				{"path": "TileMapLayer", "z": -10},
+				{"path": "Spawn", "z": -1},
+				{"path": "Props", "ysort": true},
+				{"path": "Props/WallOscilloscope", "z": -1},
+				{"path": "Props/WallWarnButton", "z": -1},
+				{"path": "Props/FireExtinguisher", "z": 0},
+			],
+		},
+		{
+			"path": "res://scenes/levels/level_04.tscn",
+			"name": "Level04",
+			"nodes": [
+				{"path": "TileMapLayer", "z": -10},
+				{"path": "Spawn", "z": -1},
+				{"path": "Node2D", "ysort": true},
+				{"path": "Traps", "ysort": true},
+			],
+		},
+		{
+			"path": "res://scenes/levels/level5.tscn",
+			"name": "Level05",
+			"nodes": [
+				{"path": "TileMapLayer", "z": -10},
+				{"path": "Spawn", "z": -1},
+				{"path": "Interactables", "ysort": true},
+				{"path": "Gates", "ysort": true},
+				{"path": "Traps", "ysort": true},
+				{"path": "Enemies", "ysort": true},
+				{"path": "Props", "ysort": true},
+				{"path": "Props/WallOscControl", "z": -1},
+				{"path": "Props/WallRadControl", "z": -1},
+				{"path": "Props/WallPanelOrange", "z": -1},
+				{"path": "Props/WallWarnAlcove1", "z": -1},
+				{"path": "Props/WallOscHall", "z": -1},
+				{"path": "Props/WallPanelButton2", "z": -1},
+				{"path": "Props/WallWarnEscape", "z": -1},
+				{"path": "Props/WallRadCore", "z": -1},
+				{"path": "Props/FireExtinguisher1", "z": 0},
+				{"path": "Props/FireExtinguisher2", "z": 0},
+				{"path": "Props/FireExtinguisher3", "z": 0},
+				{"path": "Props/FireExtinguisher4", "z": 0},
+			],
+		},
+	]
+
+	for spec in lvl_specs:
+		var packed := load(String(spec["path"])) as PackedScene
+		_assert_true(packed != null, "%s loads for layering test" % String(spec["name"]))
+		if packed == null:
+			continue
+		var lvl := packed.instantiate() as CanvasItem
+		_assert_true(lvl != null, "%s root is CanvasItem" % String(spec["name"]))
+		if lvl != null:
+			_assert_eq(lvl.y_sort_enabled, true, "%s root y_sort_enabled" % String(spec["name"]))
+			for nspec in spec["nodes"]:
+				_assert_layer_node(lvl, String(nspec["path"]), nspec.get("z", null), nspec.get("ysort", null), String(spec["name"]))
+			if String(spec["name"]) == "Level04":
+				var gate := lvl.get_node_or_null("ExitGateTop")
+				_assert_true(gate != null and gate.get_node_or_null("Traps") == null, "Level04 ExitGateTop no longer parents corridor Traps")
+				var root_traps := lvl.get_node_or_null("Traps") as Node2D
+				_assert_true(root_traps != null and root_traps.position == Vector2(88, 72), "Level04 root Traps preserves ExitGateTop world offset (88, 72)")
+			lvl.free()
+
+	var arena_packed := load("res://scenes/levels/test_arena.tscn") as PackedScene
+	if arena_packed != null:
+		var arena := arena_packed.instantiate() as CanvasItem
+		_assert_eq(arena.y_sort_enabled, true, "test_arena root y_sort_enabled")
+		arena.free()
+
+	# 2. InteractButton & SecurityDrone prefab layering
+	var btn_packed := load("res://scenes/interactables/interact_button.tscn") as PackedScene
+	var btn := btn_packed.instantiate() as Node2D
+	_assert_eq(btn.z_index, -1, "InteractButton draws below characters (z_index = -1)")
+	btn.free()
+
+	var drone_packed := load("res://scenes/characters/security_drone.tscn") as PackedScene
+	var drone := drone_packed.instantiate() as Node2D
+	var drone_sprite := drone.get_node_or_null("AnimatedSprite2D") as CanvasItem
+	_assert_true(drone_sprite != null, "SecurityDrone has AnimatedSprite2D")
+	if drone_sprite != null:
+		_assert_eq(drone_sprite.z_index, 2, "SecurityDrone AnimatedSprite2D hovers above props/actors (z_index = 2)")
+	drone.free()
+
+	# 3. BulkheadGate dynamic z_index (0 closed -> Y-sorted, -1 open -> behind MC)
+	var gate_packed := load("res://scenes/interactables/bulkhead_gate.tscn") as PackedScene
+	var gate := gate_packed.instantiate() as Node2D
+	root.add_child(gate)
+	await process_frame
+	var gate_sprite := gate.get_node_or_null("Sprite2D") as CanvasItem
+	_assert_true(gate_sprite != null, "BulkheadGate has Sprite2D")
+	if gate_sprite != null:
+		_assert_eq(gate_sprite.z_index, 0, "BulkheadGate closed Sprite2D stays at z_index = 0 for Y-sort")
+		gate._set_open(true, false)
+		_assert_eq(gate_sprite.z_index, -1, "BulkheadGate open Sprite2D drops to z_index = -1")
+		gate._set_open(false, false)
+		_assert_eq(gate_sprite.z_index, 0, "BulkheadGate re-closed Sprite2D restores z_index = 0")
+	gate.queue_free()
+	await process_frame
+
+	# 4. LaserTrap dynamic z_index (-1 OFF -> floor pad, 0 ON/WARNING -> Y-sorted beam)
+	var laser_packed := load("res://scenes/interactables/laser_trap.tscn") as PackedScene
+	var laser := laser_packed.instantiate() as LaserTrap
+	laser.play_sfx = false
+	root.add_child(laser)
+	await process_frame
+	laser._set_state(LaserTrap.State.OFF, false)
+	_assert_eq(laser.z_index, -1, "LaserTrap OFF drops to z_index = -1")
+	laser._set_state(LaserTrap.State.WARNING, false)
+	_assert_eq(laser.z_index, 0, "LaserTrap WARNING restores z_index = 0")
+	laser._set_state(LaserTrap.State.ON, false)
+	_assert_eq(laser.z_index, 0, "LaserTrap ON keeps z_index = 0")
+	laser.queue_free()
+	await process_frame
+
+	# 5. Live tree smoke check on Level 01: Terminal stays ordered after MC yet both share Y-sorted root at z_index = 0
+	var lvl1_packed := load("res://scenes/levels/level_01.tscn") as PackedScene
+	var lvl1 := lvl1_packed.instantiate() as Node2D
+	root.add_child(lvl1)
+	await physics_frame
+	var mc_node := lvl1.get_node_or_null("MC") as Node2D
+	var term_node := lvl1.get_node_or_null("Terminal") as Node2D
+	_assert_true(mc_node != null and term_node != null, "Level01 has MC and Terminal in tree")
+	if mc_node != null and term_node != null:
+		_assert_eq(lvl1.y_sort_enabled, true, "Level01 live tree root keeps y_sort_enabled = true")
+		_assert_eq(mc_node.z_index, 0, "Level01 MC stays at z_index = 0")
+		_assert_eq(term_node.z_index, 0, "Level01 Terminal stays at z_index = 0")
+		_assert_eq(mc_node.get_parent(), term_node.get_parent(), "Level01 MC and Terminal share Y-sorted parent")
+	lvl1.queue_free()
+	await process_frame
+
+
 func _test_existing_scenes_load_cleanly() -> void:
 	for path in [
 		"res://scenes/ui/home_screen.tscn",
 		"res://scenes/ui/interact_prompt.tscn",
+		"res://scenes/ui/echo_counter_hud.tscn",
 		"res://scenes/ui/level_transition.tscn",
 		"res://scenes/ui/pause_menu.tscn",
 		"res://scenes/ui/ending_screen.tscn",
 		"res://scenes/ui/credits_screen.tscn",
+		"res://scenes/levels/level_tutorial.tscn",
 		"res://scenes/levels/level_02.tscn",
 		"res://scenes/levels/level_03.tscn",
 		"res://scenes/levels/level5.tscn",
@@ -1673,6 +2148,9 @@ func _cleanup_root_effects() -> void:
 	await process_frame
 	for child in root.get_children():
 		if child.name != &"GameManager" and child.name != &"MusicManager":
+			if child is AudioStreamPlayer or child is AudioStreamPlayer2D:
+				child.call(&"stop")
+				child.set(&"stream", null)
 			child.queue_free()
-	await process_frame
+	await create_timer(0.35).timeout
 	await process_frame
