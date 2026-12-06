@@ -133,6 +133,7 @@ animations = [{
 }]
 
 [node name="Level02" type="Node2D" unique_id=88112954]
+y_sort_enabled = true
 
 [node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=1995698493]
 z_index = -10
@@ -140,11 +141,9 @@ tile_map_data = PackedByteArray("AAAAAP//AAABAAAAAAAAAAAAAAACAAAAAAAAAAEAAAACAAA
 tile_set = SubResource("TileSet_c5o3r")
 
 [node name="FloorVentHall" parent="." unique_id=634756334 instance=ExtResource("2_o4ql5")]
-z_index = 0
 position = Vector2(32, 56)
 
 [node name="FloorVentHall2" parent="." unique_id=1752620353 instance=ExtResource("2_o4ql5")]
-z_index = 0
 position = Vector2(145, 107)
 
 [node name="ExitGateTop" parent="." unique_id=1665406579 node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("2_vq1pa")]
@@ -193,6 +192,7 @@ position = Vector2(183, 136)
 position = Vector2(218, 136)
 
 [node name="Spawn" type="AnimatedSprite2D" parent="." unique_id=2050700691]
+z_index = -1
 position = Vector2(24, 120)
 sprite_frames = SubResource("SpriteFrames_o4ql5")
 autoplay = "default"
@@ -219,7 +219,7 @@ position = Vector2(152, 39)
 
 [node name="Terminal" parent="." unique_id=480958694 instance=ExtResource("16_term")]
 position = Vector2(24, 30)
-log_lines = PackedStringArray("Satu Gema tidak cukup.", "Tahan pelat A dengan Gema untuk membuka gerbang pertama dan mematikan laser ke B.", "Zona beracun di B mematikan dalam 1 detik. Rekam Gema kedua di B, lalu menuju pintu keluar.")
+log_lines = PackedStringArray("Butuh 2 Gema: tahan pelat A agar laser ke B mati, lalu tahan B menuju keluar.")
 
 [node name="CrateLaserTop" parent="." unique_id=872658992 instance=ExtResource("17_fcrate")]
 position = Vector2(184, 56)
@@ -228,6 +228,7 @@ position = Vector2(184, 56)
 position = Vector2(184, 88)
 
 [node name="Traps" type="Node2D" parent="." unique_id=1319621075]
+y_sort_enabled = true
 
 [node name="SwitchLaser" parent="Traps" unique_id=332379075 node_paths=PackedStringArray("trigger_buttons") instance=ExtResource("14_laser")]
 position = Vector2(104, 34)
