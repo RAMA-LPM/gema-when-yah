@@ -320,13 +320,13 @@ position = Vector2(209, 152)
 position = Vector2(28, 14)
 
 [node name="WP1" type="Marker2D" parent="PatrolPoints" unique_id=271175866]
-position = Vector2(94, 27)
+position = Vector2(98, 12)
 
 [node name="WP2" type="Marker2D" parent="PatrolPoints" unique_id=1381986502]
-position = Vector2(93, 81)
+position = Vector2(96, 64)
 
 [node name="WP3" type="Marker2D" parent="PatrolPoints" unique_id=1613016231]
-position = Vector2(108, 109)
+position = Vector2(107, 115)
 
 [node name="GateWire" type="Line2D" parent="." unique_id=881914803 node_paths=PackedStringArray("source_button")]
 z_index = -3

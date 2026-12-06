@@ -17,7 +17,7 @@ const HOME_SCENE_PATH := "res://scenes/ui/home_screen.tscn"
 
 const ENDING_DATA := {
 	&"escape": {
-		"badge": "ENDING A  //  PELARIAN",
+		"badge": "PELARIAN",
 		"title": "KELUAR DARI KEGELAPAN",
 		"accent": Color(0.784, 0.616, 0.329, 1.0),
 		"body": "Gerbang darurat terbuka ke udara malam yang sunyi.\nKau berhasil meninggalkan sektor inti dengan tubuh yang masih utuh setidaknya untuk saat ini.\n\nNamun di balik dinding baja di belakangmu, mesin ECHO masih berdenyut pelan.\nDi suatu tempat dalam arsipnya, rekaman langkahmu baru saja disimpan untuk siklus berikutnya.",
