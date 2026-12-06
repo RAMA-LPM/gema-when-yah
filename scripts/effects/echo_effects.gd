@@ -117,8 +117,8 @@ static func play_ui_sfx(
 	player.pitch_scale = pitch_scale
 	player.process_mode = Node.PROCESS_MODE_ALWAYS
 	player.finished.connect(player.queue_free)
-	container.add_child(player)
-	player.play()
+	player.ready.connect(player.play, CONNECT_ONE_SHOT)
+	container.add_child.call_deferred(player)
 
 
 static func hit_stop(host: Node, duration: float = 0.05, slow: float = 0.08, restore_scale: float = 1.0) -> void:

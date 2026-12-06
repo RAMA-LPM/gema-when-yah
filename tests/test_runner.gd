@@ -2528,6 +2528,15 @@ func _test_awesome_splash_addon_and_scene() -> void:
 				_assert_eq(resolved_next, "res://scenes/ui/home_screen.tscn", "SplashContainer transitions to home_screen.tscn")
 			if sp_node != null:
 				_assert_eq(sp_node.call(&"get_current_splash_container"), container, "sp.get_current_splash_container() finds active SplashContainer")
+			var active_screen: Variant = container.current_screen
+			_assert_true(active_screen is GemaSplashScreen and active_screen is AweSplashScreen, "SplashContainer plays Main-Menu-styled GemaSplashScreen")
+			if active_screen is GemaSplashScreen:
+				var gs := active_screen as GemaSplashScreen
+				_assert_eq(gs.origin_size, Vector2(1600, 900), "GemaSplashScreen matches HomeScreen 1600x900 stage size")
+				_assert_true(gs.get_node_or_null("AspectNode/BgFloorGrid") != null, "GemaSplashScreen includes Main Menu BgFloorGrid")
+				_assert_true(gs.get_node_or_null("AspectNode/LogoGEMA/LogoMain") != null, "GemaSplashScreen includes Main Menu LogoGEMA/LogoMain")
+				_assert_true(gs.get_node_or_null("AspectNode/EchoTraceLayer") is EchoTraceLayer, "GemaSplashScreen includes Main Menu EchoTraceLayer")
+				_assert_eq(gs.find_children("*", "Label", true, false).size(), 0, "GemaSplashScreen stays clean with zero extra text labels")
 			var click_ev := InputEventMouseButton.new()
 			click_ev.button_index = MOUSE_BUTTON_LEFT
 			click_ev.pressed = true
@@ -2558,6 +2567,7 @@ func _test_awesome_splash_addon_and_scene() -> void:
 func _test_existing_scenes_load_cleanly() -> void:
 	for path in [
 		"res://scenes/effects/facility_backdrop.tscn",
+		"res://scenes/ui/gema_splash_screen.tscn",
 		"res://scenes/ui/splash_screen.tscn",
 		"res://scenes/ui/home_screen.tscn",
 		"res://scenes/ui/interact_prompt.tscn",
