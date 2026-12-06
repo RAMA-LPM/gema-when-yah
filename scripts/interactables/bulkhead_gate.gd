@@ -130,6 +130,7 @@ func _apply_visuals_and_collision(animate: bool, immediate_physics: bool = false
 
 	if sprite == null:
 		return
+	sprite.z_index = -1 if _is_open else 0
 	var target_pos := _closed_sprite_pos + slide_offset if _is_open else _closed_sprite_pos
 	var target_mod := _open_modulate if _is_open else _closed_modulate
 	if _slide_tween != null and _slide_tween.is_valid():
