@@ -10,6 +10,7 @@
 [ext_resource type="AudioStream" uid="uid://brt68s348s3qi" path="res://assets/audio/sfx/free_game_sfx_sampler/10_Foley_Shields_Alarms/combat_fx_footstep_01.wav" id="7_step_sfx"]
 [ext_resource type="PackedScene" path="res://scenes/ui/sprint_stamina_hud.tscn" id="8_sprint_hud"]
 [ext_resource type="Script" path="res://scripts/effects/sprint_wind_vfx.gd" id="9_wind_vfx"]
+[ext_resource type="PackedScene" path="res://scenes/ui/echo_counter_hud.tscn" id="10_echo_hud"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_mc"]
 radius = 5.0
@@ -62,3 +63,7 @@ input_controller = NodePath("../PlayerInputController")
 script = ExtResource("9_wind_vfx")
 input_controller = NodePath("../PlayerInputController")
 body = NodePath("..")
+
+[node name="EchoCounterHud" parent="." node_paths=PackedStringArray("body", "echo_recorder") instance=ExtResource("10_echo_hud")]
+body = NodePath("..")
+echo_recorder = NodePath("../EchoRecorderComponent")
