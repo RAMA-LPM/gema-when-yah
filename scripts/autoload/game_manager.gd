@@ -17,6 +17,8 @@ const UI_FONT := preload("res://assets/upheavtt.ttf")
 const VOID_BLACK := Color(0.0352941, 0.0431373, 0.054902, 1.0)
 const AMBER_ACCENT := Color(0.784, 0.616, 0.329, 1.0)
 const CYAN_ACCENT := Color(0.35, 0.90, 0.95, 1.0)
+const TOAST_MAX_CONTENT_WIDTH: float = 960.0
+const TOAST_MIN_SIDE_MARGIN: float = 72.0
 
 const NON_GAMEPLAY_SCENES := [
 	HOME_SCENE_PATH,
@@ -26,6 +28,7 @@ const NON_GAMEPLAY_SCENES := [
 
 const SAVE_FILE_PATH := "user://save.cfg"
 const LEVEL_SECTOR_ORDER := {
+	"res://scenes/levels/level_tutorial.tscn": 0,
 	"res://scenes/levels/level_01.tscn": 1,
 	"res://scenes/levels/level_02.tscn": 2,
 	"res://scenes/levels/level_03.tscn": 3,
@@ -34,6 +37,12 @@ const LEVEL_SECTOR_ORDER := {
 }
 
 const LEVEL_TITLE_CARDS := {
+	"res://scenes/levels/level_tutorial.tscn": {
+		"kicker": "SEKTOR 00",
+		"title": "PROTOKOL GEMA",
+		"accent": CYAN_ACCENT,
+		"hold": 1.15,
+	},
 	"res://scenes/levels/level_01.tscn": {
 		"kicker": "SEKTOR 01",
 		"title": "PENGORBANAN PERTAMA",
@@ -81,6 +90,7 @@ var _skip_card_requested: bool = false
 var _transition_overlay: LevelTransition
 var _interact_prompt: InteractPrompt
 var _toast_layer: CanvasLayer
+var _toast_margin: MarginContainer
 var _toast_panel: Control
 var _toast_bg: TextureRect
 var _toast_label: Label
@@ -199,6 +209,8 @@ func _record_level_progress(scene_path: String) -> void:
 	if not LEVEL_SECTOR_ORDER.has(resolved):
 		return
 	var sector := int(LEVEL_SECTOR_ORDER[resolved])
+	if sector <= 0:
+		return
 	saved_level_path = resolved
 	highest_sector = maxi(highest_sector, sector)
 	save_game_data()
@@ -394,8 +406,8 @@ func _build_toast_overlay() -> void:
 
 	var anchor := Control.new()
 	anchor.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	anchor.offset_top = -124.0
-	anchor.offset_bottom = -20.0
+	anchor.offset_top = -108.0
+	anchor.offset_bottom = -16.0
 	anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast_layer.add_child(anchor)
 
@@ -424,27 +436,34 @@ func _build_toast_overlay() -> void:
 	_toast_bg.modulate.a = 0.0
 	anchor.add_child(_toast_bg)
 
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	anchor.add_child(center)
+	_toast_margin = MarginContainer.new()
+	_toast_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_toast_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	anchor.add_child(_toast_margin)
+	_sync_toast_layout_bounds()
+	var vp := get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_sync_toast_layout_bounds):
+		vp.size_changed.connect(_sync_toast_layout_bounds)
 
 	_toast_panel = VBoxContainer.new()
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_toast_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_toast_panel.visible = false
 	_toast_panel.modulate.a = 0.0
 	(_toast_panel as VBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
 	(_toast_panel as VBoxContainer).add_theme_constant_override("separation", 6)
-	center.add_child(_toast_panel)
+	_toast_margin.add_child(_toast_panel)
 
 	var trace_accent := Control.new()
-	trace_accent.custom_minimum_size = Vector2(220.0, 12.0)
+	trace_accent.custom_minimum_size = Vector2(360.0, 12.0)
+	trace_accent.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	trace_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	trace_accent.draw.connect(_draw_toast_trace_accent.bind(trace_accent))
 	_toast_panel.add_child(trace_accent)
 
 	_toast_label = Label.new()
-	_toast_label.custom_minimum_size = Vector2(580.0, 0.0)
+	_toast_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_toast_label.add_theme_font_override(&"font", ThemeDB.fallback_font)
@@ -454,12 +473,26 @@ func _build_toast_overlay() -> void:
 	_toast_panel.add_child(_toast_label)
 
 
+func _sync_toast_layout_bounds() -> void:
+	if _toast_margin == null or not is_inside_tree():
+		return
+	var vp := get_viewport()
+	if vp == null:
+		return
+	var vp_width := vp.get_visible_rect().size.x
+	if vp_width <= 0.0:
+		return
+	var side_margin := maxi(int(TOAST_MIN_SIDE_MARGIN), int(roundf((vp_width - TOAST_MAX_CONTENT_WIDTH) * 0.5)))
+	_toast_margin.add_theme_constant_override(&"margin_left", side_margin)
+	_toast_margin.add_theme_constant_override(&"margin_right", side_margin)
+
+
 func _draw_toast_trace_accent(ctrl: Control) -> void:
 	var ash := Color(0.431373, 0.462745, 0.505882, 0.58)
 	var mid_y := ctrl.size.y * 0.5
 	var cx := ctrl.size.x * 0.5
-	ctrl.draw_dashed_line(Vector2(cx - 88.0, mid_y), Vector2(cx - 12.0, mid_y), ash, 1.5, 5.0, true, false)
-	ctrl.draw_dashed_line(Vector2(cx + 12.0, mid_y), Vector2(cx + 88.0, mid_y), ash, 1.5, 5.0, true, false)
+	ctrl.draw_dashed_line(Vector2(cx - 160.0, mid_y), Vector2(cx - 12.0, mid_y), ash, 1.5, 5.0, true, false)
+	ctrl.draw_dashed_line(Vector2(cx + 12.0, mid_y), Vector2(cx + 160.0, mid_y), ash, 1.5, 5.0, true, false)
 	ctrl.draw_circle(Vector2(cx, mid_y), 7.0, Color(AMBER_ACCENT.r, AMBER_ACCENT.g, AMBER_ACCENT.b, 0.2))
 	ctrl.draw_circle(Vector2(cx, mid_y), 3.0, AMBER_ACCENT)
 
@@ -467,6 +500,7 @@ func _draw_toast_trace_accent(ctrl: Control) -> void:
 func _show_toast(message: String, duration: float) -> void:
 	if _toast_panel == null or _toast_label == null or message.strip_edges().is_empty():
 		return
+	_sync_toast_layout_bounds()
 	if _toast_tween != null and _toast_tween.is_valid():
 		_toast_tween.kill()
 
