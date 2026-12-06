@@ -7,7 +7,7 @@ extends Control
 
 # Konstanta ukuran desain asli di Figma dan warna teks menu
 const DESIGN_SIZE := Vector2(1600.0, 900.0)
-const MENU_REST_Y := 719.0
+const MENU_REST_Y := 708.0
 const COLOR_TEXT_ACTIVE := Color(0.95, 0.96, 0.98, 1.0) # Putih terang saat dipilih
 const COLOR_TEXT_IDLE := Color(0.62, 0.65, 0.70, 0.85)  # Abu-abu redup saat tidak dipilih
 const FOCUS_OFFSET_X := 36.0 # Jarak horizontal titik indikator dari sisi kiri teks tombol
@@ -16,7 +16,8 @@ const DEFAULT_HOVER_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler
 const DEFAULT_CONFIRM_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/07_UI_Menus_Clicks/ui_click_select_01.wav")
 
 # Bisa diubah langsung lewat Inspector di Godot Editor
-@export_file("*.tscn") var game_scene_path: String = "res://scenes/levels/level_03.tscn"
+@export_file("*.tscn") var game_scene_path: String = "res://scenes/levels/level_tutorial.tscn"
+@export_file("*.tscn") var tutorial_scene_path: String = "res://scenes/levels/level_tutorial.tscn"
 @export var menu_font: Font = DEFAULT_MENU_FONT # Font utama menu (default Upheaval TT)
 @export var glitch_interval_min: float = 2.2
 @export var glitch_interval_max: float = 4.5
@@ -45,6 +46,7 @@ const DEFAULT_CONFIRM_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampl
 @onready var menu_ui: VBoxContainer = $Stage/MenuUI
 @onready var btn_lanjutkan: Button = $Stage/MenuUI/BtnLanjutkan
 @onready var btn_mulai: Button = $Stage/MenuUI/BtnMulai
+@onready var btn_tutorial: Button = $Stage/MenuUI/BtnTutorial
 @onready var btn_keluar: Button = $Stage/MenuUI/BtnKeluar
 @onready var focus_indicator: Control = $Stage/MenuFocusIndicator
 @onready var transition_overlay: ColorRect = $TransitionOverlay
@@ -69,6 +71,8 @@ func _ready() -> void:
 	if can_continue and btn_lanjutkan != null:
 		_buttons.append(btn_lanjutkan)
 	_buttons.append(btn_mulai)
+	if btn_tutorial != null:
+		_buttons.append(btn_tutorial)
 	_buttons.append(btn_keluar)
 	_menu_rest_y = menu_ui.position.y if can_continue else MENU_REST_Y
 
@@ -134,7 +138,7 @@ func _setup_menu_typography() -> void:
 	var font_var := FontVariation.new()
 	font_var.base_font = menu_font if menu_font != null else DEFAULT_MENU_FONT
 	font_var.spacing_glyph = 2
-	for btn in [btn_lanjutkan, btn_mulai, btn_keluar]:
+	for btn in [btn_lanjutkan, btn_mulai, btn_tutorial, btn_keluar]:
 		if btn != null:
 			btn.add_theme_font_override("font", font_var)
 			btn.add_theme_font_size_override("font_size", 32)
@@ -151,6 +155,8 @@ func _setup_menu_signals() -> void:
 	if btn_lanjutkan != null:
 		btn_lanjutkan.pressed.connect(_on_lanjutkan_pressed)
 	btn_mulai.pressed.connect(_on_mulai_pressed)
+	if btn_tutorial != null:
+		btn_tutorial.pressed.connect(_on_tutorial_pressed)
 	btn_keluar.pressed.connect(_on_keluar_pressed)
 
 
@@ -321,34 +327,38 @@ func _on_lanjutkan_pressed() -> void:
 	if saved_path.is_empty() or not ResourceLoader.exists(saved_path):
 		_on_mulai_pressed()
 		return
-
-	_is_transitioning = true
-	EchoEffects.play_ui_sfx(self, ui_confirm_sfx, -6.0)
-	echo_trace_layer.trigger_burst()
-
-	var delay_tw := create_tween()
-	delay_tw.tween_interval(0.28)
-	delay_tw.finished.connect(func() -> void:
-		gm.call(&"reset_run_stats")
-		gm.call(&"transition_to_scene", saved_path, true)
-	)
+	_launch_scene_transition(saved_path, false)
 
 
-# Aksi saat "Mulai" dipilih: picu gelombang gema, fade-out, lalu pindah ke scene game
+# Aksi saat "Mulai" dipilih: mulai kampanye baru dari level tutorial
 func _on_mulai_pressed() -> void:
+	var target_path := game_scene_path if ResourceLoader.exists(game_scene_path) else "res://scenes/levels/level_01.tscn"
+	_launch_scene_transition(target_path, true)
+
+
+# Aksi saat "Tutorial" dipilih: mainkan level tutorial tanpa menghapus save progres
+func _on_tutorial_pressed() -> void:
+	var target_path := tutorial_scene_path if ResourceLoader.exists(tutorial_scene_path) else "res://scenes/levels/level_tutorial.tscn"
+	_launch_scene_transition(target_path, false)
+
+
+func _launch_scene_transition(target_path: String, as_new_campaign: bool) -> void:
 	if _is_transitioning:
 		return
 	_is_transitioning = true
 	EchoEffects.play_ui_sfx(self, ui_confirm_sfx, -6.0)
 	echo_trace_layer.trigger_burst()
 
-	var target_path := game_scene_path if ResourceLoader.exists(game_scene_path) else "res://scenes/levels/level_01.tscn"
 	var gm := get_node_or_null("/root/GameManager")
 	if gm != null and ResourceLoader.exists(target_path):
 		var delay_tw := create_tween()
 		delay_tw.tween_interval(0.28)
 		delay_tw.finished.connect(func() -> void:
-			gm.call(&"start_new_campaign", target_path)
+			if as_new_campaign:
+				gm.call(&"start_new_campaign", target_path)
+			else:
+				gm.call(&"reset_run_stats")
+				gm.call(&"transition_to_scene", target_path, true)
 		)
 		return
 
