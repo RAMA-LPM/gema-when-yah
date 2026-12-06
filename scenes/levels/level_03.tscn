@@ -133,6 +133,7 @@ animations = [{
 }]
 
 [node name="Level01" type="Node2D" unique_id=45475010]
+y_sort_enabled = true
 
 [node name="CanvasModulate" type="CanvasModulate" parent="." unique_id=1756904774]
 color = Color(0.38, 0.42, 0.52, 1)
@@ -143,6 +144,7 @@ tile_map_data = PackedByteArray("AAD6//3/AgAAAAMAABD6//7/AgACAAAAAAD6////AgACAAA
 tile_set = SubResource("TileSet_q6r6c")
 
 [node name="Spawn" type="AnimatedSprite2D" parent="." unique_id=991367063]
+z_index = -1
 position = Vector2(24, -9)
 sprite_frames = SubResource("SpriteFrames_hqns4")
 autoplay = "default"
@@ -209,6 +211,7 @@ trigger_buttons = [NodePath("../GatePlate2")]
 position = Vector2(119, 49)
 
 [node name="Props" type="Node2D" parent="." unique_id=179467500]
+y_sort_enabled = true
 
 [node name="FloorVentCenter" parent="Props" unique_id=238499691 instance=ExtResource("12_doodad")]
 position = Vector2(24, 8)
@@ -222,12 +225,12 @@ position = Vector2(-72, -8)
 region_rect = Rect2(0, 48, 16, 16)
 
 [node name="WallOscilloscope" parent="Props" unique_id=2045003800 instance=ExtResource("12_doodad")]
-z_index = 0
+z_index = -1
 position = Vector2(58, -41)
 region_rect = Rect2(80, 16, 16, 16)
 
 [node name="WallWarnButton" parent="Props" unique_id=857565064 instance=ExtResource("12_doodad")]
-z_index = 0
+z_index = -1
 position = Vector2(135, -41)
 region_rect = Rect2(64, 16, 16, 16)
 
