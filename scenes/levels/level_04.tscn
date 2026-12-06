@@ -1,7 +1,7 @@
 [gd_scene format=4 uid="uid://bflroc3ahnvkw"]
 
 [ext_resource type="Texture2D" uid="uid://cpasjqvsa1ldt" path="res://assets/sprites/sci_fi_facility/tileset.png" id="1_vmerw"]
-[ext_resource type="PackedScene" path="res://scenes/interactables/pressure_plate.tscn" id="2_x1re1"]
+[ext_resource type="PackedScene" uid="uid://6pinvhyv4gk5" path="res://scenes/interactables/pressure_plate.tscn" id="2_x1re1"]
 [ext_resource type="AudioStream" uid="uid://dhvdnvechxvqe" path="res://assets/audio/sfx/free_game_sfx_sampler/08_UI_Chimes_Confirm/ui_chime_confirm_01.wav" id="3_sibhc"]
 [ext_resource type="Texture2D" uid="uid://d0sxyaf8o4xmj" path="res://assets/sprites/sci_fi_facility/portal_spritesheet.png" id="4_vdcoq"]
 [ext_resource type="PackedScene" path="res://scenes/effects/soft_point_light.tscn" id="5_fy4m5"]
@@ -155,6 +155,11 @@ position = Vector2(41, 118)
 zoom = Vector2(4.685, 4.685)
 script = ExtResource("7_mf6hd")
 
+[node name="WallWarnAlcove1" parent="MC" unique_id=128229053 instance=ExtResource("18_1a7k5")]
+z_index = -1
+position = Vector2(47, -63)
+region_rect = Rect2(64, 16, 16, 16)
+
 [node name="Out" parent="." unique_id=1626362545 instance=ExtResource("9_eqf4o")]
 position = Vector2(192, 7)
 start_open = true
@@ -285,7 +290,7 @@ position = Vector2(23, 75)
 position = Vector2(23, 82)
 
 [node name="FacilityCrate13" parent="Node2D" unique_id=1140421446 instance=ExtResource("17_lqu3g")]
-position = Vector2(23, 60)
+position = Vector2(23, 61)
 
 [node name="FacilityCrate10" parent="Node2D" unique_id=1468878538 instance=ExtResource("17_lqu3g")]
 position = Vector2(39, 68)
@@ -350,3 +355,18 @@ position = Vector2(33, 45)
 
 [node name="LaserTrap2" parent="Traps" unique_id=1692391492 instance=ExtResource("20_sibhc")]
 position = Vector2(64, -19)
+
+[node name="WallWarnAlcove1" parent="." unique_id=924196282 instance=ExtResource("18_1a7k5")]
+z_index = -1
+position = Vector2(208, 56)
+region_rect = Rect2(64, 16, 16, 16)
+
+[node name="FireExtinguisher1" parent="." unique_id=524374430 instance=ExtResource("18_1a7k5")]
+z_index = 0
+position = Vector2(40, -38)
+region_rect = Rect2(32, 48, 16, 16)
+
+[node name="FireExtinguisher2" parent="." unique_id=1672391838 instance=ExtResource("18_1a7k5")]
+z_index = 0
+position = Vector2(170, 90)
+region_rect = Rect2(32, 48, 16, 16)

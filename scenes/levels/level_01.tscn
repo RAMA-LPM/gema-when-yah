@@ -19,6 +19,7 @@
 [ext_resource type="PackedScene" path="res://scenes/interactables/terminal.tscn" id="16_cwffn"]
 [ext_resource type="PackedScene" path="res://scenes/props/facility_crate.tscn" id="17_3g50r"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/laser_trap.tscn" id="18_3g50r"]
+[ext_resource type="PackedScene" path="res://scenes/props/floor_doodad.tscn" id="20_cywot"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_sgnmg"]
 texture = ExtResource("1_m802k")
@@ -162,6 +163,11 @@ position = Vector2(200, 55)
 start_open = true
 next_scene = ExtResource("10_iu1m7")
 
+[node name="FireExtinguisher1" parent="Out" unique_id=984568597 instance=ExtResource("20_cywot")]
+z_index = 0
+position = Vector2(-129, 67)
+region_rect = Rect2(32, 48, 16, 16)
+
 [node name="YellowGuard" type="CharacterBody2D" parent="." unique_id=304625007 groups=["enemy"]]
 position = Vector2(105, 52)
 collision_layer = 8
@@ -260,3 +266,14 @@ position = Vector2(120, 101)
 
 [node name="Crate4" parent="Props" unique_id=506607652 instance=ExtResource("17_3g50r")]
 position = Vector2(104, 152)
+
+[node name="WallWarnAlcove1" parent="." unique_id=1277335696 instance=ExtResource("20_cywot")]
+z_index = -1
+position = Vector2(86, 72)
+region_rect = Rect2(64, 16, 16, 16)
+
+[node name="FireExtinguisher1" parent="." unique_id=183679943 instance=ExtResource("20_cywot")]
+z_index = 0
+position = Vector2(168, 10.5)
+scale = Vector2(1, 1.0625)
+region_rect = Rect2(32, 48, 16, 16)
