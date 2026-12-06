@@ -208,7 +208,7 @@ position = Vector2(312, 88)
 
 [node name="TerminalLaser" parent="Interactables" unique_id=1890310599 instance=ExtResource("8_terminal")]
 position = Vector2(328, 40)
-log_lines = PackedStringArray("Tunggu laser mati, sprint dengan tekan Shift, tekaan  R untuk ulang level.")
+log_lines = PackedStringArray("Tunggu laser mati, sprint dengan tekan Shift, tekan R untuk ulang level.")
 
 [node name="Checkpoint3" parent="Interactables" unique_id=932101574 instance=ExtResource("9_checkpoint")]
 position = Vector2(456, 88)
@@ -273,10 +273,12 @@ move_speed = 28.0
 y_sort_enabled = true
 
 [node name="FloorVent1" parent="Props" unique_id=612281054 instance=ExtResource("17_doodad")]
-position = Vector2(23, 8)
+position = Vector2(35, 9)
+region_rect = Rect2(7.4455566, 36.929016, 32.211067, 11.118542)
 
 [node name="FloorVent2" parent="Props" unique_id=1221378417 instance=ExtResource("17_doodad")]
 position = Vector2(178, 153)
+region_rect = Rect2(0, 32, 42.679237, 16)
 
 [node name="HazardSign1" parent="Props" unique_id=1265920228 instance=ExtResource("17_doodad")]
 position = Vector2(344, 88)
@@ -477,6 +479,8 @@ offset_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 1)
+metadata/_edit_use_anchors_ = true
+metadata/_edit_lock_ = true
 
 [editable path="MC"]
 [editable path="Enemies/YellowGuard"]
