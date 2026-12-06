@@ -208,7 +208,7 @@ position = Vector2(312, 88)
 
 [node name="TerminalLaser" parent="Interactables" unique_id=1890310599 instance=ExtResource("8_terminal")]
 position = Vector2(328, 40)
-log_lines = PackedStringArray("Tunggu laser mati (kedip kuning lalu padam), sprint lewat! R = ulang level.")
+log_lines = PackedStringArray("Tunggu laser mati, sprint dengan tekan Shift, tekaan  R untuk ulang level.")
 
 [node name="Checkpoint3" parent="Interactables" unique_id=932101574 instance=ExtResource("9_checkpoint")]
 position = Vector2(456, 88)
@@ -297,6 +297,71 @@ z_index = -1
 position = Vector2(321, 7)
 region_rect = Rect2(64, 16, 16, 16)
 
+[node name="WallWarnLaser3" parent="Props" unique_id=2081792195 instance=ExtResource("17_doodad")]
+z_index = -1
+position = Vector2(226, 12)
+region_rect = Rect2(48.198647, 21.698246, 13.45343, 11.870674)
+
+[node name="WallWarnLaser4" parent="Props" unique_id=1001005225 instance=ExtResource("17_doodad")]
+z_index = -1
+position = Vector2(117, 10)
+region_rect = Rect2(35.01426, 48.69229, 9.712379, 14.028984)
+
+[node name="WallWarnLaser5" parent="Props" unique_id=1054717553 instance=ExtResource("17_doodad")]
+z_index = -1
+position = Vector2(73, 73)
+region_rect = Rect2(65.30435, 1.3379104, 14.85965, 16.17296)
+
+[node name="WallWarnLaser6" parent="Props" unique_id=2128940247 instance=ExtResource("17_doodad")]
+z_index = -1
+position = Vector2(107, 114)
+region_rect = Rect2(65.30435, 1.3379104, 14.85965, 16.17296)
+
+[node name="WallWarnLaser7" parent="Props" unique_id=1395824379 instance=ExtResource("17_doodad")]
+z_index = -1
+position = Vector2(204, 85)
+region_rect = Rect2(65.30435, 1.3379104, 14.85965, 16.17296)
+
+[node name="WallWarnLaser8" parent="Props" unique_id=888295004 instance=ExtResource("17_doodad")]
+z_index = -1
+position = Vector2(227, 66)
+region_rect = Rect2(65.30435, 1.3379104, 14.85965, 16.17296)
+
+[node name="WallWarnLaser9" parent="Props" unique_id=186985245 instance=ExtResource("17_doodad")]
+z_index = -1
+position = Vector2(177, 42)
+region_rect = Rect2(65.30435, 1.3379104, 14.85965, 16.17296)
+
+[node name="WallWarnLaser10" parent="Props" unique_id=156524653 instance=ExtResource("17_doodad")]
+z_index = -1
+position = Vector2(310, 126)
+region_rect = Rect2(50.160892, 2.6215663, 13.783314, 12.296877)
+
+[node name="WallWarnLaser11" parent="Props" unique_id=765373524 instance=ExtResource("17_doodad")]
+z_index = -1
+position = Vector2(339, 59)
+region_rect = Rect2(50.160892, 2.6215663, 13.783314, 12.296877)
+
+[node name="WallWarnLaser12" parent="Props" unique_id=259096286 instance=ExtResource("17_doodad")]
+z_index = -1
+position = Vector2(398, 75)
+region_rect = Rect2(50.160892, 2.6215663, 13.783314, 12.296877)
+
+[node name="WallWarnLaser13" parent="Props" unique_id=341388639 instance=ExtResource("17_doodad")]
+z_index = -1
+position = Vector2(480, 137)
+region_rect = Rect2(50.160892, 2.6215663, 13.783314, 12.296877)
+
+[node name="WallWarnLaser14" parent="Props" unique_id=1274977407 instance=ExtResource("17_doodad")]
+z_index = -1
+position = Vector2(501, 43)
+region_rect = Rect2(50.160892, 2.6215663, 13.783314, 12.296877)
+
+[node name="WallWarnLaser15" parent="Props" unique_id=999150151 instance=ExtResource("17_doodad")]
+z_index = -1
+position = Vector2(535, 117)
+region_rect = Rect2(34.443146, 2.3331223, 15.016407, 14.58115)
+
 [node name="LabTable1" parent="Props" unique_id=188458799 instance=ExtResource("19_table")]
 position = Vector2(40, 136)
 
@@ -370,30 +435,48 @@ rotation = 1.5707964
 region_rect = Rect2(0, 48, 16, 16)
 
 [node name="Lights" type="Node2D" parent="." unique_id=83046517]
+metadata/_edit_lock_ = true
 
 [node name="Room1Light" parent="Lights" unique_id=1826963903 instance=ExtResource("3_light")]
 position = Vector2(78, 73)
 color = Color(0.82, 0.9, 1, 1)
 energy = 0.6
 texture_scale = 1.4
+metadata/_edit_lock_ = true
 
 [node name="Room2Light" parent="Lights" unique_id=881315081 instance=ExtResource("3_light")]
 position = Vector2(208, 76)
 color = Color(0.8, 0.92, 1, 1)
 energy = 0.6
 texture_scale = 1.5
+metadata/_edit_lock_ = true
 
 [node name="Room3Light" parent="Lights" unique_id=394187538 instance=ExtResource("3_light")]
 position = Vector2(344, 80)
 color = Color(1, 0.78, 0.52, 1)
 energy = 0.5
 texture_scale = 1.35
+metadata/_edit_lock_ = true
 
 [node name="Room4Light" parent="Lights" unique_id=1198364790 instance=ExtResource("3_light")]
 position = Vector2(512, 88)
 color = Color(0.95, 0.85, 0.65, 1)
 energy = 0.55
 texture_scale = 1.6
+metadata/_edit_lock_ = true
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1717792243]
+layer = -10
+
+[node name="ColorRect" type="ColorRect" parent="CanvasLayer" unique_id=1943467059]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 1.0
+offset_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)
 
 [editable path="MC"]
 [editable path="Enemies/YellowGuard"]
