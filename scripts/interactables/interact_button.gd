@@ -172,9 +172,9 @@ func _sync_visuals() -> void:
 	if sprite != null:
 		sprite.frame = 1 if _pressed else 0
 		if sprite.material is ShaderMaterial:
+			if not sprite.material.resource_local_to_scene:
+				sprite.material = (sprite.material as ShaderMaterial).duplicate()
 			(sprite.material as ShaderMaterial).set_shader_parameter(&"is_active", 1.0 if _pressed else 0.0)
-	if sprite != null and sprite.material is ShaderMaterial and not sprite.material.resource_local_to_scene:
-		sprite.material = (sprite.material as ShaderMaterial).duplicate()
 	if indicator_light != null:
 		indicator_light.color = pressed_light_color if _pressed else unpressed_light_color
 	_update_prompt()
