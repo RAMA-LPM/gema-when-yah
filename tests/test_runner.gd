@@ -1544,12 +1544,36 @@ func _test_music_transitions_ending_and_credits() -> void:
 	var credits_packed := load("res://scenes/ui/credits_screen.tscn") as PackedScene
 	_assert_true(credits_packed != null, "CreditsScreen scene loads cleanly")
 	if credits_packed != null:
+		var prev_cred_size := root.size
+		root.size = Vector2i(1152, 648)
 		var credits := credits_packed.instantiate() as CreditsScreen
 		root.add_child(credits)
 		await process_frame
-		_assert_true(credits.get_node_or_null("ScrollViewport/ScrollContent/Member1") != null, "CreditsScreen contains team member entries")
-		_assert_true(credits.get_node_or_null("ScrollViewport/ScrollContent/AssetSprites") != null, "CreditsScreen contains original asset credit entries")
+		_assert_true(credits.get_node_or_null("Stage/ScrollViewport/ScrollContent/Member1") != null, "CreditsScreen contains team member entries")
+		_assert_true(credits.get_node_or_null("Stage/ScrollViewport/ScrollContent/AssetSprites") != null, "CreditsScreen contains original asset credit entries")
+		var cr_grid := credits.get_node_or_null("Stage/BgFloorGrid") as ColorRect
+		_assert_true(cr_grid != null, "CreditsScreen includes Main Menu Stage/BgFloorGrid")
+		if cr_grid != null and cr_grid.material is ShaderMaterial:
+			var cr_thickness := float((cr_grid.material as ShaderMaterial).get_shader_parameter(&"line_thickness"))
+			_assert_true(is_equal_approx(cr_thickness, 1.15), "CreditsScreen BgFloorGrid uses 1.15px Main Menu line_thickness")
+		_assert_true(credits.get_node_or_null("Stage/LogoGEMA/LogoMain") != null, "CreditsScreen includes Main Menu LogoGEMA/LogoMain")
+		_assert_true(credits.get_node_or_null("Stage/LogoGEMA/LogoEcho1") != null and credits.get_node_or_null("Stage/LogoGEMA/LogoEcho2") != null, "CreditsScreen includes echoing LogoEcho1 and LogoEcho2")
+		_assert_true(credits.get_node_or_null("Stage/EchoTraceLayer") is EchoTraceLayer, "CreditsScreen includes Stage/EchoTraceLayer")
+		_assert_true(credits.get_node_or_null("Stage/MenuFocusIndicator") is MenuFocusIndicator, "CreditsScreen includes Stage/MenuFocusIndicator")
+		_assert_true(credits.get_node_or_null("FooterBar") == null, "CreditsScreen removes boxed FooterBar for Main Menu style")
+		_assert_true(credits.btn_menu != null and credits.btn_menu.flat and credits.btn_menu.focus_mode == Control.FOCUS_NONE, "CreditsScreen BtnMenu uses flat borderless Main Menu button without Space-capture focus")
+		if credits.btn_menu != null:
+			var cr_font := credits.btn_menu.get_theme_font(&"font")
+			_assert_true(cr_font is FontVariation and (cr_font as FontVariation).base_font != null and (cr_font as FontVariation).base_font.resource_path == "res://assets/upheavtt.ttf", "CreditsScreen uses assets/upheavtt.ttf font")
+			_assert_true(credits.btn_menu.get_theme_font_size(&"font_size") >= 30, "CreditsScreen uses calibrated upheavtt button font_size (>= 30)")
+		if credits.stage != null:
+			_assert_true(credits.stage.scale.x > 0.0 and credits.stage.scale.x < 1.0, "CreditsScreen scales 1600x900 Stage cleanly for 1152x648 viewport")
+		var scroll_y_before := credits.scroll_content.position.y
+		credits._process(0.5)
+		_assert_true(credits.scroll_content.position.y < scroll_y_before, "CreditsScreen scrolls credits upward cleanly")
 		credits.queue_free()
+		await process_frame
+		root.size = prev_cred_size
 		await process_frame
 
 
