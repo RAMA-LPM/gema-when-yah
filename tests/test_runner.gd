@@ -1489,10 +1489,53 @@ func _test_music_transitions_ending_and_credits() -> void:
 		var ending_packed := load("res://scenes/ui/ending_screen.tscn") as PackedScene
 		_assert_true(ending_packed != null, "EndingScreen scene loads cleanly")
 		if ending_packed != null:
+			var prev_end_size := root.size
+			root.size = Vector2i(1152, 648)
 			var ending := ending_packed.instantiate() as EndingScreen
 			root.add_child(ending)
+			await process_frame
 			_assert_eq(ending.get_active_ending_id(), &"reboot", "EndingScreen displays reboot ending when set in GameManager")
+			var end_grid := ending.get_node_or_null("Stage/BgFloorGrid") as ColorRect
+			_assert_true(end_grid != null, "EndingScreen includes Main Menu Stage/BgFloorGrid")
+			if end_grid != null and end_grid.material is ShaderMaterial:
+				var end_grid_mat := end_grid.material as ShaderMaterial
+				var end_thickness := float(end_grid_mat.get_shader_parameter(&"line_thickness"))
+				_assert_true(is_equal_approx(end_thickness, 1.15), "EndingScreen BgFloorGrid uses 1.15px Main Menu line_thickness")
+				var pulse_col := end_grid_mat.get_shader_parameter(&"pulse_color") as Color
+				_assert_true(pulse_col.g > 0.8 and pulse_col.b > 0.7, "EndingScreen updates grid pulse_color to reboot cyan accent")
+			_assert_true(ending.get_node_or_null("Stage/LogoGEMA/LogoMain") != null, "EndingScreen includes Main Menu LogoGEMA/LogoMain")
+			_assert_true(ending.get_node_or_null("Stage/LogoGEMA/LogoEcho1") != null and ending.get_node_or_null("Stage/LogoGEMA/LogoEcho2") != null, "EndingScreen includes echoing LogoEcho1 and LogoEcho2")
+			_assert_true(ending.get_node_or_null("Stage/EchoTraceLayer") is EchoTraceLayer, "EndingScreen includes Stage/EchoTraceLayer")
+			_assert_true(ending.get_node_or_null("Stage/MenuFocusIndicator") is MenuFocusIndicator, "EndingScreen includes Stage/MenuFocusIndicator")
+			_assert_true(ending.get_node_or_null("CenterContainer/ContentBox/StatsPanel") == null, "EndingScreen removes boxed StatsPanel for borderless Main Menu style")
+			_assert_true(ending.btn_continue != null and ending.btn_continue.flat, "EndingScreen BtnContinue uses flat borderless Main Menu button")
+			_assert_true(ending.btn_main_menu != null and ending.btn_main_menu.flat, "EndingScreen includes flat BtnMainMenu action")
+			if ending.btn_continue != null:
+				var end_font := ending.btn_continue.get_theme_font(&"font")
+				_assert_true(end_font is FontVariation and (end_font as FontVariation).base_font != null and (end_font as FontVariation).base_font.resource_path == "res://assets/upheavtt.ttf", "EndingScreen uses assets/upheavtt.ttf font")
+				_assert_true(ending.btn_continue.get_theme_font_size(&"font_size") >= 30, "EndingScreen uses calibrated upheavtt button font_size (>= 30)")
+			if ending.stage != null:
+				_assert_true(ending.stage.scale.x > 0.0 and ending.stage.scale.x < 1.0, "EndingScreen scales 1600x900 Stage cleanly for 1152x648 viewport")
+			_assert_eq(int(ending.get(&"_selected_index")), 0, "EndingScreen defaults selection to BtnContinue (0)")
+			var key_down := InputEventKey.new()
+			key_down.keycode = KEY_S
+			key_down.physical_keycode = KEY_S
+			key_down.pressed = true
+			root.push_input(key_down)
+			await process_frame
+			_assert_eq(int(ending.get(&"_selected_index")), 1, "EndingScreen S key navigates selection to BtnMainMenu (1)")
 			ending.queue_free()
+			await process_frame
+
+			gm.call(&"set_ending_id", &"escape")
+			var ending_esc := ending_packed.instantiate() as EndingScreen
+			root.add_child(ending_esc)
+			await process_frame
+			_assert_eq(ending_esc.get_active_ending_id(), &"escape", "EndingScreen displays escape ending when set in GameManager")
+			_assert_true("PELARIAN" in ending_esc.badge_label.text, "EndingScreen sets Escape badge text")
+			ending_esc.queue_free()
+			await process_frame
+			root.size = prev_end_size
 			await process_frame
 
 		gm.call(&"reset_run_stats")
