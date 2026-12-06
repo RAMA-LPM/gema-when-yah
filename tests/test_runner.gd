@@ -1801,7 +1801,7 @@ func _test_save_system() -> void:
 		var btn_tut := home.get(&"btn_tutorial") as Button
 		_assert_true(btn_tut != null and btn_tut.visible and btn_tut.text == "Tutorial", "HomeScreen exposes visible Tutorial button")
 		var start_target := String(gm.call(&"_resolve_scene_path", str(home.get(&"game_scene_path"))))
-		_assert_eq(start_target, "res://scenes/levels/level_tutorial.tscn", "HomeScreen Mulai launches level_tutorial.tscn first")
+		_assert_eq(start_target, "res://scenes/levels/level_01.tscn", "HomeScreen Mulai launches level_01.tscn directly")
 		var tut_target := String(gm.call(&"_resolve_scene_path", str(home.get(&"tutorial_scene_path"))))
 		_assert_eq(tut_target, "res://scenes/levels/level_tutorial.tscn", "HomeScreen Tutorial button targets level_tutorial.tscn")
 		gm.call(&"_record_level_progress", "res://scenes/levels/level_tutorial.tscn")
@@ -2350,6 +2350,7 @@ func _test_level_layering_and_ysort() -> void:
 
 func _test_existing_scenes_load_cleanly() -> void:
 	for path in [
+		"res://scenes/effects/facility_backdrop.tscn",
 		"res://scenes/ui/home_screen.tscn",
 		"res://scenes/ui/interact_prompt.tscn",
 		"res://scenes/ui/echo_counter_hud.tscn",

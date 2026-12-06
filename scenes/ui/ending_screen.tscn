@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://xgkxoc47ldp1"]
+[gd_scene format=3 uid="uid://coh53o0jf3cri"]
 
 [ext_resource type="Script" uid="uid://34wkeeia8jr" path="res://scripts/ui/ending_screen.gd" id="1_script"]
 [ext_resource type="Shader" uid="uid://g5hsrkqw4gw3" path="res://shaders/ui/floor_grid_perspective.gdshader" id="2_shader_grid"]
@@ -110,11 +110,12 @@ offset_bottom = 698.0
 mouse_filter = 2
 
 [node name="EchoTraceLayer" type="Control" parent="Stage" unique_id=1329055006]
+visible = false
 anchors_preset = 0
-offset_left = 613.0
-offset_top = 224.0
-offset_right = 987.0
-offset_bottom = 310.0
+offset_left = 456.5
+offset_top = 228.0
+offset_right = 842.0
+offset_bottom = 313.0
 mouse_filter = 2
 script = ExtResource("3_trace")
 

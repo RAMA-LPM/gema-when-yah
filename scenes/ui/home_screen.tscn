@@ -60,8 +60,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script_home")
-game_scene_path = "res://scenes/levels/level_tutorial.tscn"
-tutorial_scene_path = "res://scenes/levels/level_tutorial.tscn"
+game_scene_path = "uid://de7j28kxuqro6"
 logo_glitch_sfx = ExtResource("2_fr61d")
 logo_glitch_volume_db = -6.0
 

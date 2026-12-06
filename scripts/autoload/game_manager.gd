@@ -13,6 +13,7 @@ const CREDITS_SCENE_PATH := "res://scenes/ui/credits_screen.tscn"
 const PAUSE_MENU_SCENE := preload("res://scenes/ui/pause_menu.tscn")
 const LEVEL_TRANSITION_SCENE := preload("res://scenes/ui/level_transition.tscn")
 const INTERACT_PROMPT_SCENE := preload("res://scenes/ui/interact_prompt.tscn")
+const FACILITY_BACKDROP_SCENE := preload("res://scenes/effects/facility_backdrop.tscn")
 const UI_FONT := preload("res://assets/upheavtt.ttf")
 const VOID_BLACK := Color(0.0352941, 0.0431373, 0.054902, 1.0)
 const AMBER_ACCENT := Color(0.784, 0.616, 0.329, 1.0)
@@ -96,11 +97,13 @@ var _toast_bg: TextureRect
 var _toast_label: Label
 var _toast_tween: Tween
 var _pause_menu: PauseMenu
+var _facility_backdrop: FacilityBackdrop
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	load_save_data()
+	_build_facility_backdrop()
 	_build_transition_overlay()
 	_build_interact_prompt()
 	_build_toast_overlay()
@@ -542,6 +545,15 @@ func _hide_toast_immediately() -> void:
 		_toast_bg.modulate.a = 0.0
 
 
+func _build_facility_backdrop() -> void:
+	if FACILITY_BACKDROP_SCENE == null:
+		return
+	_facility_backdrop = FACILITY_BACKDROP_SCENE.instantiate() as FacilityBackdrop
+	if _facility_backdrop == null:
+		return
+	add_child(_facility_backdrop)
+
+
 func _build_pause_menu() -> void:
 	if PAUSE_MENU_SCENE == null:
 		return
@@ -577,6 +589,8 @@ func _run_fade_transition(change_call: Callable, target_scene_path: String = "",
 
 	change_call.call()
 	await get_tree().process_frame
+	if _facility_backdrop != null:
+		_facility_backdrop.sync_to_current_scene()
 
 	if not card_data.is_empty() and _transition_overlay != null:
 		await _transition_overlay.play_title_card(card_data, func() -> bool: return _skip_card_requested)

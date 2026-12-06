@@ -16,7 +16,7 @@ const DEFAULT_HOVER_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler
 const DEFAULT_CONFIRM_SFX := preload("res://assets/audio/sfx/free_game_sfx_sampler/07_UI_Menus_Clicks/ui_click_select_01.wav")
 
 # Bisa diubah langsung lewat Inspector di Godot Editor
-@export_file("*.tscn") var game_scene_path: String = "res://scenes/levels/level_tutorial.tscn"
+@export_file("*.tscn") var game_scene_path: String = "res://scenes/levels/level_01.tscn"
 @export_file("*.tscn") var tutorial_scene_path: String = "res://scenes/levels/level_tutorial.tscn"
 @export var menu_font: Font = DEFAULT_MENU_FONT # Font utama menu (default Upheaval TT)
 @export var glitch_interval_min: float = 2.2
