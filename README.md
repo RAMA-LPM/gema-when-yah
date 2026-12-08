@@ -73,8 +73,8 @@ godot --headless --path . --script res://tests/test_runner.gd
 
 ## Tim Pengembang
 
-- `Anugerah Prima Putra Dwi Alam H`
 - `Amirul Nur Cahyo`
+- `Anugerah Prima Putra Dwi Alam H`
 - `Azizul Manal Gaumalanga`
 - `Fathir Alif`
 - `Rama Alfira`
