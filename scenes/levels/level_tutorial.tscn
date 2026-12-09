@@ -286,7 +286,7 @@ region_rect = Rect2(0, 48, 16, 16)
 
 [node name="WallOsc1" parent="Props" unique_id=454614275 instance=ExtResource("17_doodad")]
 z_index = -1
-position = Vector2(69, 9)
+position = Vector2(88, 10)
 region_rect = Rect2(80, 16, 16, 16)
 
 [node name="WallWarnLaser" parent="Props" unique_id=1734470145 instance=ExtResource("17_doodad")]
